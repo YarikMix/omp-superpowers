@@ -55,9 +55,10 @@ function assertPersonalBootstrap(message) {
   const text = textOf(message);
   assert.match(text, /sole receiving-code-review owner is `@omp-utils\/code-review`/);
   assert.match(text, /never fall back to upstream\/vendor copies/);
-  assert.ok(text.includes('При работе по Superpowers SDD сохраняй обязательные этапы, артефакты, согласования, тестирование и ревью. Ponytail применяй для выбора простейшей реализации, полностью выполняющей согласованную спецификацию. Упрощение не должно сокращать требования или обходить этапы SDD.'));
-  assert.match(text, /literal paragraph above and explicit Spec and Plan paths/);
-  assert.match(text, /never complete via parking/);
+  assert.ok(Buffer.byteLength(text) <= 3000, 'per-request bootstrap exceeds 3000 UTF-8 bytes');
+  assert.match(text, /skill:\/\/brainstorming/);
+  assert.match(text, /Ponytail never overrides SDD/);
+  assert.match(text, /\/vibe/);
   assert.equal(text.split('superpowers:using-superpowers bootstrap for pi').length - 1, 1);
 }
 
@@ -87,7 +88,7 @@ test('startup context injects the bootstrap as one user message', async () => {
   await sessionStart({ type: 'session_start', reason: 'startup' }, {});
 
   const originalMessages = [
-    { role: 'user', content: [{ type: 'text', text: 'Let us make a react todo list' }], timestamp: 1 },
+    { role: 'user', content: [{ type: 'text', text: 'What does this name mean?' }], timestamp: 1 },
   ];
   const result = await context({ type: 'context', messages: originalMessages }, {});
 
@@ -95,7 +96,7 @@ test('startup context injects the bootstrap as one user message', async () => {
   assertPersonalBootstrap(result.messages[0]);
   assert.equal(result.messages[0].role, 'user');
   assert.match(textOf(result.messages[0]), /You have superpowers/);
-  assert.match(textOf(result.messages[0]), /omp tool mapping/);
+  assert.doesNotMatch(textOf(result.messages[0]), /sdd-implementer|task\.agentModelOverrides|claude-code-tools\.md/);
   assert.equal(result.messages[1], originalMessages[0]);
 
   const repeatedProviderRequest = await context({ type: 'context', messages: originalMessages }, {});
@@ -105,6 +106,23 @@ test('startup context injects the bootstrap as one user message', async () => {
 
   const alreadyInjected = await context({ type: 'context', messages: result.messages }, {});
   assert.equal(alreadyInjected, undefined, 'bootstrap should not duplicate when already present');
+});
+
+test('first SDD assignment can reach the worker contract from the provider message', async () => {
+  const { handlers } = await loadExtension();
+  const context = firstHandler(handlers, 'context');
+  const messages = [{ role: 'user', content: 'Dispatch the first task of the approved SDD plan.' }];
+  const result = await context({ type: 'context', messages }, {});
+  const entry = textOf(result.messages[0]);
+  const [, path] = entry.match(/skill:\/\/(using-superpowers\/references\/[\w-]+\.md)/) ?? [];
+  assert.ok(path, 'missing on-demand tool reference');
+  const reference = await readFile(resolve(repoRoot, 'skills', path), 'utf8');
+  const section = reference.split('## Personal SDD and native Ponytail\n')[1]?.split('\n## ')[0];
+  assert.ok(section, 'missing SDD section');
+  assert.match(section, /При работе по Superpowers SDD/);
+  assert.match(section, /explicit Spec\/Plan paths/);
+  assert.match(section, /never complete via parking/);
+  assert.match(section, /sdd-implementer/);
 });
 
 // pi emits agent_start/agent_end around every user prompt, not once per

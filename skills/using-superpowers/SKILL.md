@@ -55,7 +55,7 @@ If your harness appears here, read its reference file for special instructions:
 
 - Claude Code: `references/claude-code-tools.md`
 - Codex: `references/codex-tools.md`
-- Pi: `references/pi-tools.md`
+- Pi: use `references/pi-tools.md` only for the relevant operation, not on session start. Before the first SDD assignment, read its Personal SDD and native Ponytail section.
 - Antigravity: `references/antigravity-tools.md`
 - Hermes Agent: `references/hermes-tools.md`
 - Muse: `references/muse-tools.md`
