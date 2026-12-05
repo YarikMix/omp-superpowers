@@ -58,7 +58,6 @@ function assertPersonalBootstrap(message) {
   assert.ok(Buffer.byteLength(text) <= 3000, 'per-request bootstrap exceeds 3000 UTF-8 bytes');
   assert.match(text, /skill:\/\/brainstorming/);
   assert.match(text, /Ponytail never overrides SDD/);
-  assert.match(text, /\/vibe/);
   assert.equal(text.split('superpowers:using-superpowers bootstrap for pi').length - 1, 1);
 }
 

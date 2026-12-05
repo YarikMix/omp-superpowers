@@ -13,8 +13,6 @@ Speed never overrides approval. Even with a complete request, read skill://brain
 The sole receiving-code-review owner is \`@omp-utils/code-review\`; never fall back to upstream/vendor copies. Ponytail never overrides SDD requirements, approvals, checks or reviewer contracts.
 
 Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/pi-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.
-
-Before starting or resuming an approved plan in \`/vibe\` (vibe_spawn but no task), stop and ask the user to finish active workers and exit. Do not switch modes yourself. Continue in the main session with the required reviewers.
 </EXTREMELY_IMPORTANT>`;
 
 export default function superpowersPiExtension(pi: ExtensionAPI) {
