@@ -80,10 +80,11 @@ paths are not tool invocations. Reviewer restrictions apply to either
 invocation route.
 
 On omp 18.4.10 a Hindsight seat got `recall` only when its `tools:` list
-named it. The 19.2.1 source adds `recall`, `retain` and `reflect` to
-subagent tool lists on Hindsight or mnemopi, but a live 19.2.1 Hindsight
-`sdd-reviewer` had none. Do not assume the tools are absent; reviewers
-must not use memory tools that write (`retain`, `memory_edit`).
+named it. On Hindsight or mnemopi, the 19.2.1 source adds `recall`, `retain`
+and `reflect` to a subagent's requested tools only if `restrictToolNames` is
+false. A live 19.2.1 Hindsight `sdd-reviewer` had none. Do not assume the
+tools are absent; reviewers must not use memory tools that write (`retain`,
+`memory_edit`).
 
 For native selective commits on omp 19.1.0, read `help://eval/commit`, then
 use `eval` with `commit.draft()` and the draft's `commit` operation. Both
