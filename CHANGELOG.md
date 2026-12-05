@@ -15,6 +15,8 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 - Bootstrap identifies `@omp-utils/code-review` as sole receiving owner without fallback; lifecycle tests inspect returned provider context across later requests and compaction.
 - Give both SDD implementer seats `eval` for omp 18.20.2's required native selective-commit interface; reviewer capabilities remain unchanged.
 - Update the omp 19.1.0 tool guidance: read `help://eval/commit` for selective commits and describe tool commands without changing the reviewer read-only rules.
+- Document [upstream's optional omp settings](https://github.com/LoneExile/omp-superpowers/commit/70a72a87) and clarify that `task.enableLsp` controls formatting and diagnostics, not access to `lsp`.
+- Distinguish the [18.4.10 and 19.2.1 evidence for reviewer memory tools](https://github.com/LoneExile/omp-superpowers/commit/ba8a4935). The rule against writing memory is unchanged.
 
 ## [7.0.2-omp.4] - 2026-11-16
 

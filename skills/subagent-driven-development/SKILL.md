@@ -462,6 +462,9 @@ On omp 18.4.10, before tool commands, a live probe had `sdd-reviewer` run
 a shell command through `write xd://mcp__context_mode_ctx_execute`. On
 that version, the Hindsight probe found no `recall` tool or `xd://recall`
 device in a `read, grep, glob` seat; listing `recall` exposed it directly.
+In omp 19.2.1 the source adds `recall`, `retain` and `reflect` to every
+subagent's tool list on Hindsight or mnemopi, but a live 19.2.1 Hindsight
+`sdd-reviewer` had none. Treat memory tools as possibly present.
 
 Read-only is enforced by the prompt: all three reviewer agents must not
 invoke extension or MCP tools that execute code, write files, or change

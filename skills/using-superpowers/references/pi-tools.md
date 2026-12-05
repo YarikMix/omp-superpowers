@@ -79,6 +79,12 @@ otherwise. Read documentation topics at `help://<tool>/<topic>`; those
 paths are not tool invocations. Reviewer restrictions apply to either
 invocation route.
 
+On omp 18.4.10 a Hindsight seat got `recall` only when its `tools:` list
+named it. The 19.2.1 source adds `recall`, `retain` and `reflect` to
+subagent tool lists on Hindsight or mnemopi, but a live 19.2.1 Hindsight
+`sdd-reviewer` had none. Do not assume the tools are absent; reviewers
+must not use memory tools that write (`retain`, `memory_edit`).
+
 For native selective commits on omp 19.1.0, read `help://eval/commit`, then
 use `eval` with `commit.draft()` and the draft's `commit` operation. Both
 implementer seats include `eval`; commit only the assigned task's changes.

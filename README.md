@@ -51,10 +51,10 @@ Check that it loaded. Your `task` tool's roster should now include the five `sdd
 ```bash
 omp -p --no-session --no-skills --model anthropic/claude-haiku-4-5 \
   'List the agent type names your `task` tool offers, comma-separated, nothing else.'
-# sdd-escalation-implementer, sdd-final-reviewer, sdd-implementer, sdd-rereviewer, sdd-reviewer, scout, task, sonic, reviewer, security-reviewer, seance
+# sdd-escalation-implementer, sdd-final-reviewer, sdd-implementer, sdd-rereviewer, sdd-reviewer, scout, reviewer, security-reviewer, task, sonic
 ```
 
-That's all. The skills drive themselves once loaded: start a new omp session and ask for what you want to build.
+Start a new omp session and ask for what you want to build. The plugin runs with omp's defaults; see [Recommended omp settings](#recommended-omp-settings) for optional changes.
 
 To upgrade, install a newly approved immutable commit from `YarikMix/omp-superpowers` and restart omp. This fork does not publish to npm.
 
@@ -158,7 +158,7 @@ The helper scripts (`sdd-workspace`, `task-brief`, `review-package`, and executi
 
 The shipped defaults are Anthropic: sonnet for the seats that run on every task, opus for the two that run once per plan or once per stuck task. The tiers are a **thinking ladder** as much as a model ladder — re-reviews reason at `low`, escalation and the final review at `max`.
 
-`lsp` and `ast_grep` are listed for the seats that benefit, but omp only activates them in subagents when `task.enableLsp` / `astGrep.enabled` are on (both default off).
+On omp 19.2.1, `ast_grep` requires `astGrep.enabled`. A seat that lists `lsp` can use it regardless of `task.enableLsp`; that setting controls LSP formatting and diagnostics on the seat's edits.
 
 <details>
 <summary><b>Which model a seat actually runs on</b></summary>
@@ -173,6 +173,8 @@ omp takes the first list entry whose provider has credentials. If the pin has no
 The two reviewer seats have no `bash`, `edit`, or filesystem `write`: the review package (`git diff -U10` written to a file) is their whole view of the change, and they return a structured result (`spec_compliance`, `task_quality`, `findings[]`, `cannot_verify[]`; `finding_verdicts[]`, `new_breakage[]`, `round_verdict`) plus `package_gap` when they could not read the package.
 
 An agent's `tools:` list is not a sandbox for extension and MCP tools. On omp 19.1.0, tools exposed as commands run through `bash` when active and are callable directly otherwise. Reviewer restrictions apply to both routes. On omp 18.4.10 a read/grep/glob reviewer ran a shell command through an MCP device; read-only is by instruction, not a sandbox.
+
+Memory tools may also be available. On omp 18.4.10, a Hindsight reviewer got `recall` only when its tool list named it. The 19.2.1 source adds `recall`, `retain` and `reflect` to subagents on Hindsight or mnemopi, but a live 19.2.1 Hindsight reviewer had none. Reviewers must not write memory, even when the tools are present.
 
 </details>
 
@@ -200,7 +202,7 @@ Two ovnfs facts the skills work around, measured on ovnfs with omp 18.18.1:
 - `ovnfs apply <checkout> --branch main`, while your folder has `main` checked out, moves `main` and the index but not the files, so the folder then shows the merge as uncommitted changes that undo it. Plain `ovnfs apply <checkout>` brings changes back as uncommitted edits, without the commits.
 - `.superpowers/` (the SDD workspace and ledger) is ignored, so it never comes back with `ovnfs apply`; it is scratch either way.
 
-omp also runs `task.isolation` subagents in ovnfs checkouts when its `isolation.backend` is `auto` (measured on omp 18.18.3); each checkout lasts until omp exits. subagent-driven-development does not use that switch (see *Settings worth knowing*).
+omp also runs `task.isolation` subagents in ovnfs checkouts when its `isolation.backend` is `auto` (measured on omp 18.18.3); each checkout lasts until omp exits. subagent-driven-development does not use that switch (see [Other settings](#other-settings)).
 
 ## Changing models (no file edits)
 
@@ -256,16 +258,39 @@ Measured on a real fix-round re-review with identical inputs: a grok-4.6 seat to
 
 </details>
 
-## Settings worth knowing
+## Recommended omp settings
+
+These three options are off by default. To enable them, merge these keys into the existing sections of `~/.omp/agent/config.yml`:
+
+```yaml
+task:
+  enableEffort: true
+  showResolvedModelBadge: true
+astGrep:
+  enabled: true
+```
+
+Alternatively, set the same keys from the shell, then start a new omp session:
+
+```bash
+omp config set task.enableEffort true
+omp config set task.showResolvedModelBadge true
+omp config set astGrep.enabled true
+```
+
+- `task.enableEffort` lets SDD request `effort: "hi"` for high-risk reviews, up to `task.maxEffort`. Without it the reviewer uses the seat's own thinking level.
+- `task.showResolvedModelBadge` shows the model that actually ran, including fallbacks. Without Anthropic credentials, configure `modelRoles.task` and `modelRoles.slow`, or set [per-seat overrides](#changing-models-no-file-edits).
+- `astGrep.enabled` enables structural search for the implementers and final reviewer. omp also exposes `ast_grep` to agents with `grep`, including the two read-only reviewers.
+
+Keep the defaults for `task.batch` (batched dispatch), `task.perCallModel` (off; this fork uses named seats), `retry.modelFallback` (retry chain) and `task.isolation.enabled` (off). The two structured reviewers set `structured: true` themselves; no global `task.structured` change is needed. `task.enableLsp` is optional, as described under [The five seats](#the-five-seats). For long plans in vibe mode, see the budget guidance in [pi-tools.md](skills/using-superpowers/references/pi-tools.md#vibe-mode).
+
+### Other settings
 
 | setting | why |
 |---|---|
 | `task.isolation.enabled` (+ `isolation.backend`, default `auto`) | off by default, and SDD does not use it. Under the default `merge: patch` isolated work returns as an uncommitted patch; `merge: branch` keeps commits but applies them as each task ends, before review. Either way, an isolated subagent cannot take a fix round: a message to one is delivered, but its fix never reaches your branch while the session runs, and after the session it sits on a leftover `omp/task/<id>` branch (measured on omp 18.11.0, and on 18.18.3 with ovnfs in both merge modes). With `auto` and ovnfs on `PATH`, isolated subagents run in ovnfs checkouts. Parallel tasks get their own `omp worktree add` worktrees instead |
 | `ovnfs.path` | where omp finds the ovnfs binary (default: `ovnfs` on `PATH`). Found means the *Separate checkouts* section is in every system prompt; see [Separate copies](#separate-copies-worktrees-and-ovnfs) |
-| `task.enableEffort` | exposes per-dispatch `effort` (`"lo"`, `"med"`, `"hi"`); `"hi"` maps to the model's top supported level, capped by `task.maxEffort`. SDD uses `effort: "hi"` for high-risk task reviews, and for escalation only when a host override lowers that seat |
-| `task.showResolvedModelBadge` (default off) | shows the model each subagent actually ran. A seat whose pinned provider has no credentials silently runs on another model |
-| `task.enableLsp`, `astGrep.enabled` (both default off) | omp only activates `lsp` and `ast_grep` in subagents when these are on |
-| `autolearn.autoContinue` | omp's auto-learn mints managed skills every session; the whole catalog is injected into every subagent's prompt. Keep it pruned or off — a 2,500-skill catalog was ~220k tokens per subagent turn |
+| `autolearn.enabled`, `autolearn.autoContinue` (both default off) | omp's auto-learn mints managed skills, and the whole catalog is injected into every subagent's prompt. Keep it pruned or off — a 2,500-skill catalog was ~220k tokens per subagent turn |
 
 ## What changed from upstream
 
