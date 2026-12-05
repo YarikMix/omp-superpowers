@@ -230,7 +230,7 @@ theirs and say so instead of the because-sentence. Wait for that one
 answer. If they change the design, update both documents before you ask
 again; if they change only the method or the workspace, start with theirs.
 
-**On omp in vibe mode** (your tools include `vibe_spawn` but not `task`), both approaches run in one `good` worker you brief, not in your own session; the chosen skill's vibe note says how. Say so in the approval message.
+**On omp in `/vibe`** (`vibe_spawn` but no `task`), explain at handoff that both execution methods need the main session at recursion depth 1. After approval, ask the user to finish any active workers and exit `/vibe` before execution; keep the approved plan and required reviewer seats.
 
 **Once approved, Subagent-driven:**
 - **REQUIRED SUB-SKILL:** Use superpowers:subagent-driven-development

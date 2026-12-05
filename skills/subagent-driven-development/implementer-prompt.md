@@ -69,19 +69,18 @@ Use this template when dispatching an implementer subagent.
 
     Work only under that directory. Your session may have started in a
     different checkout, so give every file tool (`read`, `write`, `edit`,
-    `grep`, `glob`, `lsp`) absolute paths under it, set the `bash` tool's
-    `cwd` to it for every command, and commit on the branch checked out
-    there, staging your own files by path, never with `git add -A`,
-    `git add .` or `git commit -a`: the checkout may hold changes that
-    aren't yours. The brief and the report file are the exception: use the
-    paths given for them.
+    `grep`, `glob`, `lsp`) absolute paths under it. Start each shell call
+    with `cd "<absolute worktree path>" && …`. For a native selective
+    commit, pass this checkout as `repo` to `commit.draft()`; commit only
+    your changes. Use the given paths for the brief and report even if
+    they live outside the worktree.
 
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.
     It's always OK to pause and clarify. Don't guess or make assumptions.
 
-    While iterating, run the focused test for what you're changing; run the
-    full suite once before committing (unless a wave line above says
-    otherwise), not after every edit.
+    Run the focused checks named in your brief, including RED/GREEN when
+    applicable, and report the commands, exit status and relevant output.
+    Full builds and suites belong to the main controller, even for one task.
 
     ## You Do Not Dispatch Subagents
 

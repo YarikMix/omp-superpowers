@@ -182,8 +182,8 @@ ovnfs apply <checkout> --branch <feature-branch>
 ```
 
 That makes the checkout's commits `<feature-branch>` in the folder's
-repository and changes no file there. Then merge in the folder, with the
-`bash` tool's `cwd` set to it: if `git branch --show-current` prints
+repository and changes no file there. Prefix each shell call below with
+`cd "<source folder>" && …`: if `git branch --show-current` prints
 `<base-branch>` and `git status --porcelain` prints nothing, run `git pull`,
 `git merge <feature-branch>` and the tests there, and once they pass,
 `git branch -d <feature-branch>`. Otherwise stop and tell your human partner

@@ -32,9 +32,7 @@ explicit Spec/Plan paths, and task-scoped requirements, including resumed
 fix/context turns, escalation, merge/wave fixes, final review/fixer and
 re-reviews. Main bootstrap alone does not cover workers. Explicitly name
 covering commands, timing and report evidence: command, exit status, output,
-and applicable RED/GREEN evidence. The task description may still say skip
-mid-flight checks; the system's explicit assignment exception authorizes
-named checks, not a skill override of higher-priority instructions.
+and applicable RED/GREEN evidence. Reserve full builds and suites for the main session.
 
 Use separate native `@dietrichgebert/ponytail` 5.3.3 pinned to
 `7801d061243d7b753bad0e0b3c057cd250b11755`; never copy its ruleset.
@@ -94,15 +92,7 @@ their read-only contracts are unchanged.
 
 ### Checks
 
-From omp 18.4.12, every subagent's system prompt carries a hand-off rule ahead of the agent body (read in 18.4.12's `src/prompts/system/system-prompt.md`). It says the main agent verifies once after all subagents land, and: "NEVER verify your changes (builds, tests, linters, formatters, smoke runs) unless your assignment explicitly instructs it." It also tells the subagent to yield when its changes are complete and to name the checks the main agent should run. omp 18.4.10 allowed scoped proof instead: a single test file, a targeted repro, a smoke run.
-
-The rule is prompt text, not a tool block. It applies to every subagent at task depth > 0: plugin agents and vibe workers alike. An explicit instruction in the dispatch wins. Measured on 18.4.12 with haiku-4-5:low, a weak proxy for the real seats:
-
-- an `sdd-implementer` given the implementer template ran `npm test` before and after its fix, and reported RED/GREEN;
-- a vibe `good` worker told "fix sum.js so sum(2, 3) returns 5, then commit" ran no test;
-- the same brief plus "This assignment explicitly instructs you to run the tests yourself (`npm test`), before and after the fix" ran both.
-
-So every dispatch that needs a check names the command and when to run it. SDD's implementer template already instructs its test runs: the focused test while iterating, then before committing the full suite, or, for a task in a parallel wave, only its covering tests (the controller runs the full suite once the wave merges).
+Since omp 19.3.0, workers may run quick checks on the files they change. Name those commands in the dispatch and collect their results. The main controller runs required full builds and suites on the integrated checkout, including for single-task plans.
 
 ## Task lists
 
@@ -121,9 +111,8 @@ omp ships a built-in `todo` tool (`init`, `start`, `done`, `rm`, `drop`, `block`
 | Verify a claim | A worker you explicitly tell to run the command saves the full output and exit code to a file; you `read` that file |
 | Task tracking ("create a todo", "mark complete") | `todo`, which only the director has |
 
-A worker is an ordinary omp subagent. It has the normal coding tools, including `task`, `wait` and `write agent://`, but no `todo`, `ask` or `vibe_*`, and it starts in the session's cwd. It never gets this plugin's bootstrap (the extension skips subagent sessions), so a brief names the skill to `read` (`read skill://<name>`). Workers get the 18.4.12 hand-off rule too (see *Checks*), so a brief that needs a test, build or smoke run names it. A worker is never an SDD seat: `fast` and `good` are the bundled `sonic` and `task` agents, and overrides for their models are `task.agentModelOverrides.sonic` and `task.agentModelOverrides.task`. A long worker result reaches you as a cut-off `<vibe-turn>` response, and its full text at `agent://<id>` comes back as a single line that `read` cuts at 768 characters. Have workers write long reports to a file, and `read` the file.
+A worker starts in the session directory and does not receive the main bootstrap. Name the skill, checkout path and scoped checks in its brief. With `task.maxRecursionDepth: 1` a worker cannot spawn another agent.
 
-- **subagent-driven-development and executing-plans:** hand the whole run to ONE `good` worker. Its brief names the skill to read, the plan path and the worktree path, and gives two rules. First, run every test, build and script the skill calls for: the brief must say so explicitly, because an 18.4.12 worker skips checks otherwise (see *Checks*). Second, when the skill says to stop and ask your human partner, end the turn with the question. That worker is the controller. It runs the scripts, keeps the ledger, and dispatches the SDD seats through its own `task` tool, so each seat keeps its model, tools and output contract (measured on omp 18.4.10: a `good` worker ran `read skill://subagent-driven-development`, dispatched `sdd-rereviewer` through its own `task` tool, and the seat ran on its `task.agentModelOverrides` model, returned its structured output to the worker, and was resumed with `write agent://<id>`). The worker has no `todo`; the ledger (`<workspace>/progress.md`) is its record. You keep `todo` from the ledger: each time you read it, mark every new `Task <N>: complete` line done before the next `vibe_wait`. Take its questions to your human partner, and `vibe_send` the answers.
+- **SDD and inline plans:** the main session dispatches the named SDD seats directly, including the final reviewer for inline execution. Before spawning plan workers, ask the user to finish active work and exit `/vibe`; exiting cancels active workers. Continue from the approved plan and ledger. Do not change the recursion limit or replace a required reviewer with a `good` worker.
 - **Worktrees:** while vibe is on, `/move`, `/wt`, `/new` and fork are refused ("Exit vibe mode first."), and leaving vibe mode kills every worker. Create the worktree and `/move` into it before `/vibe`. Otherwise every brief carries the worktree's absolute path, and you `read` files there by absolute path.
-- **Long runs:** a worker's first turn runs under omp's soft request budget, `task.softRequestBudget`: 200 by default, and the `fast` worker's `sonic` agent caps at 100. At the budget the worker gets a wrap-up notice; at 1.5x it is stopped and must yield. A long plan's controller can cross the budget. Set `task.softRequestBudget: 0` (it disables the budget for every subagent), or `vibe_send` the stopped worker "continue from the ledger": omp's source runs a `vibe_send` turn without the budget and keeps a budget-stopped worker idle and resumable (read in 18.4.12's source, not run).
 - **The rest:** brainstorming's questions, the plan handoff and finishing a branch's options are conversation, and stay with the director. A worker writes the files and runs git and the tests its brief names.

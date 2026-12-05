@@ -90,7 +90,7 @@ The sole receiving-code-review owner is \`@omp-utils/code-review\`. This package
 
 При работе по Superpowers SDD сохраняй обязательные этапы, артефакты, согласования, тестирование и ревью. Ponytail применяй для выбора простейшей реализации, полностью выполняющей согласованную спецификацию. Упрощение не должно сокращать требования или обходить этапы SDD.
 
-Every SDD assignment includes the literal paragraph above and explicit Spec and Plan paths, including initial dispatch, resumed context/fix turns, escalation, merge/wave fixes, final review, omnibus final fixer, and re-reviews. Workers do not receive this main bootstrap. Explicitly assign covering check commands, timing and report evidence (command, exit status, output, RED/GREEN when applicable): the system's assignment exception, not a higher-priority rule override. Role-specific structured/report output wins over Ponytail's generic closing. At the three-round cap actual unmet accepted requirements or mandatory checks mean not accepted: stop and preserve evidence, never complete via parking, shrink scope, add a fourth round or an extra reviewer. Nonmandatory/contested findings retain adjudication.
+Every SDD assignment includes the literal paragraph above and explicit Spec and Plan paths, including initial dispatch, resumed context/fix turns, escalation, merge/wave fixes, final review, omnibus final fixer, and re-reviews. Workers do not receive this main bootstrap. Explicitly assign covering check commands, timing and report evidence (command, exit status, output, RED/GREEN when applicable). Role-specific structured/report output wins over Ponytail's generic closing. At the three-round cap actual unmet accepted requirements or mandatory checks mean not accepted: stop and preserve evidence, never complete via parking, shrink scope, add a fourth round or an extra reviewer. Nonmandatory/contested findings retain adjudication.
 
 Ponytail is a separate native plugin: \`@dietrichgebert/ponytail\` 5.3.3 at \`7801d061243d7b753bad0e0b3c057cd250b11755\`, not a copied ruleset. Modes are session-local; parent \`/ponytail off\` does not disable new workers reading the shared default. Preserve an existing effective default; absent one, this installation starts at full. This SDD invariant never turns off-mode back on.
 
@@ -106,9 +106,9 @@ This installation has \`task.perCallModel=off\`: route SDD through named agents,
 
 omp ships a built-in task-list tool: \`todo\` (\`init\`, \`start\`, \`done\`, \`rm\`, \`drop\`, \`block\`, \`unblock\`, \`append\`, \`view\`). Use it for all task tracking. Do not track work in plan files or a repo-local \`TODO.md\`. Treat older \`TodoWrite\` references as the \`todo\` tool.
 
-From omp 18.4.12 every subagent is told to leave builds, tests and smoke runs to the main agent unless its assignment explicitly instructs them: name the checks a subagent must run in its dispatch.
+On omp 19.4.5, workers run quick checks on their own changes. The main session runs required full builds and whole test suites on the integrated checkout.
 
-If your tools include \`vibe_spawn\` but not \`task\`, omp's vibe mode is on and you are its director: you have none of the \`task\`, \`bash\`, \`edit\` or \`write\` tools named above. Read the "Vibe mode" section of \`skill://using-superpowers/references/pi-tools.md\` before acting on them.`;
+If your tools include \`vibe_spawn\` but not \`task\`, you are the vibe director. At recursion depth 1, run SDD and inline plans in the main session, not in a worker. Before spawning plan workers, ask the user to finish active work and exit \`/vibe\`. Do not raise the depth or skip review. For other vibe tasks see \`skill://using-superpowers/references/pi-tools.md\`.`;
 }
 
 function messageContainsBootstrap(message: unknown): boolean {

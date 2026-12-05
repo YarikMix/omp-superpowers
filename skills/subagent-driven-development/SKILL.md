@@ -25,11 +25,11 @@ requirements task-scoped; a plan path does not instruct a worker to read
 the whole plan. If no spec is reachable, explicitly state that in the Spec
 slot and retain the provisional-rulings rule below.
 
-Every implementer assignment also explicitly authorizes and names its
-covering check commands, when to run them, and required evidence (command,
-exit status, relevant output, and RED/GREEN evidence when TDD applies) in
-the report. This is the system's assignment exception, not a skill override
-of higher-priority instructions. Do not substitute "run relevant tests".
+Every implementer assignment names its covering check commands, when to run
+them, and the required report evidence (command, exit status, relevant output,
+and RED/GREEN when TDD applies). Workers run quick checks on their changes;
+the main controller runs required full builds and suites on the combined tree.
+Do not substitute "run relevant tests".
 Reviewer assignments keep their read-only boundary; name controller-owned
 checks instead. Role-specific structured results and report/status contracts
 take precedence over Ponytail's generic closing phrase.
@@ -73,23 +73,11 @@ its own: an unmet accepted requirement or mandatory check at the round cap
 (`not accepted`), a wave task that still will not merge after its rounds
 (`merge stuck`), and a wave suite still red after its one fix.
 
-**On omp in vibe mode** (your tools include `vibe_spawn` but not `task`)
-you are the director, and this loop cannot run in your session: you have
-no `task` or `bash`, and the `fast` and `good` workers are not SDD seats.
-Hand the whole run to ONE `good` worker. Its brief tells it to
-`read skill://subagent-driven-development` and execute `<plan>` as the
-controller in `<worktree>`, and gives two rules. First, run every test,
-build and script the skill calls for: the brief must say so explicitly,
-because an omp 18.4.12 worker skips checks unless its assignment
-explicitly instructs them. Second, when the skill says to stop and ask
-your human partner, end the turn with the question. The worker has no
-`todo`, so the ledger is its record. It dispatches the `sdd-*` seats
-through its own `task` tool. You keep the todo list from its ledger
-(`<workspace>/progress.md`): each time you read it, mark every new
-`Task <N>: complete` line done before you wait again. Take its questions to
-your human partner and `vibe_send` the answers. The worktree and budget
-limits are in "Vibe mode" in
-`skill://using-superpowers/references/pi-tools.md`.
+**On omp in `/vibe`** (`vibe_spawn` but no `task`), stop before dispatching
+any workers for this plan. At `task.maxRecursionDepth: 1` a worker cannot
+dispatch the SDD seats. Ask your human partner to finish any active vibe
+work, then exit `/vibe` and continue the approved plan in the main session.
+Do not exit automatically, change the depth, or skip review.
 
 ## When to Use
 
@@ -222,8 +210,8 @@ subagent starts in the session's cwd (the `task` tool has no `cwd`
 argument), so after `omp worktree add` every SDD subagent still works in the
 ORIGINAL checkout until your human partner runs `/move <path>`. Get `/move`
 first. If you cannot, put the worktree's absolute path in every dispatch and
-tell the subagent to use absolute paths and the `bash` tool's `cwd`
-parameter throughout.
+tell the subagent to use absolute file paths and start each shell call with
+`cd "<absolute worktree path>" && …`.
 
 Conversation memory does not survive compaction. In real sessions,
 controllers that lost their place have re-dispatched entire completed task
@@ -670,16 +658,15 @@ the wave's BASE.
   and its wave line (in a wave of two or more, the implementer runs only
   the covering tests before committing; you run the full suite after the
   wave merges), and for a reviewer a `Checkout: <path>` line saying to
-  read the changed files and their call sites there. Every command you
-  run for the task (its tests, a proven-trivial fix and its commit) runs
-  with the `bash` tool's `cwd` set to that path, and its branch
-  `sdd/<plan>/task-<N>` stands
+  read the changed files and their call sites there. Prefix each shell call
+  for the task with `cd "<task worktree>" && …` and target that checkout
+  in native selective commits. Its branch `sdd/<plan>/task-<N>` stands
   in for HEAD in every review-package command for it. The skill's scripts
   (`task-brief`, `review-package`) still run from the plan checkout, never
   from a task worktree: they write into the workspace of the checkout they
   run in, and a task worktree's copy is deleted with it. If the session
-  never got `/move`d into the plan's worktree (Setup), run every git command
-  that touches the plan branch with `cwd` set to the plan checkout, too.
+  never got `/move`d into the plan's worktree (Setup), prefix calls that
+  touch the plan branch with `cd "<plan checkout>" && …` instead.
 
 Template: [implementer-prompt.md](implementer-prompt.md)
 
@@ -980,8 +967,8 @@ plan checkout before the next wave or the final review — the last wave's
 suite runs too.
 
 **A fix on the plan checkout:** write a brief,
-`<workspace>/wave-<K>-fix-brief.md`: the failing tests, the output file, the
-test command to make pass, and the wave's merge commits; when one merged
+`<workspace>/wave-<K>-fix-brief.md`: the failing tests, the output file,
+the focused command reproducing the failure, and the wave's merge commits; when one merged
 task owns the failure, that task's brief and report paths. Dispatch a fresh
 `sdd-implementer` with the implementer template, task `Wave <K> fix`,
 `Work from:` the plan checkout, that brief, and

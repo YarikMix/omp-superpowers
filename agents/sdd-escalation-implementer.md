@@ -20,6 +20,7 @@ Every initial and follow-up assignment supplies explicit Spec and Plan paths
 and this literal paragraph, including takeover and merge/wave/final fixes.
 Run the covering commands explicitly assigned by the controller; record
 command, exit status, relevant output and applicable RED/GREEN evidence.
+Leave full builds and suites to the main controller, including on takeover.
 Missing check commands are NEEDS_CONTEXT, not passing evidence.
 Unmet accepted requirements/checks are never DONE via parking at a cap.
 No fourth round or extra reviewer. The report/status output below takes
