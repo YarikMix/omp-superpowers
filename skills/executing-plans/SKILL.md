@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when executing an implementation plan in the current session as the implementer yourself — your human partner approved inline execution, or no subagent tool is available
+description: Use when your human partner approved inline implementation of a plan, or on a non-omp host without a subagent tool
 ---
 
 # Executing Plans
@@ -36,7 +36,7 @@ as `Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
 going. Deviating from the plan without a ledgered ruling is a decision made
 in secret.
 
-Four things stop you, and only these: an irreversible or destructive
+Four things require a human decision during implementation: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
 that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For
@@ -46,9 +46,11 @@ those, stop and ask.
 
 - You have a plan from superpowers:writing-plans and your human partner
   approved inline (Native) execution at the handoff.
-- Your harness has no subagent tool (see the per-platform references in
-  `../using-superpowers/references/`). Never fabricate a dispatch; run
-  the plan here.
+- On omp, check before Setup that the current session has `task` and its roster
+  lists `sdd-final-reviewer`. If either is missing, report which is unavailable
+  and stop before implementation, even with inline approval. Missing tools do
+  not authorize switching to inline. Do not dispatch a reviewer as a probe.
+- On other hosts without a subagent tool, run the plan here; never fabricate a dispatch.
 - Tasks are mostly independent — the same precondition as
   superpowers:subagent-driven-development.
 
@@ -82,7 +84,7 @@ digraph process {
 
     "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" [shape=box];
     "More tasks remain?" [shape=diamond];
-    "Final whole-branch review (fresh reviewer if you have one)" [shape=box];
+    "Final whole-branch review (independent reviewer required on omp)" [shape=box];
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" [shape=box];
     "Final review clean: delete this plan's workspace" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
@@ -98,8 +100,8 @@ digraph process {
     "Completion contract met?" -> "task-done: run tests, ledger the result; mark todo complete" [label="yes"];
     "task-done: run tests, ledger the result; mark todo complete" -> "More tasks remain?";
     "More tasks remain?" -> "task-start: brief + BASE; read the brief" [label="yes"];
-    "More tasks remain?" -> "Final whole-branch review (fresh reviewer if you have one)" [label="no"];
-    "Final whole-branch review (fresh reviewer if you have one)" -> "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger";
+    "More tasks remain?" -> "Final whole-branch review (independent reviewer required on omp)" [label="no"];
+    "Final whole-branch review (independent reviewer required on omp)" -> "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger";
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" -> "Final review clean: delete this plan's workspace";
     "Final review clean: delete this plan's workspace" -> "Use superpowers:finishing-a-development-branch";
 }
@@ -151,6 +153,8 @@ and the new one resumes from the same ledger.
   explicit reopening of the run permits resuming; record that approval in
   the ledger first. Switching executors is not reopening the run and does
   not reset spent review/fix rounds.
+  On omp, if all tasks are complete but independent review is pending (including
+  an old self-review entry without an independent verdict), resume at Final Review.
   Otherwise tasks with a `Task <N>: complete` line are DONE — do not redo
   them; resume at the first task without one. Their
   commits exist in git even when your context no longer remembers making
@@ -329,7 +333,17 @@ in the ORIGINAL checkout. Get `/move` first. If you cannot, put the
 worktree's absolute path in the dispatch and tell the reviewer to use
 absolute file paths and prefix each shell call with `cd "<absolute worktree path>" && …`.
 
-**Without a subagent tool:** read code-reviewer.md and perform that review
+**Pending review on omp (both execution methods):** If the required reviewer
+cannot be dispatched or no usable verdict can be obtained, record the package
+path, reviewed commit range, reason and any dispatch ID in the ledger. Tell
+the user independent review is pending. Keep the workspace; do not count
+self-review, mark the branch mergeable, or proceed to Finish. This is a
+resumable blocker, not `Final: not accepted`. After the terminal ledger check,
+resume at review, not implementation. For the same range, recover an existing
+result or wait for a live dispatch before retrying; if the range has changed,
+regenerate the package for the current HEAD before requesting a verdict.
+
+**On non-omp hosts without a subagent tool:** read code-reviewer.md and perform that review
 yourself against the package, as a separate pass after the last task's
 ledger line. Write `Final review: self-review (no subagent tool)` to the
 ledger, and say so in your final message: a self-review by the author is
@@ -391,7 +405,7 @@ Use superpowers:finishing-a-development-branch.
 | "I'll run the full suite at the end instead of per step" | Per-step runs are how you learn which step broke it. The end-of-task run is the contract, not a substitute. |
 | "The plan is wrong here, I'll just do the right thing" | Do the right thing and ledger the ruling. Unledgered deviation is a decision made in secret. |
 | "I'll write the ledger lines after a few tasks" | Compaction does not wait for a convenient moment. One line per task, in the same message as the commit. |
-| "Let me check in before the next task" | They chose inline to spend less. Progress prompts spend their time instead. Only the four stops stop you. |
+| "Let me check in before the next task" | They approved execution. Do not ask again unless a documented stop applies. |
 | "I read my own diff carefully; the final reviewer is redundant" | Same author, same blind spots. The reviewer is the only fresh context this run buys. |
 | "Tests should pass, the change was trivial" | "Should" is not evidence. The contract requires the command and its output. |
 | "Subagents are slow and expensive, I'll skip the final review too" | Inline already removed the per-task reviewers. One review of the whole branch is the floor, not the ceiling. |

@@ -209,6 +209,10 @@ human partner says otherwise: Native has no task reviews. If you still
 choose Native, name the marked tasks in the approval and say they get no
 review before the final one.
 
+On omp, both methods require `task` and the named `sdd-final-reviewer`.
+If either is unavailable, report that execution is blocked; do not offer
+Native as a workaround. Approval changes who implements, not who reviews.
+
 Then ask for ONE approval that covers everything they have not approved
 yet: the design document when this plan came straight from brainstorming,
 the plan, the method, and where the work runs. Do not ask them to pick the

@@ -75,21 +75,26 @@ its own: an unmet accepted requirement or mandatory check at the round cap
 
 ## When to Use
 
+On omp, check the current session's `task` roster for `sdd-final-reviewer`
+before Setup. If the tool or reviewer is unavailable, report the blocker
+and stop before implementation; do not switch executors. Only the non-omp
+path below selects inline because a host has no subagent tool.
+
 ```dot
 digraph when_to_use {
     "Have implementation plan?" [shape=diamond];
     "Tasks mostly independent?" [shape=diamond];
-    "Inline approved at the handoff, or no subagent tool?" [shape=diamond];
+    "Inline approved, or non-omp host without subagents?" [shape=diamond];
     "subagent-driven-development" [shape=box];
     "executing-plans" [shape=box];
     "Manual execution or brainstorm first" [shape=box];
 
     "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
     "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
-    "Tasks mostly independent?" -> "Inline approved at the handoff, or no subagent tool?" [label="yes"];
+    "Tasks mostly independent?" -> "Inline approved, or non-omp host without subagents?" [label="yes"];
     "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Inline approved at the handoff, or no subagent tool?" -> "executing-plans" [label="yes"];
-    "Inline approved at the handoff, or no subagent tool?" -> "subagent-driven-development" [label="no"];
+    "Inline approved, or non-omp host without subagents?" -> "executing-plans" [label="yes"];
+    "Inline approved, or non-omp host without subagents?" -> "subagent-driven-development" [label="no"];
 }
 ```
 
@@ -243,6 +248,8 @@ a ledger file, not only in todos.
   explicit reopening of the run permits resuming; record that approval in
   the ledger first. Switching executors is not reopening the run and does
   not reset spent review/fix rounds.
+  On omp, if all tasks are complete and independent review is pending, resume
+  at Final Review rather than dispatching completed tasks again.
   Otherwise first find wave tasks that merged before the ledger caught up:
   for every wave task whose branch still exists and that
   has no `merged` line, whatever its last line, the merge happened when the
@@ -985,6 +992,10 @@ Critical/Important issues that are neither fixed nor parked-with-ruling at
 the cap.
 
 ## Final Review
+
+If the required omp reviewer cannot return a verdict, follow the shared
+[pending review rule](../executing-plans/SKILL.md#final-review): preserve the
+package and ledger and stop before Finish. Do not substitute a self-review.
 
 The final whole-branch review gets a package too: run
 `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,

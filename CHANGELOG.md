@@ -19,6 +19,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 - Distinguish the [18.4.10 and 19.2.1 evidence for reviewer memory tools](https://github.com/LoneExile/omp-superpowers/commit/ba8a4935). The rule against writing memory is unchanged.
 - Adapt plan execution to omp 19.4.5: keep the controller in the main session at recursion depth 1, target worktrees with per-call `cd`, and reserve full builds and suites for the controller.
 - Remove the fork's Vibe worker guide and its per-request reminder.
+- On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
 
 ## [7.0.2-omp.4] - 2026-11-16
 
