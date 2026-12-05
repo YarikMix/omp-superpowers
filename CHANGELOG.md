@@ -18,6 +18,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 - Document [upstream's optional omp settings](https://github.com/LoneExile/omp-superpowers/commit/70a72a87) and clarify that `task.enableLsp` controls formatting and diagnostics, not access to `lsp`.
 - Distinguish the [18.4.10 and 19.2.1 evidence for reviewer memory tools](https://github.com/LoneExile/omp-superpowers/commit/ba8a4935). The rule against writing memory is unchanged.
 - Adapt plan execution to omp 19.4.5: keep the controller in the main session at recursion depth 1, target worktrees with per-call `cd`, and reserve full builds and suites for the controller.
+- Remove the fork's Vibe worker guide. When a plan is ready, the bootstrap asks the user to finish active workers and return to the main session before execution.
 
 ## [7.0.2-omp.4] - 2026-11-16
 

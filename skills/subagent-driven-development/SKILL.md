@@ -73,12 +73,6 @@ its own: an unmet accepted requirement or mandatory check at the round cap
 (`not accepted`), a wave task that still will not merge after its rounds
 (`merge stuck`), and a wave suite still red after its one fix.
 
-**On omp in `/vibe`** (`vibe_spawn` but no `task`), stop before dispatching
-any workers for this plan. At `task.maxRecursionDepth: 1` a worker cannot
-dispatch the SDD seats. Ask your human partner to finish any active vibe
-work, then exit `/vibe` and continue the approved plan in the main session.
-Do not exit automatically, change the depth, or skip review.
-
 ## When to Use
 
 ```dot

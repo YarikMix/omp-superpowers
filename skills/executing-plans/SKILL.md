@@ -42,12 +42,6 @@ that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For
 those, stop and ask.
 
-**On omp in `/vibe`** (`vibe_spawn` but no `task`), stop before dispatching
-plan work. The main session must execute the plan and dispatch its final
-reviewer: with recursion depth 1 a worker cannot do that. Ask your human
-partner to finish active workers and exit `/vibe`, then continue here.
-Do not raise the depth or substitute a worker's self-review.
-
 ## When to Use
 
 - You have a plan from superpowers:writing-plans and your human partner

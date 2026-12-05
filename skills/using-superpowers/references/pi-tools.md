@@ -97,22 +97,3 @@ Since omp 19.3.0, workers may run quick checks on the files they change. Name th
 ## Task lists
 
 omp ships a built-in `todo` tool (`init`, `start`, `done`, `rm`, `drop`, `block`, `unblock`, `append`, `view`). Use it for all task tracking. Do not use Superpowers plan files, Markdown checklists, or a repo-local `TODO.md` for this. Older Superpowers docs may refer to `TodoWrite`; treat that as the `todo` tool.
-
-## Vibe mode
-
-`/vibe` makes the session a director of worker sessions. You are the director when your tools include `vibe_spawn` but not `task` (a hidden `<vibe-mode>` block before each prompt also says "Vibe mode ON. You are DIRECTOR"). The director keeps `read`, `todo`, the `vibe_*` tools (`vibe_spawn`, `vibe_send`, `vibe_wait`, `vibe_kill`, `vibe_list`) and any MCP tools. It has no `task`, `bash`, `edit`, `write`, `grep`, `glob` or `ask`. MCP tools stay, but omp's vibe rule still applies (never edit, run, grep or build yourself), so do not run commands through an MCP tool either. Every instruction that needs a missing tool goes to a worker.
-
-| Action skills request | Vibe director's equivalent |
-| --- | --- |
-| Dispatch a subagent | `vibe_spawn` a worker. `vibe_spawn` takes only `cli`, a name and a prompt. `cli: "fast"` is omp's bundled `sonic` agent on the `modelRoles.smol` model; `cli: "good"` is the bundled `task` agent on the `modelRoles.task` model. It cannot start any other agent type |
-| Message or resume it | `vibe_send` to the same worker session |
-| Read a long result | The worker writes it to a file; you `read` the file |
-| Run a command, edit, commit | A worker does it |
-| Verify a claim | A worker you explicitly tell to run the command saves the full output and exit code to a file; you `read` that file |
-| Task tracking ("create a todo", "mark complete") | `todo`, which only the director has |
-
-A worker starts in the session directory and does not receive the main bootstrap. Name the skill, checkout path and scoped checks in its brief. With `task.maxRecursionDepth: 1` a worker cannot spawn another agent.
-
-- **SDD and inline plans:** the main session dispatches the named SDD seats directly, including the final reviewer for inline execution. Before spawning plan workers, ask the user to finish active work and exit `/vibe`; exiting cancels active workers. Continue from the approved plan and ledger. Do not change the recursion limit or replace a required reviewer with a `good` worker.
-- **Worktrees:** while vibe is on, `/move`, `/wt`, `/new` and fork are refused ("Exit vibe mode first."), and leaving vibe mode kills every worker. Create the worktree and `/move` into it before `/vibe`. Otherwise every brief carries the worktree's absolute path, and you `read` files there by absolute path.
-- **The rest:** brainstorming's questions, the plan handoff and finishing a branch's options are conversation, and stay with the director. A worker writes the files and runs git and the tests its brief names.

@@ -108,7 +108,7 @@ omp ships a built-in task-list tool: \`todo\` (\`init\`, \`start\`, \`done\`, \`
 
 On omp 19.4.5, workers run quick checks on their own changes. The main session runs required full builds and whole test suites on the integrated checkout.
 
-If your tools include \`vibe_spawn\` but not \`task\`, you are the vibe director. At recursion depth 1, run SDD and inline plans in the main session, not in a worker. Before spawning plan workers, ask the user to finish active work and exit \`/vibe\`. Do not raise the depth or skip review. For other vibe tasks see \`skill://using-superpowers/references/pi-tools.md\`.`;
+Before starting or resuming an approved plan in \`/vibe\` (\`vibe_spawn\` available but no \`task\`), stop and ask the user to finish any active workers and exit the mode. Do not switch modes yourself. Continue the plan in the main session with its required reviewers.`;
 }
 
 function messageContainsBootstrap(message: unknown): boolean {
