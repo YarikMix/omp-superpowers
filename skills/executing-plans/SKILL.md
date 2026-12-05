@@ -46,10 +46,13 @@ those, stop and ask.
 
 - You have a plan from superpowers:writing-plans and your human partner
   approved inline (Native) execution at the handoff.
-- On omp, check before Setup that the current session has `task` and its roster
-  lists `sdd-final-reviewer`. If either is missing, report which is unavailable
-  and stop before implementation, even with inline approval. Missing tools do
-  not authorize switching to inline. Do not dispatch a reviewer as a probe.
+- On omp, first identify this plan's own ledger and apply Setup's terminal
+  and recovery checks, before branch changes or the new-work guard. Before
+  starting fresh or unfinished implementation (including an author fix),
+  require the current `task` tool and its named `sdd-final-reviewer` seat as
+  described in [Subagents](../using-superpowers/references/pi-tools.md#subagents).
+  Missing capability blocks new work, even with inline approval; it does
+  not block reading a prior verdict or waiting on an observable dispatch.
 - On other hosts without a subagent tool, run the plan here; never fabricate a dispatch.
 - Tasks are mostly independent — the same precondition as
   superpowers:subagent-driven-development.
@@ -153,18 +156,27 @@ and the new one resumes from the same ledger.
   explicit reopening of the run permits resuming; record that approval in
   the ledger first. Switching executors is not reopening the run and does
   not reset spent review/fix rounds.
-  On omp, if all tasks are complete but independent review is pending (including
-  an old self-review entry without an independent verdict), resume at Final Review.
-  Otherwise tasks with a `Task <N>: complete` line are DONE — do not redo
-  them; resume at the first task without one. Their
-  commits exist in git even when your context no longer remembers making
-  them: after compaction, trust the ledger and `git log` over your own
-  recollection. A ledger whose first line names a different plan file is
-  another plan's progress: leave it and start your own, fresh. A wave task
-  (its `dispatched` line names a worktree) with no `merged` or `complete`
-  line after it is still open in its worktree: finish it under
-  subagent-driven-development's resume rules and Complete the task before
-  continuing here. Finished waves need nothing.
+  Before recovery can start new work, also honor any `merge stuck` or
+  `Wave <K>: suite fail (after fix: ...)` stop under SDD's rules.
+  A ledger whose first line names a different plan file is another plan's
+  progress: leave it untouched; this plan is a fresh run, subject to the
+  new-work guard. Never overwrite or import the foreign ledger.
+  For your own ledger, first recover any SDD task/wave under
+  [SDD Setup](../subagent-driven-development/SKILL.md#setup) and
+  [Complete the task](../subagent-driven-development/SKILL.md#5-complete-the-task),
+  including task-review/merge stops, interrupted merges, and the suite
+  gate for each applicable wave of two or more. Changing executors does
+  not bypass these gates or authorize fixing a wave failure inline.
+  Missing suite evidence requires the outstanding run; an ordinary
+  failure uses the existing one-fix policy, an in-flight fix is recovered
+  rather than duplicated, and `suite fail (after fix: ...)` stops.
+  Only a wave with `suite pass` needs no further wave check; purely
+  sequential/inline work requires no wave record.
+  Tasks with a `Task <N>: complete` line are DONE — do not redo them.
+  Trust their commits and the ledger over recollection. After recovery
+  and required checks, resume the first unfinished task subject to the
+  new-work guard, or Final Review when implementation is complete
+  (including an old self-review without an independent omp verdict).
 - Create the ledger with its identity as the first line:
   `# SDD ledger — plan: <plan file path>`.
 - `git clean -fdx` will destroy the workspace (it's git-ignored scratch);
@@ -285,11 +297,15 @@ mark the todo complete and take the next task.
 
 ## Final Review
 
-Before creating the review package or dispatching a reviewer, apply Setup's
-terminal non-acceptance check to this plan's ledger again. Completed tasks
-or switching from SDD to inline execution do not authorize a new final
-review or fix cycle after terminal non-acceptance.
+Before requesting a review or accepting an existing verdict, apply Setup's
+own-ledger terminal check, task/interrupted-merge recovery and every
+applicable wave suite gate, in that order. All tasks complete is not
+proof of `suite pass`. A blocked required action stops here with its
+evidence, never at Finish. Executor switches reset no stops or fix rounds.
 
+On omp, first apply the shared pending/recovery rule below. When a new
+review is needed and dispatch is available, create its current package.
+On non-omp hosts, create the package for the normal review path too.
 Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.
@@ -333,15 +349,35 @@ in the ORIGINAL checkout. Get `/move` first. If you cannot, put the
 worktree's absolute path in the dispatch and tell the reviewer to use
 absolute file paths and prefix each shell call with `cd "<absolute worktree path>" && …`.
 
-**Pending review on omp (both execution methods):** If the required reviewer
-cannot be dispatched or no usable verdict can be obtained, record the package
-path, reviewed commit range, reason and any dispatch ID in the ledger. Tell
-the user independent review is pending. Keep the workspace; do not count
-self-review, mark the branch mergeable, or proceed to Finish. This is a
-resumable blocker, not `Final: not accepted`. After the terminal ledger check,
-resume at review, not implementation. For the same range, recover an existing
-result or wait for a live dispatch before retrying; if the range has changed,
-regenerate the package for the current HEAD before requesting a verdict.
+**Pending review on omp (both execution methods):** After the recovery and
+integrated-check gates above, read the whole recorded independent result
+and match its package/base/HEAD to the current range before requesting a
+new review. A usable current verdict needs no new-dispatch capability:
+process its findings, ledger triage and declined judgments under the
+active executor's normal final-review policy. A negative verdict is not
+acceptance; before any new implementation/fix or dispatch, apply the
+[Subagents availability guard](../using-superpowers/references/pi-tools.md#subagents).
+If that action is blocked, preserve the verdict/findings and stop there.
+Recover an existing fix assignment before starting another; spent rounds
+remain spent.
+
+For a known observable live review of this range, wait for its result;
+never duplicate it. An unobservable ID is neither a verdict nor proof
+that the worker stopped: preserve it and report pending, do not blindly
+retry. A stale verdict or author self-review never supplies independent
+acceptance. If HEAD changed, regenerate the package for the current range
+before requesting a new independent verdict; do not duplicate a known
+live dispatch.
+
+Before a new dispatch, check the actual `task` tool and named seat.
+A listed seat is not proof of delivery. If dispatch fails, first recover
+any returned result/ID or wait on an observable live dispatch, not a
+second worker. If review is required but unavailable or unobservable,
+record package path, current commit range, reason and any dispatch ID in
+the ledger; retain the workspace and report independent review pending.
+Stop without self-review substitution, mergeable status, cleanup or
+Finish. This is a resumable blocker, not `Final: not accepted`; resume at
+these recovery/check/review gates, not completed implementation.
 
 **On non-omp hosts without a subagent tool:** read code-reviewer.md and perform that review
 yourself against the package, as a separate pass after the last task's

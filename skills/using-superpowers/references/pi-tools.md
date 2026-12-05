@@ -12,7 +12,26 @@ Skills speak in actions ("dispatch a subagent", "create a todo", "read a file").
 
 ## Subagents
 
-omp ships a built-in `task` tool. Use it for every Superpowers subagent workflow — never conclude that subagent capability is missing.
+Use omp's built-in `task` tool for Superpowers subagent workflows, but
+check the current session's actual tool inventory and the roster in its
+description; installation does not guarantee availability. For either
+plan executor, identify the plan's own ledger and honor terminal and
+recovery stops first. Before fresh or unfinished implementation require
+`task` and `sdd-final-reviewer`; before a new dispatch also require its
+named seat. If missing, name the missing capability and stop before that
+action. Do not probe by dispatching, substitute a generic reviewer,
+switch to inline, or bypass the independent final-review gate.
+
+This guard does not block reading an existing current-range independent
+verdict or waiting on its observable live dispatch. Both executors must
+complete task/merge recovery and applicable wave suite gates before using
+that verdict. Follow executing-plans' shared
+[pending/recovery rule](../../executing-plans/SKILL.md#final-review):
+no duplicate live dispatch, and an unobservable ID is pending, not proof
+of completion or permission to retry. A listed seat does not guarantee
+delivery; preserve package, range, reason, any ID and workspace if review
+cannot be obtained. No self-review substitution or Finish. Non-omp
+fallback and the approved small-change path are unchanged.
 
 Batch shape (the `task.batch` setting, on by default): one call carries `{ context, tasks[] }`, one subagent per item, run concurrently (capped by the `task.maxConcurrency` setting). Every item also needs `solutionSpace`, one line on how open the problem is. Dispatch parallel agents as multiple entries in a single call, never as sequential calls.
 

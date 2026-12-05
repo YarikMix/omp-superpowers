@@ -53,7 +53,7 @@ nonmandatory or genuinely contested findings remain eligible for adjudication.
 **Narration:** between tool calls, narrate at most one short line — the
 ledger and the tool results carry the record.
 
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping. The only reasons to stop are the four named below, or all tasks complete. "Should I continue?" prompts and progress summaries waste their time — they asked you to execute the plan, so execute it.
+**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping except at the safety, acceptance and capability/review stops below. "Should I continue?" prompts and progress summaries waste their time.
 
 **Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
 ambiguities, plan defects, a cap you would have asked to exceed — decide
@@ -63,22 +63,32 @@ judgment settles what neither answers. Record every decision in the ledger as
 going. A wrong ruling costs rework your human partner can see and undo; a
 session parked on a question costs their whole day and buys nothing.
 
-Four things stop you, and only these: an irreversible or destructive
+Four safety conditions require a human decision: an irreversible or destructive
 operation; a security-sensitive action; a side effect outside this worktree
 that norms say you ask about first (a merge, a push to a shared branch, a
 publish); and a plan so broken that every path forward is a guess. For those,
 stop and ask. This skill's own wave merges into the plan branch, and the task
-worktrees it creates and removes, are not among them. It adds three stops of
-its own: an unmet accepted requirement or mandatory check at the round cap
-(`not accepted`), a wave task that still will not merge after its rounds
-(`merge stuck`), and a wave suite still red after its one fix.
+worktrees it creates and removes, are not among them. Also stop for:
+- an unmet accepted requirement or mandatory check at the round cap
+  (`not accepted`, terminal until explicitly reopened);
+- a wave task that still will not merge after its rounds (`merge stuck`);
+- a wave suite still red after its one fix;
+- missing current capability for required new implementation or dispatch;
+- required independent review unavailable or unobservable (pending review).
+The last two are resumable blockers, not terminal non-acceptance. Preserve
+the workspace and evidence; no fallback executor, extra round or Finish.
 
 ## When to Use
 
-On omp, check the current session's `task` roster for `sdd-final-reviewer`
-before Setup. If the tool or reviewer is unavailable, report the blocker
-and stop before implementation; do not switch executors. Only the non-omp
-path below selects inline because a host has no subagent tool.
+On omp, first identify this plan's own ledger and apply Setup's terminal
+and recovery checks, before branch changes or the new-work guard. Before
+fresh or unfinished implementation or any new dispatch, check the actual
+`task` tool and required named seats, including `sdd-final-reviewer`, under
+[Subagents](../using-superpowers/references/pi-tools.md#subagents).
+Missing capability stops new work, not passive recovery of a verdict or
+waiting on an observable live dispatch. Do not switch executors as a
+workaround. Only the non-omp path below selects inline because a host has
+no subagent tool.
 
 ```dot
 digraph when_to_use {
@@ -248,9 +258,9 @@ a ledger file, not only in todos.
   explicit reopening of the run permits resuming; record that approval in
   the ledger first. Switching executors is not reopening the run and does
   not reset spent review/fix rounds.
-  On omp, if all tasks are complete and independent review is pending, resume
-  at Final Review rather than dispatching completed tasks again.
-  Otherwise first find wave tasks that merged before the ledger caught up:
+  Before recovery can start new work, also honor any `merge stuck` or
+  `Wave <K>: suite fail (after fix: ...)` stop under the rules below.
+  First find wave tasks that merged before the ledger caught up:
   for every wave task whose branch still exists and that
   has no `merged` line, whatever its last line, the merge happened when the
   branch has commits past its BASE (`git rev-list --count <BASE>..<branch>`
@@ -259,8 +269,8 @@ a ledger file, not only in todos.
   branch with no commits past BASE also passes the ancestor test; it is an
   unstarted or lost task, never a merged one. Then take each task by its
   last ledger line:
-  - `complete`: DONE — do not re-dispatch it; resume at the first task
-    without one.
+  - `complete`: DONE — do not re-dispatch it; continue recovery below
+    before selecting the first unfinished task or Final Review.
   - `merged`: clean up its worktree and branch (Complete the task) and
     write its `complete` line.
   - `dispatched` or `re-dispatched`: mid-implementation. Check `git log`
@@ -283,14 +293,24 @@ a ledger file, not only in todos.
 
   Then check the plan checkout. A merge in progress (`git rev-parse -q
   --verify MERGE_HEAD` prints a commit) was interrupted: run `git merge
-  --abort` and redo that task's merge (Complete the task). A wave of two or
-  more whose tasks are all complete still needs its suite run, or its fix
-  and rerun, before the next wave or the final review unless its last
-  `Wave <K>:` line is `suite pass`.
+  --abort` and redo that task's merge (Complete the task). For each wave
+  of two or more, apply Complete the task's suite gate before the next
+  wave, a new final review, or acceptance of a recovered verdict. Completed
+  task lines do not prove `suite pass`: run a missing check, handle an
+  ordinary failure with its one fix, recover a dispatched fix without
+  duplicating it, and stop on `suite fail (after fix: ...)`. Preserve
+  evidence and stop at any required action that cannot run. Purely
+  sequential work needs no wave record.
+
+  Only after task/merge recovery and these checks, if all tasks are
+  complete, go to Final Review (including a prior self-review without an
+  independent omp verdict); otherwise resume the first unfinished task.
+  Apply the new-work guard before new implementation or dispatch.
 
   A ledger whose first line names a different plan file — or a stray
   ledger at the old flat path `.superpowers/sdd/progress.md` — is another
-  plan's progress: leave it in place and start your own, fresh.
+  plan's progress: leave it untouched; start this plan fresh subject to
+  the new-work guard, never overwrite or import the foreign ledger.
 - Create the ledger with its identity as the first line:
   `# SDD ledger — plan: <plan file path>`.
 - The ledger is your recovery map: the commits it names exist in git even
@@ -975,6 +995,13 @@ task owns the failure, that task's brief and report paths. Dispatch a fresh
 `Work from:` the plan checkout, that brief, and
 `<workspace>/wave-<K>-fix-report.md` as its report file, and ledger `Wave
 <K>: fix dispatched (implementer <id>)`. Merge nothing else while it works.
+On resume, recover that recorded implementer ID, brief and report first:
+wait if observable and live, continue the same assignment if it needs
+context, or process its delivered report. An unobservable assignment
+blocks recovery; preserve its evidence and stop, never dispatch a duplicate
+fix. If a fix report/commit exists but the rerun is missing, run that
+outstanding suite, not another fix. A recorded `suite fail (after fix: ...)`
+stops immediately, before another fix, review, next wave or Finish.
 When it reports, run the full suite yourself and ledger `Wave <K>: fix
 (<failing tests>; commits <a7>..<b7>)`, then `Wave <K>: suite pass`, or
 `Wave <K>: suite fail (after fix: <failing tests>)` and stop and ask.
@@ -993,11 +1020,24 @@ the cap.
 
 ## Final Review
 
-If the required omp reviewer cannot return a verdict, follow the shared
-[pending review rule](../executing-plans/SKILL.md#final-review): preserve the
-package and ledger and stop before Finish. Do not substitute a self-review.
+Before requesting a review or accepting an existing verdict, reapply
+Setup's own-ledger terminal check, task/interrupted-merge recovery and
+every applicable wave suite gate, in that order. These take precedence
+over all tasks being complete and over a favorable prior verdict.
+If a required action cannot run, preserve evidence and stop at that action.
 
-The final whole-branch review gets a package too: run
+On omp, follow the shared
+[pending/recovery rule](../executing-plans/SKILL.md#final-review) first:
+recover a usable current independent verdict (including a negative one)
+or wait on its observable live dispatch without requiring new-dispatch
+capability. Process recovered findings under the policy below, never as
+automatic acceptance. If no usable verdict can be obtained, preserve
+pending review, not self-review or Finish. Apply the Subagents guard
+before any new dispatch, including fixes/re-reviews, and recover any
+existing fix before dispatching another.
+
+Only when a new review is needed and dispatch is available, create the
+final whole-branch package: run
 `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,
 from the working tree you're executing in (MERGE_BASE = the commit the
 branch started from, e.g. `git merge-base main HEAD`) and include the
