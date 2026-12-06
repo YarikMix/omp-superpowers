@@ -318,24 +318,21 @@ package path, the plan and spec paths, the plan's Review Focus section
 verbatim if it has one (the input classes and failure modes the plan's
 tests do not exercise — the reviewer checks each deliberately), and a
 pointer to the ledger's `Ruling:` lines so it can weigh the calls you
-made. Specify the model
-explicitly; an omitted model inherits the session's, which may not be the
-most capable. This is the one fresh context the whole run buys. Do not
+made. Outside omp, specify the model explicitly; an omitted model inherits
+the session's, which may not be the most capable. This is the one fresh
+context the whole run buys. Do not
 skip it, and do not replace it with your own read of the diff.
 
-**On omp:** the `task` tool has no `model:` field — the agent type
-carries the model — so choosing the reviewer's model means choosing its
-agent. Dispatch `sdd-final-reviewer`, the whole-branch reviewer this
-plugin ships, not the bundled `reviewer` or `task` agent. Give it the
+**On omp:** dispatch `sdd-final-reviewer`, the whole-branch reviewer this
+plugin ships, not the bundled `reviewer` or `task` agent. For model selection,
+see [Model selection on omp](../using-superpowers/references/pi-tools.md#model-selection-on-omp). Give it the
 inputs above and say the plan ran inline, with no task reviewed, so it
 checks every change rather than only cross-task seams. Name every task the
 plan marks `**Review:** per-task`, with its class, so it goes deepest
 there. Do not paste
 code-reviewer.md into the dispatch: the agent reads the review rubric from
-it itself, and its own `<output>` governs. Its model is whatever this host
-maps that agent to: opus-5-5 · max by default (`@slow` when that pin has no
-credentials), re-pointed with `task.agentModelOverrides`. Its result has
-findings with severities, a `### Ledger triage` over the `Ruling:` lines you
+it itself, and its own `<output>` governs. Its result has findings with
+severities, a `### Ledger triage` over the `Ruling:` lines you
 passed (a line it marks fix-before-merge is a finding like any other), a
 `### Declined to judge` list, and **Mergeable:**, in that order. The task
 result previews only the first 5,000 characters and those sections come
