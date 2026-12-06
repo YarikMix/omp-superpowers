@@ -2,6 +2,7 @@
 name: sdd-reviewer
 description: "Superpowers SDD task reviewer: spec compliance + code quality for ONE task from its review package. Read-only by contract — no edit, bash, or file-write tool, and the prompt forbids running anything through the tools omp still mounts."
 tools: read, grep, glob
+memory: false
 # thinkingLevel is the seat's reasoning tier; an explicit :level on the model
 # string (or on a task.agentModelOverrides entry) takes precedence over it.
 # `model` is an ordered list: the first entry whose provider has credentials

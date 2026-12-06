@@ -221,6 +221,25 @@ test('pi tools seat table lists exactly the agents shipped in agents/*.md', asyn
   assert.deepEqual([...seatNames].sort(), [...names].sort());
 });
 
+test('reviewer memory is disabled only for the three review seats; implementers inherit', async () => {
+  const agentsDir = resolve(repoRoot, 'agents');
+  const policy = [];
+  for (const file of (await readdir(agentsDir)).filter((file) => file.endsWith('.md')).sort()) {
+    const text = await readFile(resolve(agentsDir, file), 'utf8');
+    const header = text.match(/^---\n([\s\S]*?)\n---/)?.[1];
+    assert.ok(header, `${file} has frontmatter`);
+    const overrides = [...header.matchAll(/^memory:\s*([^\n]*)$/gm)].map((match) => match[1].trim());
+    policy.push([file, overrides]);
+  }
+  assert.deepEqual(policy, [
+    ['sdd-escalation-implementer.md', []],
+    ['sdd-final-reviewer.md', ['false']],
+    ['sdd-implementer.md', []],
+    ['sdd-rereviewer.md', ['false']],
+    ['sdd-reviewer.md', ['false']],
+  ]);
+});
+
 test('context skips subagent sessions but injects for the main agent', async () => {
   const { handlers } = await loadExtension();
   const context = firstHandler(handlers, 'context');

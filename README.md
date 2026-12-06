@@ -167,7 +167,7 @@ The two reviewer seats have no `bash`, `edit`, or filesystem `write`: the review
 
 An agent's `tools:` list is not a sandbox for extension and MCP tools. On omp 19.1.0, tools exposed as commands run through `bash` when active and are callable directly otherwise. Reviewer restrictions apply to both routes. On omp 18.4.10 a read/grep/glob reviewer ran a shell command through an MCP device; read-only is by instruction, not a sandbox.
 
-Memory tools may also be available. On omp 18.4.10, a Hindsight reviewer got `recall` only when its tool list named it. On Hindsight or mnemopi, the 19.2.1 source adds `recall`, `retain` and `reflect` to a subagent's requested tools only if `restrictToolNames` is false. A live 19.2.1 Hindsight reviewer had none. Reviewers must not write memory, even when the tools are present.
+On omp 19.4.5, `sdd-reviewer`, `sdd-rereviewer` and `sdd-final-reviewer` set YAML boolean `memory: false`: no built-in memory auto-recall, native memory tools or auto-learn. Both implementer seats leave memory unset and inherit the parent's settings; global memory settings are unchanged. Reviews use explicit spec, plan, diff and assigned evidence. This is not a sandbox for files, dispatch context, MCP or extensions; the read-only rules and prohibition on writing memory still apply.
 
 </details>
 

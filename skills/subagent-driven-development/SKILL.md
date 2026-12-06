@@ -467,14 +467,13 @@ expose extension and MCP tools outside the list. In omp 19.1.0, tools
 exposed as commands run through `bash` when it is active; otherwise they
 are ordinary callable tools, including in seats without `bash`.
 
-On omp 18.4.10, before tool commands, a live probe had `sdd-reviewer` run
-a shell command through `write xd://mcp__context_mode_ctx_execute`. On
-that version, the Hindsight probe found no `recall` tool or `xd://recall`
-device in a `read, grep, glob` seat; listing `recall` exposed it directly.
-On Hindsight or mnemopi, the omp 19.2.1 source adds `recall`, `retain` and
-`reflect` to a subagent's requested tools only if `restrictToolNames` is false.
-A live 19.2.1 Hindsight `sdd-reviewer` had none. Treat memory tools as
-possibly present.
+On omp 19.4.5, `sdd-reviewer`, `sdd-rereviewer` and `sdd-final-reviewer`
+set YAML boolean `memory: false`: built-in memory auto-recall, native
+memory tools and auto-learn are disabled. Both implementer seats leave
+the field absent and inherit the parent's memory settings; global
+settings are unchanged. Reviewers use explicit spec, plan, diff and
+assigned evidence. This does not block files, dispatch context, MCP or
+extensions and is not a sandbox.
 
 Read-only is enforced by the prompt: all three reviewer agents must not
 invoke extension or MCP tools that execute code, write files, or change

@@ -2,6 +2,7 @@
 name: sdd-rereviewer
 description: "Superpowers SDD scoped re-reviewer: verdicts each prior finding ADDRESSED / NOT ADDRESSED against the fix diff only. Verdict-only work over a small diff, with a small tool-call budget."
 tools: read, grep
+memory: false
 # thinkingLevel is the seat's reasoning tier; an explicit :level on the model
 # string (or on a task.agentModelOverrides entry) takes precedence over it.
 # `model` is an ordered list: the first entry whose provider has credentials

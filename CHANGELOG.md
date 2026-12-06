@@ -8,6 +8,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 
 ### Changed
 
+- Disable built-in memory auto-recall, native memory tools and auto-learn for all three SDD reviewer roles with `memory: false` on omp 19.4.5. Both implementer roles still inherit the parent's settings; files, dispatch context, MCP and extensions remain outside this boundary, and reviewer read-only rules are unchanged.
 - Resume plan execution by recovering current independent reviews before requiring new-worker capability; both executors now preserve pending-review evidence, honor interrupted merges and wave-suite failures before review acceptance, and check the actual omp tool roster before new work.
 - Preload the available `ponytail-review` skill in both SDD review seats through native `autoloadSkills`, without adding a reviewer or changing their scope, tools or output contracts.
 - Carry the literal SDD/Ponytail invariant, explicit spec/plan paths and named check assignments across initial, resumed, escalation, merge/wave and final review/fix contracts.

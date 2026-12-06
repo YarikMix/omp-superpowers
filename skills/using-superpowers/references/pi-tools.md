@@ -96,12 +96,14 @@ otherwise. Read documentation topics at `help://<tool>/<topic>`; those
 paths are not tool invocations. Reviewer restrictions apply to either
 invocation route.
 
-On omp 18.4.10 a Hindsight seat got `recall` only when its `tools:` list
-named it. On Hindsight or mnemopi, the 19.2.1 source adds `recall`, `retain`
-and `reflect` to a subagent's requested tools only if `restrictToolNames` is
-false. A live 19.2.1 Hindsight `sdd-reviewer` had none. Do not assume the
-tools are absent; reviewers must not use memory tools that write (`retain`,
-`memory_edit`).
+On omp 19.4.5, the three review seats (`sdd-reviewer`, `sdd-rereviewer`,
+`sdd-final-reviewer`) set YAML boolean `memory: false`, disabling built-in
+memory auto-recall, native memory tools and auto-learn. Both implementer
+seats leave the field absent to inherit the parent's memory settings;
+global settings are unchanged. Review from explicit spec, plan, diff and
+assigned evidence. This does not block files, dispatch context, MCP or
+extensions. Read-only rules still apply, including no memory writes
+(`retain`, `memory_edit`) through any available route.
 
 For native selective commits on omp 19.1.0, read `help://eval/commit`, then
 use `eval` with `commit.draft()` and the draft's `commit` operation. Both
