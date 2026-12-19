@@ -4,8 +4,7 @@ set -u
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SCRIPT_UNDER_TEST="$REPO_ROOT/skills/writing-skills/render-graphs.js"
-# Resolve the real binary: version-manager shims (mise, asdf) can't find node
-# under the empty PATH used for the missing-Graphviz case.
+# Шим менеджера версий не находит Node при пустом PATH в проверке отсутствия dot.
 NODE_BIN="$(node -p 'process.execPath')"
 
 PASSES=0
@@ -82,7 +81,27 @@ fi
 assert_contains "$missing_dot_output" "Error: graphviz (dot) not found." "missing Graphviz reports install guidance"
 assert_not_contains "$missing_dot_output" "ReferenceError: require is not defined" "script runs as an ES module"
 
-render_output="$("$NODE_BIN" "$SCRIPT_UNDER_TEST" "$fixture" 2>&1)"
+# Без системного dot проверяем протокол процесса; реальный рендер доступен через PATH.
+mkdir -p "$TEST_ROOT/selective-dot"
+cat >"$TEST_ROOT/selective-dot/dot" <<'EOF'
+#!/usr/bin/env bash
+if [[ "${1:-}" == "-V" ]]; then
+  exit 0
+fi
+input="$(cat)"
+if [[ "$input" == *"-> ;"* ]]; then
+  echo "syntax error" >&2
+  exit 1
+fi
+printf '<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>\n'
+EOF
+chmod +x "$TEST_ROOT/selective-dot/dot"
+render_path="$PATH"
+if ! command -v dot >/dev/null 2>&1; then
+  render_path="$TEST_ROOT/selective-dot:$PATH"
+fi
+
+render_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$fixture" 2>&1)"
 render_status=$?
 
 if [[ "$render_status" -eq 0 ]]; then
@@ -105,6 +124,62 @@ if [[ -f "$fixture/diagrams/fixture_graph.svg" ]] && grep -Fq "<svg" "$fixture/d
   pass "SVG output has SVG markup"
 else
   fail "SVG output has SVG markup"
+fi
+
+crlf_fixture="$TEST_ROOT/crlf-skill"
+mkdir -p "$crlf_fixture"
+printf '```dot\r\ndigraph crlf_graph {\r\n  start -> end;\r\n}\r\n```\r\n' >"$crlf_fixture/SKILL.md"
+crlf_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$crlf_fixture" 2>&1)"
+crlf_status=$?
+if [[ "$crlf_status" -eq 0 && -f "$crlf_fixture/diagrams/crlf_graph.svg" ]]; then
+  pass "CRLF diagram renders successfully"
+else
+  fail "CRLF diagram renders successfully"
+fi
+assert_contains "$crlf_output" "Found 1 diagram(s)" "CRLF diagram is discovered"
+
+broken_fixture="$TEST_ROOT/broken-skill"
+mkdir -p "$broken_fixture"
+printf '```dot\ndigraph broken { -> ; }\n```\n' >"$broken_fixture/SKILL.md"
+for mode in normal combine; do
+  if [[ "$mode" == combine ]]; then
+    broken_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$broken_fixture" --combine 2>&1)"
+  else
+    broken_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$broken_fixture" 2>&1)"
+  fi
+  broken_status=$?
+  if [[ "$broken_status" -ne 0 ]]; then
+    pass "broken DOT fails in $mode mode"
+  else
+    fail "broken DOT fails in $mode mode"
+  fi
+done
+
+mixed_fixture="$TEST_ROOT/mixed-skill"
+mkdir -p "$mixed_fixture"
+cat >"$mixed_fixture/SKILL.md" <<'EOF'
+```dot
+digraph bad_graph { -> ; }
+```
+```dot
+digraph good_graph { a -> b; }
+```
+EOF
+mixed_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$mixed_fixture" 2>&1)"
+mixed_status=$?
+if [[ "$mixed_status" -ne 0 ]]; then
+  pass "mixed DOT exits non-zero"
+else
+  fail "mixed DOT exits non-zero"
+fi
+assert_contains "$mixed_output" "Failed: bad_graph" "mixed DOT reports failed block"
+assert_contains "$mixed_output" "Rendered: good_graph.svg" "mixed DOT continues rendering"
+if [[ -f "$mixed_fixture/diagrams/good_graph.svg" ]] &&
+  grep -Fq '<svg' "$mixed_fixture/diagrams/good_graph.svg" &&
+  [[ ! -e "$mixed_fixture/diagrams/bad_graph.svg" ]]; then
+  pass "mixed DOT writes only the valid SVG"
+else
+  fail "mixed DOT writes only the valid SVG"
 fi
 
 echo

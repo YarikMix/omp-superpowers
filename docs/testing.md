@@ -9,6 +9,8 @@ Run the checks covering your change from the repository root. CI uses Node 24 an
 ```bash
 bash scripts/check-npm-package.sh
 node --test tests/omp/test-omp-extension.mjs
+bash tests/shell-lint/test-lint-shell.sh
+bash tests/writing-skills/test-render-graphs.sh
 bash tests/omp/test-sdd-workspace.sh
 bash tests/omp/test-executing-plans-scripts.sh
 bash tests/systematic-debugging/test-find-polluter.sh
@@ -18,7 +20,8 @@ node tests/brainstorm-server/branding.test.js
 ```
 
 - The package check validates the personal identity, native manifest, receiving-skill exclusion, `<upstream version>-omp.<n>` format and pinned obra release in `SOURCE.md`. It compares the exact dry-run tarball with existing tracked runtime files, tolerating pending deletions, and rejects foreign-host distributions, tool maps and obsolete spec paths. Release validation runs the same check without publishing.
-- `tests/omp/` loads the entry declared in `package.json#omp.extensions` and covers extension lifecycle, role contracts, portable SDD workspace and execution helpers, and native worktree ownership policy.
+- `tests/omp/` loads the entry declared in `package.json#omp.extensions` and covers extension lifecycle, role contracts, portable SDD workspace and execution helpers, and native worktree ownership policy. A deterministic clock checks stable bootstrap stamps, reset after new-session/compaction events and factory isolation, alongside quoted markers, duplicate handling and worker exclusion. This is not a prompt-cache benchmark.
+- Shell lint tests cover complete `--help`/`-h` output, extended headers and changed/extensionless script selection. Authoring-helper tests cover missing Graphviz, CRLF, failed normal/combined diagrams and mixed success/failure. They use isolated process fixtures without requiring a global Graphviz installation; when `dot` is on PATH the rendering cases use it. To check real rendering, add a local Graphviz binary to PATH before running the focused graph test.
 - `tests/systematic-debugging/test-find-polluter.sh` runs real npm against disposable local Bash tests, without dependency installation: nested and spaced filenames, zero matches, failed runner with/without a marker, missing package, and preexisting file, `.git` directory or dangling symlink. Status 0 requires completed passing tests without pollution; 1 identifies a creator even on test failure; 2 is inconclusive. Existing markers are preserved and stop execution. Execution-helper tests also copy both helper trees, strip executable bits and run both entry points through Bash.
 - `tests/diagnosing-superpowers/test-skill-structure.sh` checks the diagnostic skill's structure and privacy rules.
 - `tests/brainstorm-server/` contains visual companion tests. The standalone branding check uses plain Node and verifies real authenticated HTML, local branding across telemetry flags, and the missing-package version fallback without new dependencies. Run other focused server checks when changing the behavior they cover.
@@ -46,6 +49,6 @@ omp skill list --json
 
 After **each OMP upgrade**, check the running `omp --version` and verify:
 
-- The catalogs list five SDD seats and fourteen package skills, without a receiving alias. Check the installed bootstrap on a main request, including a quoted marker, and confirm it stays out of worker requests. Inspect delivery before transmission without saving sensitive payloads. Catalog checks alone do not prove delivery.
+- The catalogs list five SDD seats and fourteen package skills, without a receiving alias. Check the installed bootstrap on repeated main requests, including a quoted marker, before and after compaction and a new session; confirm stable timestamps between resets and no bootstrap in worker requests. Inspect delivery before transmission without saving sensitive payloads. Catalog checks alone do not prove delivery or cache savings.
 - Exercise the affected workflow on the new runtime. Keep the [Ponytail contract](../README.md#ponytail-and-acceptance) under test on upgrades and when changing the integration: verify the separate plugin and expected skills are available, implementers can use `ponytail`, and task and final reviewers preload `ponytail-review` when available. In a scenario asking to save effort, check that approvals, required tests, role-specific output and independent review survive. Do not change the user's mode to run a check.
 - Report runtime observations separately from automated tests and static role definitions. A missing capability is a gap, not a pass.

@@ -1,5 +1,7 @@
-# Ensure shell scripts always have LF line endings
+# Bash-скрипты, включая помощники без расширения, всегда используют LF.
 *.sh text eol=lf
+skills/subagent-driven-development/scripts/* text eol=lf
+skills/executing-plans/scripts/* text eol=lf
 # Common text files
 *.md text eol=lf
 *.json text eol=lf

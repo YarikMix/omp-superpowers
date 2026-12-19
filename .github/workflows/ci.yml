@@ -43,5 +43,10 @@ jobs:
           node tests/brainstorm-server/server.test.js
           node tests/brainstorm-server/lifecycle.test.js
 
+      - name: Shell and authoring helpers
+        run: |
+          bash tests/shell-lint/test-lint-shell.sh
+          bash tests/writing-skills/test-render-graphs.sh
+
       - name: npm package
         run: bash scripts/check-npm-package.sh

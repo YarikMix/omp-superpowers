@@ -18,6 +18,14 @@ Only before an operation that needs it, consult the relevant section of skill://
 </EXTREMELY_IMPORTANT>`;
 
 export default function superpowers(omp: ExtensionAPI) {
+	let bootstrapTimestamp: number | undefined;
+	omp.on("session_start", async () => {
+		bootstrapTimestamp = undefined;
+	});
+	omp.on("session_compact", async () => {
+		bootstrapTimestamp = undefined;
+	});
+
 	// OMP не сохраняет результат context в истории, поэтому добавляем
 	// инструкции к каждому запросу провайдера.
 	omp.on("context", async (event, ctx) => {
@@ -28,7 +36,7 @@ export default function superpowers(omp: ExtensionAPI) {
 		const bootstrapMessage = {
 			role: "user" as const,
 			content: [{ type: "text" as const, text: bootstrap }],
-			timestamp: Date.now(),
+			timestamp: bootstrapTimestamp ??= Date.now(),
 		};
 
 		return {
