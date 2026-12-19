@@ -51,7 +51,7 @@ assert_contains "$USING_SKILL" 'default to `.worktrees/` at the project root' "u
 
 assert_not_contains "$FINISHING_SKILL" "~/.config/superpowers/worktrees" "finishing-a-development-branch does not treat old global path as owned"
 
-assert_contains "$USING_SKILL" 'omp worktree add -b "$BRANCH_NAME" "$path"' "using-git-worktrees keeps native OMP creation"
+assert_contains "$USING_SKILL" 'omp worktree add -b "$BRANCH_NAME" "$worktree_path" "$SOURCE_HEAD"' "using-git-worktrees keeps native OMP creation from source HEAD"
 assert_contains "$USING_SKILL" '~/.omp/wt/' "using-git-worktrees keeps native OMP placement"
 assert_contains "$FINISHING_SKILL" 'Options 2 and 3 always' "finishing preserves worktrees for PR and keep choices"
 

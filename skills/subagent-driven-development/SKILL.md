@@ -228,7 +228,8 @@ question: work in place, with no worktree and no `/move`.
 
 Otherwise use superpowers:using-git-worktrees to create a worktree or
 verify the existing one. Never start implementation on a main/master branch
-without your human partner's explicit consent.
+without your human partner's explicit consent. Apply the same guard to the
+repository's configured default branch, whatever its name.
 
 **On omp, a session worktree needs `/move` before you dispatch.** A
 subagent starts in the session's cwd (the `task` tool has no `cwd`
@@ -573,6 +574,12 @@ Declined to judge and **Mergeable:**, even when a summary or field is available.
 Record BASE (`git rev-parse HEAD` in the plan checkout) before dispatching —
 the review package and fix-round diffs need it. Every task in a wave shares
 the wave's BASE.
+Freeze that full SHA before creating any wave copy, including unpushed local
+commits. Create every task copy explicitly from it and verify exact HEAD,
+repository and branch before setup or dispatch; apply using-git-worktrees'
+checkout-base stop on stale, diverged or uncertain copies. Never repair a
+found copy automatically. For multiple repositories, keep a separate agreed
+branch and recorded BASE for each repository.
 
 - **Task brief:** before dispatching an implementer, run this skill's
   `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the
@@ -649,7 +656,7 @@ the wave's BASE.
 
   ```bash
   repo=$(basename "$(git rev-parse --show-toplevel)")
-  omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>"
+  omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>" "$BASE"
   ```
 
   After successful creation, immediately ledger `Task <N>: created worktree
@@ -1157,7 +1164,10 @@ to force cleanup or delete its branch.
 
 Reapply the closing-check gate after final fixes and before Finish.
 Carry any genuinely deferred findings into the PR as a sanitized summary;
-do not publish workspace paths, private logs or raw ledger excerpts.
+include the safe symptom, impact and reason for deferral, not internal
+repository names, session IDs, transcript or workspace paths, private logs or
+raw ledger excerpts. Review the complete PR text for sensitive data before
+showing it or requesting separate approval to publish it.
 
 When the final whole-branch review is clean and its fixes are merged, use
 superpowers:finishing-a-development-branch **with this plan's workspace and

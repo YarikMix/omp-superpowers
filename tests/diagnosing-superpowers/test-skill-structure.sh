@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Structural checks for skills/diagnosing-superpowers. Behavior is tested by
-# scenario evals kept by the maintainer; this script only checks the things a
-# shell can check: frontmatter, referenced files exist, no local paths or
-# names leaked into shipped files, SKILL.md word budget.
+# Структура навыка: сценарии решений проверяет контроллер.
+# Здесь проверяются заголовки, ссылки, приватность путей и объём.
 set -u
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

@@ -136,7 +136,8 @@ and use `eval` with `commit.draft()` and its `commit()` operation, selecting
 only this task's changes without staging in the shared index. Otherwise use
 superpowers:using-git-worktrees to create a worktree or verify the
 existing one. Never start implementation on a main/master branch without
-your human partner's explicit consent.
+your human partner's explicit consent. Apply the same guard to the
+repository's configured default branch, whatever its name.
 
 Conversation memory does not survive compaction. An inline executor that
 loses its place re-implements tasks whose commits already exist — the same
@@ -453,7 +454,10 @@ behalf — and the findings you chose not to act on — reach them.
 
 Reapply the closing-check gate after final fixes and before Finish.
 Carry genuinely deferred findings into the PR as a sanitized summary,
-without private logs, local workspace paths or raw ledger excerpts.
+with the safe symptom, impact and reason for deferral, without internal
+repository names, session IDs, transcript or workspace paths, private logs or
+raw ledger excerpts. Review the complete PR text for sensitive data before
+showing it or requesting separate approval to publish it.
 
 When the final review is clean and its fixes are committed, use
 superpowers:finishing-a-development-branch **with this plan's workspace and
