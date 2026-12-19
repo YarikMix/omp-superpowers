@@ -61,7 +61,7 @@ LLMs respond to the same persuasion principles as humans. Understanding this psy
 
 **Example:**
 ```markdown
-✅ After completing a task, IMMEDIATELY request code review before proceeding.
+✅ For a task marked `review per-task`, obtain its independent review before accepting it.
 ❌ You can review code when convenient.
 ```
 
