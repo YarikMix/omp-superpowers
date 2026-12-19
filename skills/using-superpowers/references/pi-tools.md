@@ -4,7 +4,7 @@ Skills speak in actions ("dispatch a subagent", "create a todo", "read a file").
 
 | Action skills request | omp equivalent |
 | --- | --- |
-| Dispatch a subagent (`Subagent (general-purpose):` template) | The built-in `task` tool |
+| Dispatch a subagent | The built-in `task` tool |
 | Dispatch N subagents in parallel | ONE `task` call with N entries in `tasks[]` |
 | Resume or message an idle subagent | `write agent://<id>` |
 | Read a long subagent result | `read agent://<id>` (structured fields at `agent://<id>/<field>`) |
@@ -30,8 +30,8 @@ that verdict. Follow executing-plans' shared
 no duplicate live dispatch, and an unobservable ID is pending, not proof
 of completion or permission to retry. A listed seat does not guarantee
 delivery; preserve package, range, reason, any ID and workspace if review
-cannot be obtained. No self-review substitution or Finish. Non-omp
-fallback and the approved small-change path are unchanged.
+cannot be obtained. No self-review substitution or Finish. The approved
+small-change path is unchanged; no other-host fallback exists.
 
 Batch shape (the `task.batch` setting, on by default): one call carries `{ context, tasks[] }`, one subagent per item, run concurrently (capped by the `task.maxConcurrency` setting). Every item also needs `solutionSpace`, one line on how open the problem is. Dispatch parallel agents as multiple entries in a single call, never as sequential calls.
 

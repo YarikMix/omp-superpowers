@@ -149,10 +149,10 @@ Expected: PASS
 
 - [ ] **Step 5: Commit**
 
-```bash
-git add tests/path/test.py src/path/file.py
-git commit -m "feat: add specific feature"
-```
+Read `help://eval/commit`. In `eval`, create `d = await commit.draft()`,
+select only this task's changes, then
+`await d.commit("feat: add specific feature")`. Do not stage in the shared
+index or substitute a shell git commit.
 ````
 
 ## What a Step Contains
@@ -221,8 +221,9 @@ reply. Name the workspace too: a new branch in this checkout unless they
 already said otherwise. Approving it answers superpowers:using-git-worktrees'
 consent question with "no new worktree", so the run needs no `/move` from
 them; the execution skill creates the branch at its Setup. If `git status
---porcelain` lists a change to a tracked file or anything staged, say so in
-the same message: a run in place needs those committed or stashed first.
+--porcelain` lists existing changes, name them in the same message:
+preserve them and the shared index, selectively commit only your own
+changes through `help://eval/commit`, and report baseline test failures.
 They can answer `/wt <branch>` instead to move the session into its own
 worktree:
 

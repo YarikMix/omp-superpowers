@@ -31,7 +31,13 @@ HEAD_SHA=$(git rev-parse HEAD)
 
 **2. Dispatch code reviewer subagent:**
 
-Dispatch a `general-purpose` subagent, filling the template at [code-reviewer.md](code-reviewer.md)
+Use OMP's `task` tool and the template at [code-reviewer.md](code-reviewer.md).
+For SDD, use `sdd-reviewer`, `sdd-rereviewer`, or `sdd-final-reviewer` as
+the active executor requires; never substitute a bundled generic seat.
+Check the actual tool inventory and named-seat roster before dispatch.
+If unavailable, preserve the package, range and pending evidence and stop;
+author self-review never replaces an independent verdict. Recover existing
+verdicts under the executor's ledger/recovery rules before any new dispatch.
 
 **Placeholders:**
 - `{DESCRIPTION}` - Brief summary of what you built

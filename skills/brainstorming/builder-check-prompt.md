@@ -1,7 +1,10 @@
 # Builder Check Prompt
 
-Dispatch a fresh general-purpose subagent with this prompt once the
-written design exists. Fill in the domain and the document path.
+The controller dispatches a fresh subagent through OMP's `task` tool once
+the written design exists, choosing an available read-only seat from the
+actual roster. Fill in the domain and the document path. If dispatch is
+unavailable, stop before the builder check; do not replace it with the
+author's own review.
 
 ```
 You are a talented [DOMAIN, e.g. "software engineer", "event planner",

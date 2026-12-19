@@ -1,6 +1,6 @@
 ---
 name: executing-plans
-description: Use when your human partner approved inline implementation of a plan, or on a non-omp host without a subagent tool
+description: Use when your human partner approved inline implementation of a plan
 ---
 
 # Executing Plans
@@ -53,7 +53,6 @@ those, stop and ask.
   described in [Subagents](../using-superpowers/references/pi-tools.md#subagents).
   Missing capability blocks new work, even with inline approval; it does
   not block reading a prior verdict or waiting on an observable dispatch.
-- On other hosts without a subagent tool, run the plan here; never fabricate a dispatch.
 - Tasks are mostly independent — the same precondition as
   superpowers:subagent-driven-development.
 
@@ -117,15 +116,17 @@ named a new branch in this checkout (writing-plans' default), that approval
 was your human partner's answer to superpowers:using-git-worktrees' consent
 question: work in place, with no worktree. With a ledger for this plan
 (below), `git switch` to the branch its `Setup:` line names and resume.
-On a first run, run `git status --porcelain`: a change to a tracked file,
-or anything staged, goes back to your human partner to commit or stash
-first, since your commits and tests would include it; untracked files may
-stay, and stay out of every commit. If a branch with the approved name
-already exists, ask, or name another. Then `git switch -c <branch>`, run
+On a first run, run `git status --porcelain` and record existing changes.
+Preserve the shared index and commit only your own changes through
+`help://eval/commit`; tests observe the working tree, so report baseline
+failures and never attribute pre-existing changes to this task. Untracked
+files may stay, and stay out of every commit. If a branch with the approved
+name already exists, ask, or name another. Then `git switch -c <branch>`, run
 using-git-worktrees' Step 2 (project setup) and Step 3 (baseline tests)
 here, and, once the ledger exists, ledger `Setup: branch <branch> in this
-checkout; untracked before start: <paths | none>`. Commit your own files
-by path, never with `-a` or `-A`. Otherwise use
+checkout; untracked before start: <paths | none>`. Read `help://eval/commit`
+and use `eval` with `commit.draft()` and its `commit()` operation, selecting
+only this task's changes without staging in the shared index. Otherwise use
 superpowers:using-git-worktrees to create a worktree or verify the
 existing one. Never start implementation on a main/master branch without
 your human partner's explicit consent.
@@ -312,23 +313,21 @@ applicable wave suite gate, in that order. All tasks complete is not
 proof of `suite pass`. A blocked required action stops here with its
 evidence, never at Finish. Executor switches reset no stops or fix rounds.
 
-On omp, first apply the shared pending/recovery rule below. When a new
-review is needed and dispatch is available, create its current package.
-On non-omp hosts, create the package for the normal review path too.
+First apply the shared pending/recovery rule below. When a new review is
+needed and dispatch is available, create its current package.
 Run `../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.
 
-**With a subagent tool:** dispatch the reviewer on the most capable
-available model — the whole-branch review is a judgment task — using
+Dispatch the named independent `sdd-final-reviewer` — the whole-branch
+review is a judgment task — using
 superpowers:requesting-code-review's
 [code-reviewer.md](../requesting-code-review/code-reviewer.md), with the
 package path, the plan and spec paths, the plan's Review Focus section
 verbatim if it has one (the input classes and failure modes the plan's
 tests do not exercise — the reviewer checks each deliberately), and a
 pointer to the ledger's `Ruling:` lines so it can weigh the calls you
-made. Outside omp, specify the model explicitly; an omitted model inherits
-the session's, which may not be the most capable. This is the one fresh
+made. Use the native named-seat model routing below. This is the one fresh
 context the whole run buys. Do not
 skip it, and do not replace it with your own read of the diff.
 
@@ -389,13 +388,6 @@ the ledger; retain the workspace and report independent review pending.
 Stop without self-review substitution, mergeable status, cleanup or
 Finish. This is a resumable blocker, not `Final: not accepted`; resume at
 these recovery/check/review gates, not completed implementation.
-
-**On non-omp hosts without a subagent tool:** read code-reviewer.md and perform that review
-yourself against the package, as a separate pass after the last task's
-ledger line. Write `Final review: self-review (no subagent tool)` to the
-ledger, and say so in your final message: a self-review by the author is
-weaker than a fresh reviewer, and your human partner decides whether that
-is enough before merge.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours. Its "Declined to judge" list is

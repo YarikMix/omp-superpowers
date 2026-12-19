@@ -229,10 +229,9 @@ public API), or a new dependency.
 yourself, in this session: no design document, no plan, no subagents.
 For software:
 
-1. Run `git status --short` first and note anything that isn't yours. On
-   omp, leave existing staged changes in place; they are not a reason to
-   stop. On other hosts, ask before starting if anything is staged
-   (`git diff --cached --quiet` exits non-zero). On the default branch or
+1. Run `git status --short` first and note anything that isn't yours.
+   Leave existing staged changes in place; they are not a reason to stop.
+   On the default branch or
    a detached HEAD, start a branch for the change
    (`git switch -c <topic>`), unless they told you to work where you are.
    Run the full suite once before you change anything: a failure there
@@ -244,14 +243,11 @@ For software:
    that exception.
 3. Run the tests that cover the change, then the full suite once.
 4. Commit once, including only this task's changes:
-   - **omp:** Read `help://eval/commit`. In `eval`, create a draft with
-     `commit.draft()`, inspect its `diff()` and select only this task's
-     changes before calling the draft's `commit()`. Do not stage files
-     or hunks in the shared index. If ownership of overlapping lines is
-     unclear, ask rather than including the whole file.
-   - **Other hosts:** Stage your own files by path, never with `-a` or
-     `-A`. In a file that already had edits, stage only your hunks
-     (`git apply --cached`; `git add -p` needs a terminal), or ask.
+   Read `help://eval/commit`. In `eval`, create a draft with
+   `commit.draft()`, inspect its `diff()` and select only this task's
+   changes before calling the draft's `commit()`. Do not stage files
+   or hunks in the shared index. If ownership of overlapping lines is
+   unclear, ask rather than including the whole file.
 5. Before you call it done, follow
    superpowers:verification-before-completion: name the commit, the
    command you ran, what it printed, and any changes in the tree that

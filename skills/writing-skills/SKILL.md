@@ -9,7 +9,8 @@ description: Use when creating new skills, editing existing skills, or verifying
 
 **Writing skills IS Test-Driven Development applied to process documentation.**
 
-**Personal skills live in your runtime's skills directory** (`~/.claude/skills/` on Claude Code) — see [codex-tools.md](../using-superpowers/references/codex-tools.md) or [gemini-tools.md](../using-superpowers/references/gemini-tools.md) for the path on those runtimes. Codex, Copilot CLI, and Gemini CLI all also recognize `~/.agents/skills/` as a cross-runtime alias.
+**Use OMP's configured skills directory**, not another host's paths. Follow
+[pi-tools.md](../using-superpowers/references/pi-tools.md) for native operations.
 
 You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
 
@@ -17,7 +18,11 @@ You write test cases (pressure scenarios with subagents), watch them fail (basel
 
 **REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill adapts TDD to documentation.
 
-**Official guidance:** For Anthropic's official skill authoring best practices, see references/anthropic-best-practices.md. This document provides additional patterns and guidelines that complement the TDD-focused approach in this skill.
+**In SDD, the controller owns independent pressure trials.** Implementers
+never spawn subagents: consume the controller's recorded RED evidence,
+edit the skill, and return it for the controller's GREEN scenarios.
+Unavailable independent trials remain a verification gap, not permission
+to self-review or skip RED/GREEN.
 
 ## What is a Skill?
 
@@ -382,8 +387,8 @@ Deploying untested skills = deploying untested code. It's a violation of quality
 - [ ] Supporting files only for tools or heavy reference
 
 **Deployment:**
-- [ ] Commit skill to git and push to your fork (if configured)
-- [ ] Consider contributing back via PR (if broadly useful)
+- [ ] Commit only the assigned changes through `help://eval/commit`
+- [ ] The controller completes independent verification and required review before approved integration or publication
 
 ## Discovery Workflow
 
