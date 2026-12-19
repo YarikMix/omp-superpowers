@@ -51,7 +51,7 @@ These thoughts mean STOP—you're rationalizing:
 
 ## OMP Operations
 
-Use `references/pi-tools.md` only for the relevant operation, not on session
+Use `references/omp-tools.md` only for the relevant operation, not on session
 start. Before the first SDD assignment, read its Personal SDD and native
 Ponytail section. This distribution supports only OMP; no foreign tool map
 or alternate host workflow applies.

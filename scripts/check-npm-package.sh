@@ -27,6 +27,8 @@ upstream=$(sed -nE 's/.*Original project: https:\/\/github.com\/obra\/superpower
 native_name=$(node -p "require('./.omp-plugin/plugin.json').name")
 [ "$native_name" = "$name" ] ||
   fail "native manifest name '$native_name' differs from package name '$name'"
+[ "$(node -p "require('./package.json').private === true && !('publishConfig' in require('./package.json'))")" = true ] ||
+  fail "package must be private and omit publishConfig"
 [ ! -e skills/receiving-code-review ] ||
   fail "receiving-code-review belongs only to @omp-utils/code-review"
 
@@ -41,7 +43,7 @@ base=${BASH_REMATCH[1]}
 # Проверяем и неотслеживаемые возвраты адаптеров, но не локальные игнорируемые файлы.
 while IFS= read -r -d '' path; do
   [[ -e "$path" || -L "$path" ]] || continue
-  [[ "$path" == skills/using-superpowers/references/pi-tools.md ]] && continue
+  [[ "$path" == skills/using-superpowers/references/omp-tools.md ]] && continue
   fail "foreign host distribution or tool map: $path"
 done < <(git ls-files --cached --others --exclude-standard -z -- \
   .agents .antigravity-plugin .claude-plugin .codex-plugin .cursor-plugin \
@@ -60,7 +62,13 @@ done < <(git ls-files --cached --others --exclude-standard -z -- \
 runtime=(extensions/superpowers.ts)
 while IFS= read -r -d '' path; do
   [[ -f "$path" ]] && runtime+=("$path")
-done < <(git ls-files -z .omp-plugin agents skills)
+done < <(
+  git ls-files -z .omp-plugin agents skills
+  # Единственный разрешённый новый файл при незакоммиченном переименовании.
+  if ! git ls-files --error-unmatch skills/using-superpowers/references/omp-tools.md >/dev/null 2>&1; then
+    printf '%s\0' skills/using-superpowers/references/omp-tools.md
+  fi
+)
 
 # The tarball holds exactly what omp loads (the extension, skills, agents) plus
 # the docs npm always ships: nothing missing, nothing extra.

@@ -12,26 +12,16 @@ Speed never overrides approval. Even with a complete request, read skill://brain
 
 The sole receiving-code-review owner is \`@omp-utils/code-review\`; never fall back to upstream/vendor copies. Ponytail never overrides SDD requirements, approvals, checks or reviewer contracts.
 
-Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/pi-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.
+Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/omp-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.
 </EXTREMELY_IMPORTANT>`;
 
 export default function superpowers(omp: ExtensionAPI) {
-	let injectBootstrap = true;
-
-	omp.on("session_start", async () => {
-		injectBootstrap = true;
-	});
-
-	omp.on("session_compact", async () => {
-		injectBootstrap = true;
-	});
-
 	// OMP не сохраняет результат context в истории, поэтому добавляем
 	// инструкции к каждому запросу провайдера.
 	omp.on("context", async (event, ctx) => {
 		if (ctx?.agent?.kind === "sub") return;
-		if (!injectBootstrap) return;
-		if (event.messages.some(messageContainsBootstrap)) return;
+		const insertAt = firstNonCompactionSummaryIndex(event.messages);
+		if (isBootstrapMessage(event.messages[insertAt])) return;
 
 		const bootstrapMessage = {
 			role: "user" as const,
@@ -39,7 +29,6 @@ export default function superpowers(omp: ExtensionAPI) {
 			timestamp: Date.now(),
 		};
 
-		const insertAt = firstNonCompactionSummaryIndex(event.messages);
 		return {
 			messages: [
 				...event.messages.slice(0, insertAt),
@@ -50,19 +39,11 @@ export default function superpowers(omp: ExtensionAPI) {
 	});
 }
 
-function messageContainsBootstrap(message: unknown): boolean {
-	const content = (message as { content?: unknown }).content;
-	if (typeof content === "string") return content.includes(BOOTSTRAP_MARKER);
-	if (!Array.isArray(content)) return false;
-	return content.some((part) => {
-		return (
-			part &&
-			typeof part === "object" &&
-			(part as { type?: unknown }).type === "text" &&
-			typeof (part as { text?: unknown }).text === "string" &&
-			(part as { text: string }).text.includes(BOOTSTRAP_MARKER)
-		);
-	});
+function isBootstrapMessage(message: unknown): boolean {
+	if (!message || typeof message !== "object" || !("role" in message) || message.role !== "user") return false;
+	if (!("content" in message) || !Array.isArray(message.content) || message.content.length !== 1) return false;
+	const part = message.content[0];
+	return part?.type === "text" && part.text === bootstrap;
 }
 
 function firstNonCompactionSummaryIndex(messages: unknown[]): number {

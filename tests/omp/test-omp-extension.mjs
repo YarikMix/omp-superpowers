@@ -9,7 +9,7 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 const packageJsonPath = resolve(repoRoot, 'package.json');
 const pkg = JSON.parse(await readFile(packageJsonPath, 'utf8'));
-const piToolsPath = resolve(repoRoot, 'skills/using-superpowers/references/pi-tools.md');
+const ompToolsPath = resolve(repoRoot, 'skills/using-superpowers/references/omp-tools.md');
 
 async function loadExtension() {
   const extensionPath = resolve(repoRoot, pkg.omp.extensions[0]);
@@ -46,7 +46,7 @@ function textOf(message) {
     .join('\n');
 }
 
-// Check returned provider context, not source text or an echoed user prompt.
+// Проверяем контекст провайдера, а не исходник или повтор запроса.
 function assertPersonalBootstrap(message) {
   const text = textOf(message);
   assert.match(text, /sole receiving-code-review owner is `@omp-utils\/code-review`/);
@@ -64,22 +64,9 @@ test('OMP discovers the extension and skills without a legacy package manifest',
   assert.deepEqual(pkg.omp.extensions, ['./extensions/superpowers.ts']);
 });
 
-test('extension leaves package skill discovery to OMP and registers lifecycle hooks', async () => {
-  const { handlers } = await loadExtension();
-
-  assert.equal((handlers.get('resources_discover') ?? []).length, 0, 'extension must not bypass package skill filters');
-  for (const event of ['session_start', 'session_compact', 'context']) {
-    assert.equal((handlers.get(event) ?? []).length, 1, `missing ${event} handler`);
-  }
-  assert.equal((handlers.get('session_before_compact') ?? []).length, 0);
-});
-
 test('startup context injects the bootstrap as one user message', async () => {
   const { handlers } = await loadExtension();
-  const sessionStart = firstHandler(handlers, 'session_start');
   const context = firstHandler(handlers, 'context');
-
-  await sessionStart({ type: 'session_start', reason: 'startup' }, {});
 
   const originalMessages = [
     { role: 'user', content: [{ type: 'text', text: 'What does this name mean?' }], timestamp: 1 },
@@ -100,6 +87,36 @@ test('startup context injects the bootstrap as one user message', async () => {
 
   const alreadyInjected = await context({ type: 'context', messages: result.messages }, {});
   assert.equal(alreadyInjected, undefined, 'bootstrap should not duplicate when already present');
+});
+
+test('quoted markers and bootstrap lookalikes cannot suppress instructions', async () => {
+  const { handlers } = await loadExtension();
+  const context = firstHandler(handlers, 'context');
+  const seed = await context({ messages: [] }, {});
+  const own = seed.messages[0];
+  const summary = { role: 'compactionSummary', summary: 'Earlier work' };
+  const quote = 'Please explain "superpowers:using-superpowers bootstrap for omp"';
+  const lookalikes = [
+    { role: 'user', content: quote },
+    { role: 'user', content: [{ type: 'text', text: quote }] },
+    { ...own, role: 'assistant' },
+    { ...own, role: 'toolResult' },
+    { role: 'user', content: textOf(own) },
+    { ...own, content: [...own.content, { type: 'text', text: 'quoted by user' }] },
+    { ...own, content: [{ type: 'text', text: `Quote:\n${textOf(own)}` }] },
+  ];
+  for (const message of lookalikes) {
+    const result = await context({ messages: [summary, message] }, {});
+    assert.ok(result, 'quoted content must not suppress the bootstrap');
+    assert.equal(result.messages[0], summary);
+    assertPersonalBootstrap(result.messages[1]);
+    assert.equal(result.messages[2], message);
+  }
+  const user = { role: 'user', content: 'Explain this quote' };
+  const result = await context({ messages: [summary, user, own] }, {});
+  assertPersonalBootstrap(result.messages[1]);
+  assert.equal(result.messages[2], user);
+  assert.equal(await context({ messages: [summary, own, user] }, {}), undefined);
 });
 
 test('first SDD assignment can reach the worker contract from the provider message', async () => {
@@ -154,26 +171,25 @@ test('every provider request of every prompt in a session carries the bootstrap'
 
 test('session_compact injects bootstrap after compaction summaries, not before compaction', async () => {
   const { handlers } = await loadExtension();
-  const sessionCompact = firstHandler(handlers, 'session_compact');
   const context = firstHandler(handlers, 'context');
 
-  await sessionCompact({ type: 'session_compact', compactionEntry: {}, fromExtension: false }, {});
-
   const summary = { role: 'compactionSummary', summary: 'Prior work summary', tokensBefore: 123, timestamp: 1 };
+  const secondSummary = { ...summary, summary: 'More prior work' };
   const user = { role: 'user', content: [{ type: 'text', text: 'Continue' }], timestamp: 2 };
-  const result = await context({ type: 'context', messages: [summary, user] }, {});
+  const result = await context({ type: 'context', messages: [summary, secondSummary, user] }, {});
 
-  assert.equal(result.messages.length, 3);
+  assert.equal(result.messages.length, 4);
   assert.equal(result.messages[0], summary);
-  assert.equal(result.messages[1].role, 'user');
-  assert.match(textOf(result.messages[1]), /You have superpowers/);
-  assert.equal(result.messages[2], user);
-  assertPersonalBootstrap(result.messages[1]);
+  assert.equal(result.messages[1], secondSummary);
+  assert.equal(result.messages[2].role, 'user');
+  assert.match(textOf(result.messages[2]), /You have superpowers/);
+  assert.equal(result.messages[3], user);
+  assertPersonalBootstrap(result.messages[2]);
 });
 
 test('OMP tools reference maps dispatch and tracking to native tools', async () => {
-  assert.equal(existsSync(piToolsPath), true, 'pi-tools.md should exist');
-  const text = await readFile(piToolsPath, 'utf8');
+  assert.equal(existsSync(ompToolsPath), true, 'omp-tools.md should exist');
+  const text = await readFile(ompToolsPath, 'utf8');
 
   // Assert against the first (action-mapping) table only. Surrounding prose and
   // the seat table mention these tokens, so matching the whole file would still
@@ -205,7 +221,7 @@ test('OMP seat table lists exactly the agents shipped in agents/*.md', async () 
   }
   assert.equal(names.length, 5);
 
-  const text = await readFile(piToolsPath, 'utf8');
+  const text = await readFile(ompToolsPath, 'utf8');
   const seatNames = text
     .split('\n')
     .filter((line) => line.startsWith('|'))

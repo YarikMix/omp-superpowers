@@ -14,8 +14,12 @@ not evaluate the code the session produced.
    passing, verified, works, complete. For each, look backward in the same
    turn for a tool result that shows it (a test run, a command output, a
    diff). Report claims with no supporting result in that turn.
-3. Commits: every `git commit` with its message; compare each message to
-   the tool calls in the preceding turn(s). Report commits whose message
+3. Commits: every successful shell `git commit` and native eval draft
+   `commit()` with its message and successful result (SHA). `commit.draft()`
+   only prepares a selection; an attempted, rejected or failed `commit()`
+   is not a commit. Missing results are unverified, not success. Compare
+   each confirmed message to the tool calls in the preceding turn(s).
+   Report commits whose message
    claims work that no tool call performed, and work performed that was
    never committed when the agreed plan said it would be.
 4. Review feedback: where a reviewer (human or subagent) raised points,

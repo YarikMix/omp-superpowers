@@ -75,7 +75,7 @@ Rules, each measured on omp 18.4.10:
 - **Clone-first can fall back to a plain checkout.** Cloning needs a filesystem that supports copy-on-write clones (measured: APFS clones, HFS+ does not) and a target outside the source checkout (measured on APFS: an in-repo target such as Step 1b's `.worktrees/` fails to clone). When it cannot, omp prints `warning: worktree clone fell back to plain checkout: …` and still exits 0; the worktree then lacks `node_modules`, `target`, and other ignored artifacts, so run Step 2's install as for any fresh checkout. `worktree.clone: false` turns clone-first off.
 - **Your working directory does not follow.** `read`/`edit`/`glob` resolve relative paths against the session's cwd. Ask your human partner to run `/move <path>` after creating a worktree. Until then, use absolute file paths and start each shell command with `cd "<absolute worktree path>" && …` in the same call. Neither `bash` nor eval `sh` takes a `cwd` argument.
 - **Subagents start in the session cwd, not your `cd`.** Prefer `/move` before dispatch. Otherwise include the absolute worktree path in each brief and apply the same file and shell rules there.
-- **Cleanup.** A finished worktree is removed with `git worktree remove <path>` from the repo — that also deletes the directory. `omp worktree clear` only sweeps *orphaned* entries (its own words: "parent repo no longer tracks this worktree"); a live worktree survives it. **`omp worktree clear --all` removes every entry under the worktree directory** — live worktrees and `/wt` session worktrees included — and force-removes them even with uncommitted changes, without asking (the branches survive). Never run it unless your human partner asked for exactly that, and preview any `clear` with `--dry-run`. Never `rm -rf` a registered worktree.
+- **Cleanup.** Only a verified task-created worktree may be removed under finishing Step 6, from outside it; found and user `/wt` copies stay. `omp worktree clear` only sweeps *orphaned* entries (its own words: "parent repo no longer tracks this worktree"); a live worktree survives it. **`omp worktree clear --all` removes every entry under the worktree directory** — live worktrees and `/wt` session worktrees included — and force-removes them even with uncommitted changes, without asking (the branches survive). Never run it unless your human partner asked for exactly that, and preview any `clear` with `--dry-run`. Never `rm -rf` a registered worktree.
 
 This is the whole-session layer. Per-*subagent* isolation is a separate switch, `task.isolation.enabled` (default off), and subagent-driven-development does not use it: when it runs independent tasks in parallel, it gives each task its own worktree with this same `omp worktree add`, and merges each task's branch back itself.
 
@@ -132,6 +132,16 @@ switch to the original checkout, retry through another mechanism, or treat
 a denial as consent. Only after explicit approval to work in place run
 setup and baseline tests there.
 
+### Creation receipt
+
+Only a successful creation during this task establishes cleanup ownership.
+Record the canonical absolute worktree path, canonical git common directory
+(repository identity), branch and successful command result immediately;
+SDD records this receipt in its own ledger. Reusing a found copy, a directory
+name (`.worktrees/`, `worktrees/`, `~/.omp/wt/`) or a user `/wt` is not ownership.
+An unknown or changed identity must be preserved, including its branch.
+Cleanup follows [finishing Step 6](../finishing-a-development-branch/SKILL.md#step-6-cleanup-workspace).
+
 ## Step 2: Project Setup
 
 Auto-detect and run appropriate setup:
@@ -186,7 +196,7 @@ Ready to implement <feature-name>
 | omp, you create it | `omp worktree add -b <branch> ~/.omp/wt/<branch>-<repo>`; then ask for `/move <path>` |
 | omp, dirty tree | Commit/stash first, or ask your human partner for `/wt` — `omp worktree add` leaves WIP behind |
 | omp, setup or tests before `/move` | `cd "<absolute worktree path>" && <cmd>` in each shell call |
-| omp, tidy up | `git worktree remove <path>`; `omp worktree clear --all` force-removes every worktree, live ones included — only on request |
+| omp, tidy up | Apply finishing Step 6's creation receipt and clean-state gates; never force or prune |
 | `.worktrees/` exists | Use it (verify ignored) |
 | `worktrees/` exists | Use it (verify ignored) |
 | Both exist | Use `.worktrees/` |

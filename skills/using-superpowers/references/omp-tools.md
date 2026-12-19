@@ -169,6 +169,15 @@ implementer seats include `eval`; commit only the assigned task's changes.
 Do not substitute shell git commits. Reviewer seats do not receive `eval`;
 their read-only contracts are unchanged.
 
+A draft or call is not evidence of a commit: require the successful
+`commit()` result with SHA. Diagnostics also count successful shell
+`git commit`; rejected/failed operations and missing results never count.
+
+For review text cut at line N, use `read` with `<path>:N-N:raw`, e.g.
+`<path>:12-12:raw`; reviewers need no shell command to recover that line.
+Run bundled shell helpers as `bash <absolute helper path>`, from the project
+working tree, even if the installed file lacks its executable bit.
+
 ### Checks
 
 Since omp 19.3.0, workers may run quick checks on the files they change. Name those commands in the dispatch and collect their results. The main controller runs required full builds and suites on the integrated checkout, including for single-task plans.
