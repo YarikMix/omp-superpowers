@@ -33,7 +33,7 @@ Use separate disposable OMP profiles and package roots for released and candidat
 
 ## OMP 19.8.4 loading and delivery
 
-After installing the intended package revision, restart OMP. `/reload` refreshes resources in a session, not the installed revision. Inspect the native catalogs without a model call:
+Install the chosen SHA with `omp plugin install github:YarikMix/omp-superpowers#<sha>`, then enter **`/reload` in the current OMP 19.8.4 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision. Upgrading the pinned personal plugin does not require uninstalling it; leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Inspect the native catalogs without a model call:
 
 ```bash
 omp render-system --tool task

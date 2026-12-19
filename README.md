@@ -12,7 +12,7 @@ Install an approved immutable commit, replacing `<sha>` with its full SHA:
 omp plugin install github:YarikMix/omp-superpowers#<sha>
 ```
 
-After installation or upgrade, restart OMP. `/reload` refreshes session resources; it does not install a new package revision. To switch a pinned installation, uninstall `@yarikmix/omp-superpowers` and install the approved commit. Old installations named `superpowers` must be removed separately. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
+For installation or upgrade, run the install command with the chosen SHA, then enter **`/reload` in the current OMP 19.8.4 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision; no uninstall is required before upgrading the pinned personal plugin. Leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
 
 Check catalogs without calling a model:
 
@@ -21,7 +21,7 @@ omp render-system --tool task
 omp skill list --json
 ```
 
-The first output must include the five `sdd-*` seats below; the second must show the fourteen skills from this package, without its own receiving skill. These checks do **not** prove bootstrap delivery or model compliance. Ask for work in a new session, or read a skill explicitly with `read skill://<name>` / `/skill:<name>`.
+The first output must include the five `sdd-*` seats below; the second must show the fourteen skills from this package, without its own receiving skill. These checks do **not** prove bootstrap delivery or model compliance. After `/reload`, continue work in the current session, or read a skill explicitly with `read skill://<name>` / `/skill:<name>`.
 
 The bootstrap belongs on every main-session request immediately after initial compaction summaries, never in subagent requests. Quoting its marker must not suppress the full instruction; only the exact bootstrap already in its insertion position is a duplicate.
 
