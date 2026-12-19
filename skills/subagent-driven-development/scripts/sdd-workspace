@@ -35,14 +35,25 @@ toplevel=$("${BASH:-bash}" "$here/sdd-repo")
 root=$(CDPATH='' cd -- "$toplevel" && pwd -P)
 base="$root/.superpowers/sdd"
 
-# Normalize the plan path (physical directory, so relative/absolute/../
-# spellings of one plan compare equal) and express it as the marker value:
-# repo-relative when the plan lives under the repo root, absolute otherwise.
+# Сначала физический переход: link/.. определяется целью ссылки, а не её именем.
 case "$plan" in
   /*|[A-Za-z]:/*) raw_abs=$plan ;;
   *) raw_abs="$(pwd -P)/$plan" ;;
 esac
+plan_base=$(basename "$raw_abs")
+probe=$(dirname "$raw_abs")
+tail=""
+while ! probe_phys=$(CDPATH='' cd -P -- "$probe" 2>/dev/null && pwd -P); do
+  seg=${probe##*/}
+  tail="${seg}${tail:+/$tail}"
+  parent_probe=${probe%/*}
+  [ -n "$parent_probe" ] || parent_probe="/"
+  [ "$parent_probe" != "$probe" ] || { echo "no such plan file: $plan" >&2; exit 2; }
+  probe=$parent_probe
+done
 
+# Только отсутствующий остаток пути восстанавливается лексически.
+raw_abs="${probe_phys%/}${tail:+/$tail}/$plan_base"
 IFS=/ read -r -a raw_parts <<< "$raw_abs"
 parts=()
 for seg in "${raw_parts[@]}"; do
@@ -66,25 +77,9 @@ case "$raw_abs" in
   *) [ "${lex_abs#/}" != "$lex_abs" ] || lex_abs="/$lex_abs" ;;
 esac
 
-plan_base=${lex_abs##*/}
-probe=${lex_abs%/*}
-[ -n "$probe" ] || probe="/"
-tail=""
-while [ ! -d "$probe" ]; do
-  seg=${probe##*/}
-  tail="${seg}${tail:+/$tail}"
-  parent_probe=${probe%/*}
-  [ -n "$parent_probe" ] || parent_probe="/"
-  [ "$parent_probe" = "$probe" ] && break
-  probe=$parent_probe
-done
-[ -d "$probe" ] || { echo "no such plan file: $plan" >&2; exit 2; }
-
-probe_phys=$(CDPATH='' cd -- "$probe" && pwd -P)
-[ "$probe_phys" = "/" ] && probe_phys=""
-plan_dir="${probe_phys}${tail:+/$tail}"
+plan_dir=${lex_abs%/*}
 [ -n "$plan_dir" ] || plan_dir="/"
-plan_abs="$plan_dir/$plan_base"
+plan_abs=$lex_abs
 case "$plan_abs" in
   "$root"/*) plan_id=${plan_abs#"$root"/} ;;
   *)         plan_id=$plan_abs ;;
@@ -171,12 +166,9 @@ claim_candidate() {
     [ "$(cat "$cand/plan-path")" = "$plan_id" ] && { dir=$cand; return 0; }
     return 1
   fi
-  if (set -C; printf '%s\n' "$plan_id" > "$cand/plan-path") 2>/dev/null; then
-    dir=$cand
-    return 0
-  fi
-  [ -f "$cand/plan-path" ] && [ "$(cat "$cand/plan-path")" = "$plan_id" ] && { dir=$cand; return 0; }
-  return 1
+  # Прямая запись открыла бы конкуренту ещё пустой маркер владельца.
+  echo "sdd-workspace: atomic marker publication unavailable: $cand/plan-path" >&2
+  exit 2
 }
 
 dir=""

@@ -1249,6 +1249,57 @@ PLAN
         echo "    marker: $(cat "$dir_rel/plan-path" 2>/dev/null)"
     fi
 
+    # Переход через ссылку и .. должен сохранить физического владельца плана.
+    mkdir -p "$repo/modules/component"
+    printf '## Task 1: Physical\n' > "$repo/modules/plan.md"
+    printf '## Task 1: Decoy\n' > "$repo/docs/plan.md"
+    ln -s ../modules/component "$repo/docs/link"
+    local physical_dir linked_dir="" linked_rc=0 decoy_dir
+    physical_dir="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" modules/plan.md)"
+    decoy_dir="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" docs/plan.md)"
+    linked_dir="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" docs/link/../plan.md 2>/dev/null)" || linked_rc=$?
+    if [[ "$linked_rc" -eq 0 && "$linked_dir" == "$physical_dir" && "$linked_dir" != "$decoy_dir" && "$(cat "$physical_dir/plan-path")" == modules/plan.md ]]; then
+        pass "symlink followed by .. resolves to the physical plan and its existing marker"
+    else
+        fail "symlink followed by .. resolves to the physical plan and its existing marker"
+        echo "    rc: $linked_rc, linked: $linked_dir, physical: $physical_dir"
+    fi
+
+    # Без атомарной публикации конкуренты завершаются ошибкой, а не делят ledger.
+    local noatomic_bin="$TEST_ROOT/noatomic-bin" noatomic_out="$TEST_ROOT/noatomic-out"
+    mkdir -p "$noatomic_bin" "$noatomic_out"
+    printf '#!/bin/sh\nexit 1\n' > "$noatomic_bin/ln"
+    chmod +x "$noatomic_bin/ln"
+    printf '## Task 1: Atomic\n' > "$repo/noatomic.md"
+    local atomic_i atomic_pid atomic_ok=1 atomic_pids=()
+    for atomic_i in 1 2 3 4; do
+        (
+            atomic_rc=0
+            cd "$repo"
+            PATH="$noatomic_bin:$PATH" /usr/bin/env bash "$SDD_SCRIPTS/sdd-workspace" noatomic.md > "$noatomic_out/$atomic_i.out" 2> "$noatomic_out/$atomic_i.err" || atomic_rc=$?
+            printf '%s\n' "$atomic_rc" > "$noatomic_out/$atomic_i.rc"
+        ) &
+        atomic_pids+=($!)
+    done
+    for atomic_pid in "${atomic_pids[@]}"; do wait "$atomic_pid"; done
+    for atomic_i in 1 2 3 4; do
+        if [[ "$(cat "$noatomic_out/$atomic_i.rc")" != 2 ]] || ! grep -q 'atomic.*publication' "$noatomic_out/$atomic_i.err"; then
+            atomic_ok=0
+        fi
+    done
+    if [[ "$atomic_ok" -eq 1 && ! -e "$repo/.superpowers/sdd/noatomic/plan-path" && ! -e "$repo/.superpowers/sdd/noatomic-repo" && -z "$(find "$repo/.superpowers/sdd/noatomic" -name '.plan-path.*')" ]]; then
+        pass "unavailable hardlinks fail closed for concurrent calls without extra workspaces"
+    else
+        fail "unavailable hardlinks fail closed for concurrent calls without extra workspaces"
+    fi
+    local compatible_dir="" compatible_rc=0
+    compatible_dir="$(cd "$repo" && PATH="$noatomic_bin:$PATH" /usr/bin/env bash "$SDD_SCRIPTS/sdd-workspace" modules/plan.md 2>/dev/null)" || compatible_rc=$?
+    if [[ "$compatible_rc" -eq 0 && "$compatible_dir" == "$physical_dir" ]]; then
+        pass "existing compatible markers remain usable without hardlinks"
+    else
+        fail "existing compatible markers remain usable without hardlinks"
+    fi
+
     # --- Out-of-repo plans keep working, marker holds the absolute path ---
     mkdir -p "$TEST_ROOT/outside"
     printf '# Remote\n\n## Task 1: Remote\n\nRemote.\n' > "$TEST_ROOT/outside/remote-plan.md"
