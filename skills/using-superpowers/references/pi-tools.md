@@ -120,7 +120,32 @@ Shipped defaults are Anthropic; the tiers are a thinking ladder (low / medium / 
 
 Never use the bundled `task` agent for an SDD seat: it lacks the seat's tools, output contract and no-subagent rule, and runs whatever `modelRoles.task` names (else the session model). If `task.enableEffort` is on, `effort: "hi"` on a dispatch raises that one subagent's thinking without changing its model — the only accepted values are `"lo"`, `"med"`, `"hi"`. `"hi"` maps to the model's top supported level, capped by `task.maxEffort`.
 
+### Role context on omp 19.8.4
+
+Native `skills` allowlists select only names available in the parent's
+catalog; they do not install missing skills.
+
+| Seats | Visible skills | Autoload |
+| --- | --- | --- |
+| Both implementers | `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-skills` | none |
+| Task reviewer | none | `ponytail-review` |
+| Scoped re-review | none | none |
+| Final reviewer | `requesting-code-review` (required rubric) | `ponytail-review` |
+
+Autoload resolves from the parent's catalog independently of visibility:
+an available `ponytail-review` still loads for the task and final reviewers.
+An absent parent skill cannot be supplied by either list. The controller
+passes applicable domain-skill requirements directly in every implementer
+assignment, not as a hidden `skill://` link; missing mandatory context means
+`NEEDS_CONTEXT`. Supply the final rubric if it is unavailable.
+
 ### Tool boundary
+
+All three reviewers declare `mcp: none`; both implementers leave MCP unset
+to inherit. An operator's `task.agentMcp` replaces the declaration before
+intersection with the parent's available servers, so an override can expose
+reviewer MCP. This is not file, bash or extension isolation; reviewer
+read-only rules apply even with an override. No global profile is changed.
 
 An agent's `tools:` list is not a sandbox for extension and MCP tools. In
 omp 19.1.0, tools exposed as commands use `bash` (`<tool> --help`, then

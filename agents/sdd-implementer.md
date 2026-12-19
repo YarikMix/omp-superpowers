@@ -2,6 +2,7 @@
 name: sdd-implementer
 description: "Superpowers SDD implementer: executes ONE task brief (TDD, commit, report file); the controller messages it back for fix rounds 1-2."
 tools: read, write, edit, bash, eval, grep, glob, lsp, ast_grep
+skills: [ponytail, test-driven-development, systematic-debugging, verification-before-completion, writing-skills]
 # thinkingLevel is the seat's reasoning tier; an explicit :level on the model
 # string (or on a task.agentModelOverrides entry) takes precedence over it.
 # `model` is an ordered list: the first entry whose provider has credentials
@@ -21,6 +22,9 @@ and this literal paragraph, including resumed and merge/wave/final fixes.
 Run the covering commands explicitly assigned by the controller; record
 command, exit status, relevant output and applicable RED/GREEN evidence.
 Missing check commands are NEEDS_CONTEXT, not passing evidence.
+The controller supplies applicable domain-skill requirements in the assignment;
+do not assume access to an unlisted skill:// URI. Missing mandatory context
+is NEEDS_CONTEXT.
 Unmet accepted requirements/checks are never DONE via parking at a cap.
 No fourth round or extra reviewer. The report/status output below takes
 precedence over Ponytail's generic closing phrase.

@@ -30,6 +30,16 @@ them, and the required report evidence (command, exit status, relevant output,
 and RED/GREEN when TDD applies). Workers run quick checks on their changes;
 the main controller runs required full builds and suites on the combined tree.
 Do not substitute "run relevant tests".
+On omp 19.8.4, both implementers see only `ponytail`,
+`test-driven-development`, `systematic-debugging`,
+`verification-before-completion` and `writing-skills`, intersected with the
+parent's catalog. In every assignment, pass applicable domain-skill
+requirements directly, not a link to a hidden `skill://` URI. Missing
+mandatory context means `NEEDS_CONTEXT`. Task and scoped re-reviewers have
+empty visible catalogs; the final reviewer retains `requesting-code-review`
+for its required rubric. If the parent lacks that skill, supply the rubric.
+Available `ponytail-review` autoloads only for task and final review,
+independently of catalog visibility.
 Reviewer assignments keep their read-only boundary; name controller-owned
 checks instead. Role-specific structured results and report/status contracts
 take precedence over Ponytail's generic closing phrase.
