@@ -71,17 +71,17 @@ joint analysis uses `wake: "all"`; independently actionable work keeps
 default `each`, with an urgent item's `wake: "each"` overriding a mixed
 batch's `all`. Use these fields only when supported by the batch schema.
 
-On other hosts, issue all three subagent dispatches in the same response:
-
 ```text
-Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"
-Subagent (general-purpose): "Fix batch-completion-behavior.test.ts failures"
-Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
-# All three run concurrently.
+task({ tasks: [
+  { agent: "task", task: "Fix agent-tool-abort.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" },
+  { agent: "task", task: "Fix batch-completion-behavior.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" },
+  { agent: "task", task: "Fix tool-approval-race-conditions.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" }
+] })
 ```
 
-On those other hosts, multiple dispatch calls in one response = parallel
-execution. One per response = sequential.
+Select actual available seats from the roster. For SDD, use its named
+seats and per-task worktrees, not this general-purpose example. A missing
+tool or required seat blocks dispatch; it does not authorize inline work.
 
 ### 4. Review and Integrate
 

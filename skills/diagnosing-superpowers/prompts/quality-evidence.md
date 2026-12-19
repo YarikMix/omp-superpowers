@@ -8,7 +8,7 @@ not evaluate the code the session produced.
 
 1. Tests: every test run (commands containing `test`, `pytest`, `npm test`,
    `cargo test`, `go test`, `bats`, `bash tests/…`, or the project's runner
-   named in instruction files) with its result line. Report runs that
+   named in instruction files) with its exact result entry. Report runs that
    failed and what the assistant did next.
 2. Verification behind claims: find assistant text claiming done, fixed,
    passing, verified, works, complete. For each, look backward in the same
@@ -23,4 +23,4 @@ not evaluate the code the session produced.
    points dismissed without a stated reason.
 5. Acceptance criteria: if the case file's problem statement or the
    agreed plan states criteria, report each as met / not met /
-   not checked with the evidence line.
+   not checked with the exact evidence entry.

@@ -1,47 +1,51 @@
 # GitHub issues
 
-Use `gh` when it is installed and authenticated; it handles auth, rate
-limits, and JSON. Fall back to the public API with curl, then to a URL
-your partner opens.
+The only search and filing destination is
+`https://github.com/YarikMix/omp-superpowers`. Never route reports upstream.
+Local diagnosis does not authorize sending private search terms, a report,
+or an attachment to GitHub.
 
 ## Search
 
+Agree public-safe symptom terms with your human partner before any network
+search. Search open and closed issues in the personal repository:
+
 ```bash
-gh search issues --repo obra/superpowers --limit 10 "<terms>" \
+gh search issues --repo YarikMix/omp-superpowers --limit 10 "<approved terms>" \
   --json number,state,title --jq '.[] | "\(.number)\t\(.state)\t\(.title)"'
 ```
 
-Without `gh` (unauthenticated, 10 requests a minute):
+If `gh` is unavailable or unauthenticated, hand over
+`https://github.com/YarikMix/omp-superpowers/issues` and the safe terms.
+Do not broaden scope or assume upstream labels exist.
+
+## File or comment
+
+Fill `templates/issue.md` locally with a minimal safe reproducer, expected
+and actual behavior, and only relevant non-sensitive version information.
+No required plugin inventory, models, personal paths, session IDs, logs,
+transcripts, human-authored summary, or local archive path. Keep the full
+report and evidence local. Optional excerpts must be scrubbed and separately
+included in the exact publication text for approval.
+
+Show the exact title, body and destination (or existing issue number for a
+comment). Create an issue/comment only after explicit approval of that text
+and target; a general request for diagnosis or a bundle is not approval.
 
 ```bash
-curl -s -H "Accept: application/vnd.github+json" \
-  "https://api.github.com/search/issues?q=repo:obra/superpowers+is:issue+<url-encoded terms>&per_page=10" \
-  | jq -r '.items[] | "\(.number)\t\(.state)\t\(.title)"'
+gh issue create --repo YarikMix/omp-superpowers --title "<approved title>" --body-file <approved-draft-path>
 ```
 
-Without curl, hand over `https://github.com/obra/superpowers/issues?q=<terms>`.
+Without `gh`, hand over the personal repository's new-issue page and approved
+text. Do not put private content into prefilled URLs. Do not claim publication
+until it succeeds.
 
-## File
+## Attachments
 
-Write the filled `templates/issue.md` to the workspace and show the exact
-text. After approval:
-
-```bash
-gh issue create --repo obra/superpowers --title "<title>" --body-file <path> \
-  --label bug --label automated-issue-report
-```
-
-GitHub drops labels silently when the reporter lacks push access, so the
-labels land only for collaborators; the template footer still marks the
-issue as skill-filed. `gh` cannot attach files: give your partner the
-bundle path to attach through the browser after the issue exists.
-
-Without `gh`, hand over a prefilled link on the `bug_report.md` template,
-which applies the `bug` label for any reporter:
-
-```
-https://github.com/obra/superpowers/issues/new?template=bug_report.md&title=<url-encoded title>&body=<url-encoded body>
-```
-
-GitHub rejects URLs over about 8,000 characters; past that, send the link
-with the title only and tell your partner to paste the body from the file.
+Bundle preparation is separate: request, chosen redaction level, scrubber,
+independent audit until CLEAN, evidence reconciliation, scrub log and file
+list, then archive approval. Scrubbing can miss things. Your human partner
+must review every file before sharing and separately approve the exact
+attachment and public destination. An approved archive is not an approved
+upload. Never attach automatically; give the local path privately for manual
+browser attachment after these gates.

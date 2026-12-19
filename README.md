@@ -4,7 +4,7 @@ Personal fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-supe
 
 Superpowers gives your coding agent a way of working: it talks an idea through with you, writes a plan, builds it task by task with fresh subagents, reviews the work, and wraps up the branch. This fork keeps those skills and makes them fit omp.
 
-This package ships fourteen Superpowers skills and five SDD agents. It deliberately excludes `receiving-code-review`: install and retain `@omp-utils/code-review` as its sole owner. Do not restore an upstream receiving alias when upgrading.
+This OMP-only source and package ship fourteen Superpowers skills and five SDD agents, without adapters, tool maps or installation support for other hosts. They deliberately exclude `receiving-code-review`: install and retain `@omp-utils/code-review` as its sole owner. Do not restore an upstream receiving alias when upgrading.
 
 ### Personal SDD integration
 
@@ -74,7 +74,7 @@ omp plugin install github:YarikMix/omp-superpowers#<sha>
 
 **Coming from before 6.4.2-omp.1?** Those installs used the plugin name `superpowers`; run `omp plugin uninstall superpowers` before installing this package.
 
-**Marketplace or `--plugin-dir` installs.** npm and `github:` installs keep each seat's model. For a marketplace or `--plugin-dir` install of the repo root, the repo carries `.omp-plugin/plugin.json`: omp 18.4.10's agent discovery treats a root that has `.claude-plugin/plugin.json` as Claude dialect, and drops every agent's `model:` line, unless that file is present. This was read from omp's source; a marketplace install has not been exercised. On omp 18.18.1, `--plugin-dir` loads the skills but not the extension.
+**Marketplace or `--plugin-dir` installs.** The repo carries `.omp-plugin/plugin.json` to identify the root as an omp-native plugin. A marketplace install has not been exercised. On omp 18.18.1, `--plugin-dir` loads the skills but not the extension.
 
 </details>
 
@@ -345,7 +345,7 @@ In short: the omp extension and `pi-tools.md` describe omp's real tools; five `s
 
 </details>
 
-The personal fork additionally removes `skills/receiving-code-review/`; `@omp-utils/code-review` owns receiving behavior. The other fourteen skills remain unchanged by this packaging cutover.
+The personal fork additionally removes `skills/receiving-code-review/`; `@omp-utils/code-review` owns receiving behavior. The fourteen retained skills use OMP-native instructions; their approval and independent-review requirements remain binding.
 
 ## Maintaining the fork
 
@@ -354,9 +354,9 @@ The personal fork additionally removes `skills/receiving-code-review/`; `@omp-ut
 
 Keep `origin` pointing to `YarikMix/omp-superpowers`. Track `LoneExile/omp-superpowers` and `obra/superpowers` as separate upstream remotes and inspect their changes on a review branch before merging them. Preserve personal changes rather than force-pushing or automatically accepting upstream conflicts. [SOURCE.md](SOURCE.md) records the starting base; update provenance when deliberately adopting a new base.
 
-Expect conflicts in `skills/subagent-driven-development/`, `skills/brainstorming/`, `skills/writing-plans/`, `skills/executing-plans/`, `skills/requesting-code-review/SKILL.md`, `skills/finishing-a-development-branch/SKILL.md`, `.pi/extensions/superpowers.ts`, `pi-tools.md`, `README.md`, and `package.json` whenever upstream touches them — this fork rewrites those files rather than appending to them (README.md is never a partial conflict). A sync that takes upstream's side of executing-plans or requesting-code-review brings back "review after every task" text that contradicts subagent-driven-development's review list: keep the fork's lines. In `package.json` keep the fork's identity and set `version` to `<new upstream version>-omp.1`: CI's package check fails until the version's base matches the upstream version in `.claude-plugin/plugin.json`. `agents/`, the extension's mapping paragraph, the omp blocks in `using-git-worktrees`, and the ovnfs section in `finishing-a-development-branch` are additive.
+Expect conflicts in `skills/subagent-driven-development/`, `skills/brainstorming/`, `skills/writing-plans/`, `skills/executing-plans/`, `skills/requesting-code-review/SKILL.md`, `skills/finishing-a-development-branch/SKILL.md`, `.pi/extensions/superpowers.ts`, `pi-tools.md`, `README.md`, and `package.json` whenever upstream touches them — this fork rewrites those files rather than appending to them (README.md is never a partial conflict). A sync that takes upstream's side of executing-plans or requesting-code-review brings back "review after every task" text that contradicts subagent-driven-development's review list: keep the fork's lines. In `package.json` keep the fork's identity and set `version` to `<new upstream version>-omp.1`: CI's package check fails until the version's base matches the pinned obra release in `SOURCE.md`. `agents/`, the extension's mapping paragraph, the omp blocks in `using-git-worktrees`, and the ovnfs section in `finishing-a-development-branch` are additive.
 
-During every sync, retain the personal package and native manifest identity, the `.omp-plugin` and `SOURCE.md` package entries, and the exclusion of `skills/receiving-code-review/`. Never restore the upstream npm publishing job. Keep `@omp-utils/code-review`, the official vendor, global memory and Codex configuration outside this fork's mutations.
+During every sync, retain the personal package and native manifest identity, the `.omp-plugin` and `SOURCE.md` package entries, and the exclusion of `skills/receiving-code-review/`. Never restore foreign-host distributions or the upstream npm publishing job. `bash scripts/check-npm-package.sh` checks the source boundary, version and exact tarball; see [testing](docs/testing.md) for the covering checks. Keep `@omp-utils/code-review`, the official vendor, global memory and other installed agents' configuration outside this fork's mutations.
 
 A clean rebase is not the whole sync. Upstream's edits to text this fork replaced never reach the replacement, so read upstream's diff for those files and port what still applies. The v6.4.x sync needed two: `bash scripts/...` invocations in the SDD text, and `code-reviewer.md`'s new review rules. The v7.0.1 sync took the fork's side of brainstorming and ported the retune by hand, all but its small-change gate, and deleted upstream's `skills/subagent-driven-development/references/`; when upstream edits a file there, the rebase stops on a modify/delete conflict: keep it deleted (`git rm`), then read upstream's diff of that file for rule changes to port into the fork's SDD text. Upstream edits to `code-reviewer.md`'s What to Check, Calibration, severity definitions and Critical Rules now reach `sdd-final-reviewer` without porting, because it reads the file at run time. Edits to the vision-document or Declined-to-judge sections still need porting into the agent body, which carries them itself.
 

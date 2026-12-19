@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Regression check: Superpowers should not route new worktrees through the old
-# global worktree directory.
+# Проверка актуальной политики путей и владения рабочими деревьями.
 
 set -euo pipefail
 
@@ -9,8 +8,6 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 USING_SKILL="$REPO_ROOT/skills/using-git-worktrees/SKILL.md"
 FINISHING_SKILL="$REPO_ROOT/skills/finishing-a-development-branch/SKILL.md"
-ROTOTILL_SPEC="$REPO_ROOT/docs/superpowers/specs/2026-04-06-worktree-rototill-design.md"
-ROTOTILL_PLAN="$REPO_ROOT/docs/superpowers/plans/2026-04-06-worktree-rototill.md"
 
 failures=0
 
@@ -55,9 +52,10 @@ assert_contains "$USING_SKILL" 'default to `.worktrees/` at the project root' "u
 assert_not_contains "$FINISHING_SKILL" "~/.config/superpowers/worktrees" "finishing-a-development-branch does not treat old global path as owned"
 assert_contains "$FINISHING_SKILL" '`.worktrees/` or `worktrees/`' "finishing-a-development-branch keeps project-local cleanup ownership"
 
-assert_not_contains "$ROTOTILL_SPEC" "~/.config/superpowers/worktrees" "rototill spec does not preserve old global path policy"
-assert_not_contains "$ROTOTILL_PLAN" "~/.config/superpowers/worktrees" "rototill plan does not preserve old global path policy"
-assert_not_contains "$ROTOTILL_PLAN" "legacy path compat" "rototill plan does not advertise legacy path compatibility"
+assert_contains "$USING_SKILL" 'omp worktree add -b "$BRANCH_NAME" "$path"' "using-git-worktrees keeps native OMP creation"
+assert_contains "$USING_SKILL" '~/.omp/wt/' "using-git-worktrees keeps native OMP placement"
+assert_contains "$FINISHING_SKILL" 'Options 2 and 3 always' "finishing preserves worktrees for PR and keep choices"
+assert_contains "$FINISHING_SKILL" 'Never `--force` on your own initiative' "finishing preserves uncommitted work on cleanup refusal"
 
 echo ""
 

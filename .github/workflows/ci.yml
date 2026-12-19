@@ -24,9 +24,13 @@ jobs:
 
       - name: Shipped skill scripts
         run: |
-          bash tests/claude-code/test-sdd-workspace.sh
-          bash tests/claude-code/test-executing-plans-scripts.sh
+          bash tests/pi/test-sdd-workspace.sh
+          bash tests/pi/test-executing-plans-scripts.sh
+          bash tests/pi/test-worktree-path-policy.sh
           bash tests/diagnosing-superpowers/test-skill-structure.sh
+
+      - name: Local visual companion branding
+        run: node tests/brainstorm-server/branding.test.js
 
       - name: npm package
         run: bash scripts/check-npm-package.sh

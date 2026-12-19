@@ -7,6 +7,6 @@
 
 The original MIT license and copyright notice remain in [LICENSE](LICENSE). Historical fork entries remain in [CHANGELOG.md](CHANGELOG.md). This personal fork is not an official obra / Prime Radiant or LoneExile release.
 
-The personal package ships the repository layout directly: fourteen complete Superpowers skills, five SDD agents, the Pi extension and the native omp manifest. It deliberately removes only `skills/receiving-code-review/`; `@omp-utils/code-review` is the sole receiving skill owner. No external owned skill or official vendor is modified by this source change.
+The personal package ships the repository layout directly: fourteen complete Superpowers skills, five SDD agents, the Pi extension and the native omp manifest. Source and package are OMP-only: other hosts' adapters, tool maps and installation guides are not retained. `@omp-utils/code-review` remains the sole receiving skill owner; this fork does not ship `skills/receiving-code-review/`. No externally owned skill or official vendor is modified by this source change.
 
 Install approved immutable commits from the personal GitHub repository. Release automation validates the package but does not publish to npm. Preserve this provenance, package identity and receiving exclusion when adopting upstream changes.

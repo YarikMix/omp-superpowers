@@ -1,43 +1,41 @@
 ---
 name: diagnosing-superpowers
-description: Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness.
+description: Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, "it took too long", "why is it so expensive", "what is it doing" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on OMP.
 ---
 
 # Diagnosing Superpowers
 
 ## Overview
 
-Scope problems with your human partner; report transcript evidence.
-The triager decides whether superpowers changes.
+Agree scope; report evidence. The triager decides changes.
 
-**Core principle:** Every finding cites `path:line`. No citation, no
-finding. Every number comes from the transcript or from a command you ran,
-never from memory.
+**Core principle:** Every finding cites `file:entry`. Preserve the exact
+opaque entry, including nonnumeric characters, in citations and exports.
+Chronology uses transcript order/timestamps, never entry sorting.
+Numbers require transcript or command evidence.
 
 ## Workflow
 
 Create a todo per step. Steps 5–7 run only on their stated condition.
 
-1. **Problem intake.** Ask one question at a time until you can write a
-   statement naming the session(s), the turn range if known, what your
-   partner expected, what happened, and the observable they care about
-   (wall-clock, tokens, repeated actions, one specific action). "It took
-   too long" is a complaint, not a problem statement. Note whether the
-   goal is a superpowers bug report.
-2. **Locate.** Resolve each session to verified absolute filesystem paths using
+1. **Problem intake.** Ask one question at a time. Agree session(s), known
+   turn range, expected/actual behavior and observable (time, tokens,
+   repeats, specific action). "Too long" alone is not scoped. Record
+   whether the goal is a bug report.
+2. **Locate.** Resolve each session to verified OMP archive sources using
    `references/session-discovery.md`. Confirm a past session by quoting its
-   first prompt and timestamp, and list every candidate you rejected with the
-   reason, or "none". Enumerate subagent transcripts. Create
+   first prompt and timestamp; list rejected candidates with reasons, or
+   "none". Enumerate subagents. Create
    `~/.superpowers/diagnosing-superpowers/<session-id>/`, tell your
    partner the path, and fill `templates/case.md` there, following its
-   provenance rules for environment and skill observations.
+   provenance rules.
 3. **Triage.** Read the region around the reported problem yourself. Then
    dispatch one analyst subagent per dimension in parallel, each given the
    case file path, `prompts/analyst-common.md`, and one dimension file from
    `prompts/`: `skill-timeline.md`,
    `plan-adherence.md`, `repeated-work.md`, `stumbles.md`,
    `quality-evidence.md`, `request-conflicts.md`, `cost-and-time.md`.
-   Split long transcripts by turn range. Discard findings without `path:line`.
+   Split long transcripts by turn range. Discard findings without `file:entry`.
    On omp, use ONE `task` batch with supported `wake: "all"` (not a barrier).
    Follow using-superpowers' Subagents rules: reconcile IDs/errors, recover
    incomplete coverage before reporting; do useful work or argument-free
@@ -51,8 +49,11 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
    `references/github-issues.md`. Show matches and suggest adding the
    report to the closest. If none match, fill `templates/issue.md`, write
    it to the workspace, show the exact text, and create the issue only
-   after approval. `gh` cannot attach files; if a bundle exists, give
-   your partner its path to attach in the browser.
+   after approval of the exact text and destination
+   `YarikMix/omp-superpowers`. Public drafts use `templates/issue.md`:
+   no required plugin list, models, personal paths, session IDs, logs,
+   transcripts, or human-authored summary. Keep those local.
+   Attachment is a separate publication gate after manual review of every file.
 6. **Export** — only when your partner asks for a bundle; never build one
    unprompted. If the intake goal was a bug report, say once that a
    scrubbed bundle is available on request, then wait. Ask the redaction
@@ -65,15 +66,13 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
    Archive (`zip -r` or `tar -czf`) only after approval. With the archive
    path, state what it contains, point at the scrub log for replacements, and
    say scrubbing can miss things: they must review every file before sharing.
-7. **Similar sessions** — when asked. Turn confirmed findings into a
-   signature, list candidates by mtime and size, find marker line numbers,
-   dispatch `prompts/similar-session.md` per candidate in parallel, and
-   append report §9.
+7. **Similar sessions** — when asked. Derive a signature from confirmed
+   findings; list verified archive candidates and marker entries. Dispatch
+   `prompts/similar-session.md` per candidate in parallel; append report §9.
 
 ## Quick reference
 
-All seven analysts always run. This table says which region to read
-yourself in step 3 and which findings to lead with in the verdict.
+All seven analysts run. Read these regions first and lead with their findings:
 
 | Complaint | Read first, lead with |
 |---|---|
@@ -81,13 +80,13 @@ yourself in step 3 and which findings to lead with in the verdict.
 | "Why did it do this extra work?" | repeated-work, plan-adherence |
 | "Why is it so expensive?" | cost-and-time |
 | "What the hell is it doing?" (still running) | skill-timeline; note in-progress in coverage |
-| "It ignored the plan" | plan-adherence, compaction lines first |
+| "It ignored the plan" | plan-adherence, compaction events first |
 | "Skill X never fired" | skill-timeline |
 
 ## Hard rules
 
-- **Context safety.** One transcript line can be a megabyte. Follow
-  `references/context-safety.md` on every session file, every time.
+- **Context safety.** Use OMP archive readers, never parse session JSONL.
+  Follow `references/context-safety.md` on every source.
 - **Read-only.** Never modify, move, or delete a session file.
 - **Exact paths to subagents.** A subagent's "current session" is its
   own. Pass absolute paths and ids.
@@ -101,7 +100,8 @@ yourself in step 3 and which findings to lead with in the verdict.
   partner either.
 - **Approval gates.** No archive before your partner has seen the scrub
   log and file list. No issue or comment before they approve the exact
-  text, and none with a placeholder summary.
+  text and personal repository. No attachment without separate approval
+  of the reviewed files. Never publish local reports by default.
 - **Intake before analysis.** Nothing in steps 2–7 starts until your
   partner has answered. If they are away, write the questions and stop.
   A statement you reconstructed for them is not an answer. An

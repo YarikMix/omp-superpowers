@@ -251,8 +251,8 @@ Which?
 
 Carry out the choice, then remove the worktree.
 
-**Otherwise:** The host environment owns this workspace — leave it in
-place. If your platform provides a workspace-exit tool, use it.
+**Otherwise:** OMP or your human partner owns this workspace — leave it in
+place. Do not infer cleanup ownership from its name or location alone.
 
 ## Quick Reference
 

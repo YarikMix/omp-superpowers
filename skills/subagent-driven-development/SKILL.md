@@ -97,24 +97,23 @@ fresh or unfinished implementation or any new dispatch, check the actual
 [Subagents](../using-superpowers/references/pi-tools.md#subagents).
 Missing capability stops new work, not passive recovery of a verdict or
 waiting on an observable live dispatch. Do not switch executors as a
-workaround. Only the non-omp path below selects inline because a host has
-no subagent tool.
+workaround. Inline approval never waives the independent-review guard.
 
 ```dot
 digraph when_to_use {
     "Have implementation plan?" [shape=diamond];
     "Tasks mostly independent?" [shape=diamond];
-    "Inline approved, or non-omp host without subagents?" [shape=diamond];
+    "Inline approved?" [shape=diamond];
     "subagent-driven-development" [shape=box];
     "executing-plans" [shape=box];
     "Manual execution or brainstorm first" [shape=box];
 
     "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
     "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
-    "Tasks mostly independent?" -> "Inline approved, or non-omp host without subagents?" [label="yes"];
+    "Tasks mostly independent?" -> "Inline approved?" [label="yes"];
     "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Inline approved, or non-omp host without subagents?" -> "executing-plans" [label="yes"];
-    "Inline approved, or non-omp host without subagents?" -> "subagent-driven-development" [label="no"];
+    "Inline approved?" -> "executing-plans" [label="yes"];
+    "Inline approved?" -> "subagent-driven-development" [label="no"];
 }
 ```
 
@@ -209,13 +208,13 @@ question: work in place, with no worktree and no `/move`.
 
 - **A ledger for this plan exists** (below): `git switch` to the branch its
   `Setup:` line names, and resume from the ledger. Run nothing else here.
-- **First run:** run `git status --porcelain`. If it lists a change to a
-  tracked file, or anything staged, ask your human partner to commit or
-  stash it first: a run in place commits from this index and tests this
-  working tree, so their uncommitted work would land in task commits and in
-  every test result. Untracked files may stay; note them, and they stay out
-  of every commit. If a branch with the approved name already exists, ask,
-  or name another. Then `git switch -c <branch>`, run
+- **First run:** run `git status --porcelain` and record existing changes.
+  Preserve the shared index; use `help://eval/commit` and native
+  `commit.draft()` / draft `commit()` to select only each task's changes.
+  Tests observe the working tree: report baseline failures and do not
+  attribute pre-existing changes to this task. Untracked files may stay;
+  note them, and they stay out of every commit. If a branch with the approved
+  name already exists, ask, or name another. Then `git switch -c <branch>`, run
   using-git-worktrees' Step 2 (project setup) and Step 3 (baseline tests)
   here, and, once the ledger exists, ledger `Setup: branch <branch> in this
   checkout; untracked before start: <paths | none>`.
@@ -552,17 +551,6 @@ delivery or cancellation does not close the wave. Continue useful work;
 otherwise call argument-free `wait` for an outstanding result, without
 polling, intervals or waiting for a nonexistent reply. Existing recovery
 and wave-check gates still apply.
-
-**Waiting on other hosts:** never poll a wait interface with
-short timeouts, and never sit in one silent, open-ended wait either.
-While you have local work — ledger updates, packaging the next review,
-reading reports — keep working; child results arrive on their own.
-When you are genuinely idle, wait in bounded stretches (five to ten
-minutes, where your platform allows), and between stretches post one
-line of status and reconcile your live children: list them, and chase
-any that finished without reporting. A bounded stretch keeps nearly
-all of a long wait's efficiency while guaranteeing a stuck or lost
-child is noticed within minutes, not at the end of the session.
 
 **Reading results:** on omp, a `<preview full-output="agent://<id>">`
 pointer, not a character threshold, identifies truncation. Before acting,

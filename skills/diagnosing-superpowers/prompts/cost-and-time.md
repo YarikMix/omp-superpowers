@@ -16,8 +16,8 @@ Account for where tokens and wall-clock went.
    associated session, or waiting on your human partner; say which only when
    the records show it).
 3. Largest tool results: use the case file's evidenced tool-result records to
-   report the ten largest results with their tool and turn. Measure records
-   before extracting bounded content.
+   report the ten largest results with their tool and turn. Use OMP archive
+   metadata and bounded queries; never parse raw JSONL to obtain sizes.
 4. Compactions: count and locate records whose meaning as compaction events was
    established during discovery. Report available before/after counters and
    what the session was doing when each fired; mark unsupported fields absent.

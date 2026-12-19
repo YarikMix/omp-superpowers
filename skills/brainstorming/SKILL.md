@@ -229,10 +229,9 @@ public API), or a new dependency.
 yourself, in this session: no design document, no plan, no subagents.
 For software:
 
-1. Run `git status --short` first and note anything that isn't yours. On
-   omp, leave existing staged changes in place; they are not a reason to
-   stop. On other hosts, ask before starting if anything is staged
-   (`git diff --cached --quiet` exits non-zero). On the default branch or
+1. Run `git status --short` first and note anything that isn't yours.
+   Leave existing staged changes in place; they are not a reason to stop.
+   On the default branch or
    a detached HEAD, start a branch for the change
    (`git switch -c <topic>`), unless they told you to work where you are.
    Run the full suite once before you change anything: a failure there
@@ -244,14 +243,11 @@ For software:
    that exception.
 3. Run the tests that cover the change, then the full suite once.
 4. Commit once, including only this task's changes:
-   - **omp:** Read `help://eval/commit`. In `eval`, create a draft with
-     `commit.draft()`, inspect its `diff()` and select only this task's
-     changes before calling the draft's `commit()`. Do not stage files
-     or hunks in the shared index. If ownership of overlapping lines is
-     unclear, ask rather than including the whole file.
-   - **Other hosts:** Stage your own files by path, never with `-a` or
-     `-A`. In a file that already had edits, stage only your hunks
-     (`git apply --cached`; `git add -p` needs a terminal), or ask.
+   Read `help://eval/commit`. In `eval`, create a draft with
+   `commit.draft()`, inspect its `diff()` and select only this task's
+   changes before calling the draft's `commit()`. Do not stage files
+   or hunks in the shared index. If ownership of overlapping lines is
+   unclear, ask rather than including the whole file.
 5. Before you call it done, follow
    superpowers:verification-before-completion: name the commit, the
    command you ran, what it printed, and any changes in the tree that
@@ -285,13 +281,16 @@ could plan from without going back to your human partner. Cover:
 Otherwise, pick a sensible place and say where. Your human partner's
 preferences override both.
 
-**Builder check:** dispatch a fresh subagent with
+**Builder check:** dispatch a fresh read-only builder through OMP's
+`task` tool, choosing an available seat from the actual roster, with
 `builder-check-prompt.md` in this directory. When you tell your human
 partner you're writing it up, say a reviewer will read it first, that you
 may come back once with a few questions, and, for software, that the
 plan comes with it. Don't hand over the document until the check is
-back. Without a subagent tool, read the document as that builder
-yourself. Sort what the builder asks into three piles:
+back. If dispatch is unavailable, keep the design document and mark the
+builder check pending. Stop before handoff or invoking
+superpowers:writing-plans; never substitute the author's self-review.
+Sort what the builder asks into three piles:
 
 - **Answered already** by the conversation or the project: put the answer
   in the document.

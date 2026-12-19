@@ -5,10 +5,10 @@ Dimension: Skill timeline
 
 Build the per-human-turn record of skill and plugin use, then look for gaps.
 
-1. List the human prompts with line numbers and timestamps.
+1. List human prompts with exact opaque entries and timestamps, in transcript order.
 2. Using the skill-invocation and attribution meanings established in the case
    file, list every explicit invocation, active-skill attribution, or read of a
-   file named `SKILL.md`. Record the line, the skill name, and the human turn it
+   file named `SKILL.md`. Record the exact entry, skill name, and human turn it
    happened in.
 3. List every non-superpowers plugin, skill, agent type, MCP server, or
    hook used. Use only the evidenced tool, attribution, agent-dispatch, MCP,

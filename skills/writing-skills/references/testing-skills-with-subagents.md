@@ -12,7 +12,10 @@ You run scenarios without the skill (RED - watch agent fail), write skill addres
 
 **REQUIRED BACKGROUND:** You MUST understand superpowers:test-driven-development before using this skill. That skill defines the fundamental RED-GREEN-REFACTOR cycle. This skill provides skill-specific test formats (pressure scenarios, rationalization tables).
 
-**Complete worked example:** See CLAUDE_MD_TESTING.md in this directory for a full test campaign testing CLAUDE.md documentation variants.
+**SDD ownership:** The controller runs independent baseline and verification
+scenarios and supplies their evidence. Implementers do not dispatch trial
+agents; they edit against recorded RED failures and report the changes for
+controller-owned GREEN verification. Missing trials are not passing evidence.
 
 ## When to Use
 

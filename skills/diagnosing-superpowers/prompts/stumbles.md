@@ -6,7 +6,7 @@ Dimension: Stumbles
 Find every point where the session stopped going forward.
 
 Sources, each using the case file's evidenced record meanings and extraction
-commands to locate line numbers:
+queries to locate exact opaque entries:
 - tool results marked as errors, non-zero exits, or explicit failure records;
 - shell commands that failed (non-zero exit in the result, "command not
   found", "No such file");
@@ -22,7 +22,7 @@ commands to locate line numbers:
 - permission denials, hook failures, API errors, rate limits, aborted turns,
   and context overflow or compaction triggered mid-task.
 
-For each stumble report the line, the turn, what failed, and what happened
-next (recovered in the same turn / recovered later at line N / never
+For each stumble report the exact entry, turn, what failed, and what happened
+next (recovered in the same turn / recovered later at entry <entry> / never
 recovered). Group identical repeated failures into one finding with a
 count.

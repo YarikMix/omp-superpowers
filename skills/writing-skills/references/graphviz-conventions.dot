@@ -12,7 +12,7 @@ digraph STYLE_GUIDE {
         "Take an action" [shape=box];
 
         // Commands are plaintext
-        "git commit -m 'msg'" [shape=plaintext];
+        "await d.commit('subject')" [shape=plaintext];
 
         // States are ellipses
         "Current state" [shape=ellipse];
