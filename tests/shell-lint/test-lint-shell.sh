@@ -127,6 +127,30 @@ run_lint_shell() {
 
 echo "Shell lint script tests"
 
+for help_flag in --help -h; do
+  if output="$(bash "$SCRIPT_UNDER_TEST" "$help_flag" 2>"$TEST_ROOT/help.err")"; then
+    pass "lint-shell $help_flag exits successfully"
+  else
+    fail "lint-shell $help_flag exits successfully"
+  fi
+  if [[ ! -s "$TEST_ROOT/help.err" ]]; then
+    pass "lint-shell $help_flag leaves stderr empty"
+  else
+    fail "lint-shell $help_flag leaves stderr empty"
+  fi
+  assert_contains "$output" "baseline, or pass files explicitly to lint a smaller set." "$help_flag includes the full usage"
+  assert_not_contains "$output" "set -euo pipefail" "$help_flag excludes implementation"
+done
+
+# Дополнительная строка выявляет обрезку справки по фиксированному номеру.
+extended_script="$TEST_ROOT/lint-shell-extended.sh"
+awk '
+  /^set -euo pipefail$/ { print "# Дополнительная строка справки." }
+  { print }
+' "$SCRIPT_UNDER_TEST" >"$extended_script"
+output="$(bash "$extended_script" --help)"
+assert_contains "$output" "Дополнительная строка справки." "--help includes extended header"
+
 fixture="$TEST_ROOT/repo"
 fakebin="$TEST_ROOT/bin"
 log="$TEST_ROOT/tool.log"

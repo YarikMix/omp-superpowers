@@ -113,7 +113,7 @@ PLAN
     out="$(cd "$repo" && "$EP_SCRIPTS/task-done" plan.md 1 "$base" -- sh -c 'echo "Ran 3 tests"; echo OK')"
     rc=$?
     local ledger="$repo/.superpowers/sdd/plan/progress.md"
-    local expected="Task 1: complete (commits ${base:0:7}..${head:0:7}, tests: sh -c 'echo \"Ran 3 tests\"; echo OK' → OK)"
+    local expected="Task 1: complete (commits ${base:0:7}..${head:0:7}, tests: sh -c 'echo \"Ran 3 tests\"; echo OK' → exit 0 — OK (log: task-1-tests.log))"
     if [[ -f "$ledger" ]] && grep -qF "$expected" "$ledger"; then
         pass "task-done appends the completion line with commit range and test result"
     else
@@ -169,13 +169,40 @@ PLAN
         fail "task-done exits 0 when a passing test command prints nothing (got rc=$rc)"
         echo "    got: $out"
     fi
-    local expected2="Task 2: complete (commits ${head:0:7}..${head2:0:7}, tests: true → (no output))"
+    local expected2="Task 2: complete (commits ${head:0:7}..${head2:0:7}, tests: true → exit 0 (no output), log: task-2-tests.log)"
     if [[ -f "$ledger" ]] && grep -qF "$expected2" "$ledger"; then
         pass "task-done records a passing task that printed no output"
     else
         fail "task-done records a passing task that printed no output"
         echo "    expected: $expected2"
         echo "    ledger:"; sed 's/^/      /' "$ledger" 2>/dev/null || echo "      (missing)"
+    fi
+
+    # Неверный тип BASE не запускает проверку и не меняет ledger.
+    local before_invalid invalid_rc=0
+    before_invalid="$(cat "$ledger")"
+    (cd "$repo" && "$EP_SCRIPTS/task-done" plan.md 7 'HEAD^{tree}' -- touch invalid-ran >/dev/null 2>&1) || invalid_rc=$?
+    if [[ "$invalid_rc" -eq 2 && ! -e "$repo/invalid-ran" && "$(cat "$ledger")" == "$before_invalid" ]]; then
+        pass "task-done rejects a non-commit BASE before running tests"
+    else
+        fail "task-done rejects a non-commit BASE before running tests"
+    fi
+
+    # Полный лог сохранён, но длинная строка не раздувает ответ и ledger.
+    out="$(cd "$repo" && "$EP_SCRIPTS/task-done" plan.md 3 "$head" -- sh -c 'awk "BEGIN { for(i=0;i<5000;i++) printf \"x\"; print \"\" }"')"
+    if [[ "${#out}" -lt 1800 && "$(wc -c < "$repo/.superpowers/sdd/plan/task-3-tests.log")" -gt 5000 ]]; then
+        pass "task-done bounds printed output while retaining the full log"
+    else
+        fail "task-done bounds printed output while retaining the full log"
+    fi
+
+    # Повторный успех не уничтожает диагностику предыдущего падения.
+    (cd "$repo" && "$EP_SCRIPTS/task-done" plan.md 8 "$head" -- sh -c 'echo PRESERVED-FAILURE; exit 9' >/dev/null 2>&1) || true
+    (cd "$repo" && "$EP_SCRIPTS/task-done" plan.md 8 "$head" -- true >/dev/null)
+    if grep -q PRESERVED-FAILURE "$repo/.superpowers/sdd/plan"/task-8-tests.previous.*; then
+        pass "task-done preserves a previous failure log after a successful retry"
+    else
+        fail "task-done preserves a previous failure log after a successful retry"
     fi
 
     # --- no usable repository: every helper stops with one message (#2242, #2429) ---

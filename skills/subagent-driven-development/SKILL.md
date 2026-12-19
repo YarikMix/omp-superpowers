@@ -228,7 +228,8 @@ question: work in place, with no worktree and no `/move`.
 
 Otherwise use superpowers:using-git-worktrees to create a worktree or
 verify the existing one. Never start implementation on a main/master branch
-without your human partner's explicit consent.
+without your human partner's explicit consent. Apply the same guard to the
+repository's configured default branch, whatever its name.
 
 **On omp, a session worktree needs `/move` before you dispatch.** A
 subagent starts in the session's cwd (the `task` tool has no `cwd`
@@ -573,6 +574,12 @@ Declined to judge and **Mergeable:**, even when a summary or field is available.
 Record BASE (`git rev-parse HEAD` in the plan checkout) before dispatching —
 the review package and fix-round diffs need it. Every task in a wave shares
 the wave's BASE.
+Freeze that full SHA before creating any wave copy, including unpushed local
+commits. Create every task copy explicitly from it and verify exact HEAD,
+repository and branch before setup or dispatch; apply using-git-worktrees'
+checkout-base stop on stale, diverged or uncertain copies. Never repair a
+found copy automatically. For multiple repositories, keep a separate agreed
+branch and recorded BASE for each repository.
 
 - **Task brief:** before dispatching an implementer, run this skill's
   `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the
@@ -649,7 +656,7 @@ the wave's BASE.
 
   ```bash
   repo=$(basename "$(git rev-parse --show-toplevel)")
-  omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>"
+  omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>" "$BASE"
   ```
 
   After successful creation, immediately ledger `Task <N>: created worktree
@@ -1060,6 +1067,25 @@ every applicable wave suite gate, in that order. These take precedence
 over all tasks being complete and over a favorable prior verdict.
 If a required action cannot run, preserve evidence and stop at that action.
 
+**Closing-check gate (also on recovery):** Before dispatching final review
+or accepting a recovered verdict, read the plan's sections after the last
+task. Run every mandatory closing verification there on the integrated
+checkout; author self-review notes and execution handoff are not commands
+to execute. Record each command, exit status, relevant output, log path,
+current HEAD and plan identity/content revision in the ledger. Keep full
+logs private in this plan's workspace and print only bounded excerpts.
+A failed, missing, interrupted or stale result blocks final acceptance:
+task completion and a favorable review do not supply it. Re-run after
+implementation/final fixes or a changed plan/check command. Recovery must
+obtain missing current evidence before proceeding, without duplicating an
+existing live check or review. These are controller checks, not a replacement
+for the reviewer's independent verification.
+If the plan disappeared, keep the claimed workspace, reports and review
+package accessible. Use only previously recorded authoritative requirements
+and closing commands; if they cannot establish the required checks and
+current results, preserve evidence and stop with NEEDS_CONTEXT. A cached
+task brief is not the missing plan/spec or proof that no closing checks exist.
+
 On omp, follow the shared
 [pending/recovery rule](../executing-plans/SKILL.md#final-review) first:
 recover a usable current independent verdict (including a negative one)
@@ -1135,6 +1161,13 @@ this plan's task worktrees, and `git branch --list 'sdd/<plan>/*'` is empty.
 Remove a leftover as in Complete the task, or name it in your final message
 whenever any cleanup gate prevents removal. A leftover is not permission
 to force cleanup or delete its branch.
+
+Reapply the closing-check gate after final fixes and before Finish.
+Carry any genuinely deferred findings into the PR as a sanitized summary;
+include the safe symptom, impact and reason for deferral, not internal
+repository names, session IDs, transcript or workspace paths, private logs or
+raw ledger excerpts. Review the complete PR text for sensitive data before
+showing it or requesting separate approval to publish it.
 
 When the final whole-branch review is clean and its fixes are merged, use
 superpowers:finishing-a-development-branch **with this plan's workspace and

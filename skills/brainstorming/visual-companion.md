@@ -161,6 +161,15 @@ Write just the content that goes inside the page. The server wraps it in the fra
 
 That's it. No `<html>`, no CSS, no `<script>` tags needed. The server provides all of that.
 
+Keep `data-choice` and `onclick="toggleSelect(this)"` on the same choice
+element. The helper makes non-native choices focusable with Tab and
+activates them with Enter or Space through the existing click path.
+Selection updates `aria-pressed`; the frame shows a visible keyboard focus.
+Native buttons and their nested labels keep browser keyboard behavior,
+without a second synthetic click. Do not add another key handler.
+Card previews stack their contents vertically and grow with them;
+avoid fixed heights that clip choices.
+
 ## CSS Classes Available
 
 The frame template provides these CSS classes for your content:

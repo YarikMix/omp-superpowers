@@ -136,7 +136,8 @@ and use `eval` with `commit.draft()` and its `commit()` operation, selecting
 only this task's changes without staging in the shared index. Otherwise use
 superpowers:using-git-worktrees to create a worktree or verify the
 existing one. Never start implementation on a main/master branch without
-your human partner's explicit consent.
+your human partner's explicit consent. Apply the same guard to the
+repository's configured default branch, whatever its name.
 
 Conversation memory does not survive compaction. An inline executor that
 loses its place re-implements tasks whose commits already exist — the same
@@ -322,6 +323,19 @@ applicable wave suite gate, in that order. All tasks complete is not
 proof of `suite pass`. A blocked required action stops here with its
 evidence, never at Finish. Executor switches reset no stops or fix rounds.
 
+Apply SDD's [closing-check gate](../subagent-driven-development/SKILL.md#final-review)
+on this inline run too, before final review or accepting a recovered verdict:
+read the sections after the last task, execute all mandatory closing checks
+on the integrated checkout, and distinguish them from author notes/handoff.
+Record command, exit status, relevant output, private log path, HEAD and
+plan identity/content revision. Missing, failed or stale evidence blocks
+acceptance even when every task is complete. On recovery obtain current
+results without duplicating a live check/review; after final fixes rerun
+the affected closing checks before Finish. The reviewer still performs its
+own independent verification. If the plan is gone, preserve the workspace
+and packages, use only authoritative saved requirements/checks, and stop
+with NEEDS_CONTEXT when those cannot establish current required evidence.
+
 First apply the shared pending/recovery rule below. When a new review is
 needed and dispatch is available, create its current package.
 Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
@@ -437,6 +451,13 @@ made them, each with what it costs if wrong, and every `minor (deferred)`
 line under "Deferred minors". Both lists are exhaustive. Your final
 message is the only place the decisions you took on your human partner's
 behalf — and the findings you chose not to act on — reach them.
+
+Reapply the closing-check gate after final fixes and before Finish.
+Carry genuinely deferred findings into the PR as a sanitized summary,
+with the safe symptom, impact and reason for deferral, without internal
+repository names, session IDs, transcript or workspace paths, private logs or
+raw ledger excerpts. Review the complete PR text for sensitive data before
+showing it or requesting separate approval to publish it.
 
 When the final review is clean and its fixes are committed, use
 superpowers:finishing-a-development-branch **with this plan's workspace and

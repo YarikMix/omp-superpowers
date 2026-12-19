@@ -19,10 +19,20 @@ A denied isolation request never authorizes switching to the original checkout.
 
 **Before creating anything, check if you are already in an isolated workspace.**
 
+Record the source repository identity, current branch and full `git rev-parse
+HEAD` as `SOURCE_HEAD` before creating or moving to any copy. Include local
+unpushed commits; a remote branch is not a substitute for the source HEAD.
+Never start implementation on main, master or the repository's default branch
+without your human partner's explicit permission, even in an isolated copy.
+For a multi-repository plan, record these values separately and create one
+worktree per repository with the agreed branch name in each; one repository's
+worktree does not isolate another.
+
 ```bash
 GIT_DIR=$(cd "$(git rev-parse --git-dir)" 2>/dev/null && pwd -P)
 GIT_COMMON=$(cd "$(git rev-parse --git-common-dir)" 2>/dev/null && pwd -P)
 BRANCH=$(git branch --show-current)
+SOURCE_HEAD=$(git rev-parse --verify HEAD)
 ```
 
 **Submodule guard:** `GIT_DIR != GIT_COMMON` is also true inside git submodules. Before concluding "already in a worktree," verify you are not in a submodule:
@@ -32,7 +42,9 @@ BRANCH=$(git branch --show-current)
 git rev-parse --show-superproject-working-tree 2>/dev/null
 ```
 
-**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a linked worktree. Skip to Step 2 (Project Setup). Do NOT create another worktree.
+**If `GIT_DIR != GIT_COMMON` (and not a submodule):** You are already in a
+linked worktree. Apply **Verify checkout base**'s existing-copy checks before
+Step 2 (Project Setup). Do NOT create another worktree.
 
 Report with branch state:
 - On a branch: "Already in isolated workspace at `<path>` on branch `<name>`."
@@ -64,8 +76,9 @@ omp exposes no worktree *tool* to the agent — `/wt` and `/move` are slash comm
 
 ```bash
 repo=$(basename "$(git rev-parse --show-toplevel)")
-path=~/.omp/wt/"$BRANCH_NAME-$repo"
-omp worktree add -b "$BRANCH_NAME" "$path"      # optional trailing commit-ish, default HEAD
+worktree_path=~/.omp/wt/"$BRANCH_NAME-$repo"
+# Создаём копию от зафиксированного HEAD, включая локальные коммиты.
+omp worktree add -b "$BRANCH_NAME" "$worktree_path" "$SOURCE_HEAD"
 ```
 
 Rules, each measured on omp 18.4.10:
@@ -79,8 +92,8 @@ Rules, each measured on omp 18.4.10:
 
 This is the whole-session layer. Per-*subagent* isolation is a separate switch, `task.isolation.enabled` (default off), and subagent-driven-development does not use it: when it runs independent tasks in parallel, it gives each task its own worktree with this same `omp worktree add`, and merges each task's branch back itself.
 
-After successful native creation, go directly to **Creation receipt** below,
-record it, then continue to Step 2. Skip Step 1b, not the receipt.
+After successful native creation, record the **Creation receipt** below,
+then pass **Verify checkout base** before Step 2. Skip Step 1b, not these gates.
 
 ### 1b. Git Worktree Fallback
 
@@ -103,27 +116,34 @@ Follow this priority order. Explicit user preference always beats observed files
 
 #### Safety Verification (project-local directories only)
 
-**MUST verify directory is ignored before creating worktree:**
+**MUST verify the actually selected project-local directory before creating
+the worktree**, from this repository's root:
 
 ```bash
-git check-ignore -q .worktrees 2>/dev/null || git check-ignore -q worktrees 2>/dev/null
+git check-ignore -q -- "$LOCATION"
 ```
 
-**If NOT ignored:** Add to .gitignore, commit the change, then proceed.
+The other directory being ignored does not make the selected one safe.
+For a directory outside the repository, skip this ignore check.
+
+**If NOT ignored:** Add the selected directory to .gitignore, commit only
+that change through `commit.draft()`, recheck it, then record the resulting
+full HEAD as the updated `SOURCE_HEAD` before creation. This approved ignore
+commit must not silently disappear from the new copy.
 
 **Why critical:** Prevents accidentally committing worktree contents to repository.
 
 #### Create the Worktree
 
 ```bash
-# Determine path based on chosen location
-path="$LOCATION/$BRANCH_NAME"
+# Не используем специальную переменную path оболочки zsh.
+worktree_path="$LOCATION/$BRANCH_NAME"
 
-git worktree add "$path" -b "$BRANCH_NAME"
-cd "$path"
+git worktree add "$worktree_path" -b "$BRANCH_NAME" "$SOURCE_HEAD"
+cd "$worktree_path"
 ```
 
-**On omp,** the `bash` tool rewrites a literal `git worktree add` into `omp worktree add` (clone-first; `worktree.clone` is on by default), so a rewritten run prints `Cloned from … via …`, or the fallback warning from the clone rule above. Only a flat command of the shape `git [-C dir] worktree add [-b|-B branch] [--detach] [-q] [--] path [commit]` is rewritten, and only when it holds no shell-expansion characters: a `$variable`, backtick, `~`, or glob in the command, or any other flag (`--lock`, `--no-checkout`, `--force`), sends it to plain git untouched. The block above, with its `"$path"` and `"$BRANCH_NAME"`, therefore runs as plain git; write the path and branch out literally to get clone-first. A target inside the repo, such as the default `.worktrees/`, cannot be cloned and falls back to a plain checkout with that warning. An extension that rewrites the command before omp sees it also prevents the rewrite: neither a `Cloned from` line nor the warning means plain git ran.
+**On omp,** the `bash` tool rewrites a literal `git worktree add` into `omp worktree add` (clone-first; `worktree.clone` is on by default), so a rewritten run prints `Cloned from … via …`, or the fallback warning from the clone rule above. Only a flat command of the shape `git [-C dir] worktree add [-b|-B branch] [--detach] [-q] [--] path [commit]` is rewritten, and only when it holds no shell-expansion characters: a `$variable`, backtick, `~`, or glob in the command, or any other flag (`--lock`, `--no-checkout`, `--force`), sends it to plain git untouched. The block above, with its `"$worktree_path"` and `"$BRANCH_NAME"`, therefore runs as plain git; write the path and branch out literally to get clone-first. A target inside the repo, such as the default `.worktrees/`, cannot be cloned and falls back to a plain checkout with that warning. An extension that rewrites the command before omp sees it also prevents the rewrite: neither a `Cloned from` line nor the warning means plain git ran.
 
 **Isolation denied:** If worktree creation fails with a permission error
 or sandbox denial, stop before implementation. Preserve the current
@@ -137,11 +157,25 @@ setup and baseline tests there.
 
 Only a successful creation during this task establishes cleanup ownership.
 Record the canonical absolute worktree path, canonical git common directory
-(repository identity), branch and successful command result immediately;
+(repository identity), branch, source HEAD and successful command result immediately;
 SDD records this receipt in its own ledger. Reusing a found copy, a directory
 name (`.worktrees/`, `worktrees/`, `~/.omp/wt/`) or a user `/wt` is not ownership.
 An unknown or changed identity must be preserved, including its branch.
 Cleanup follows [finishing Step 6](../finishing-a-development-branch/SKILL.md#step-6-cleanup-workspace).
+
+### Verify checkout base
+
+Before setup, tests or edits, compare the new checkout's full HEAD with the
+recorded `SOURCE_HEAD` and verify its repository identity and intended branch.
+Exact equality is the normal result. If the new checkout is behind, ahead,
+diverged or cannot be verified, stop and report both SHAs and the ancestry
+evidence (`git merge-base --is-ancestor` in both directions). Do not reset,
+rebase, pull, merge or discard commits to make it match automatically. Resolve
+the base with your human partner first; never lose local unpushed commits.
+
+An already existing copy is not a newly created checkout. Verify its branch,
+repository, HEAD and state without modifying it; do not repurpose or repair
+someone else's copy, even if clean. Stop on mismatch or uncertain ownership.
 
 ## Step 2: Project Setup
 
@@ -156,11 +190,15 @@ if [ -f Cargo.toml ]; then cargo build; fi
 
 # Python
 if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-if [ -f pyproject.toml ]; then poetry install; fi
+if [ -f poetry.lock ] || { [ -f pyproject.toml ] && grep -Eq '^\[tool\.poetry(\.|])' pyproject.toml; }; then poetry install; fi
 
 # Go
 if [ -f go.mod ]; then go mod download; fi
 ```
+
+A `pyproject.toml` alone does not imply Poetry. Use the project's documented
+environment manager (for example its existing uv setup); do not install
+Poetry or invent an environment for an unrelated Python configuration.
 
 **Until `/move`:** prefix each setup or test command with `cd "<absolute worktree path>" && …`; a previous shell call does not move the session.
 

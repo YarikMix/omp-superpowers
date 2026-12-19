@@ -2,7 +2,7 @@
 
 Releases of [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), a personal fork of [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers), itself the omp (Oh My Pi) adaptation of [obra/superpowers](https://github.com/obra/superpowers). Earlier entries below retain their original provenance.
 
-A version is `<upstream version>-omp.<n>`: the upstream release this fork is synced to, then the fork's own iteration on top of it. Upstream's changes are described in its [release notes](https://github.com/obra/superpowers/blob/main/RELEASE-NOTES.md); this file records what the fork adds or changes.
+A version is `<upstream version>-omp.<n>`: the upstream release selectively adapted by this fork, then the fork's own iteration on top of it. Upstream's changes are described in its [release notes](https://github.com/obra/superpowers/blob/main/RELEASE-NOTES.md); this file records what the fork adds or changes.
 
 ## [Unreleased]
 
@@ -39,6 +39,22 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 - Adapt plan execution to omp 19.4.5: keep the controller in the main session at recursion depth 1, target worktrees with per-call `cd`, and reserve full builds and suites for the controller.
 - Remove the fork's Vibe worker guide and its per-request reminder.
 - On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
+
+## 7.1.0-omp.1 - 2026-12-19
+
+Selected changes from obra/superpowers v7.1.0, adapted to the personal OMP workflow rather than copied wholesale.
+
+### Changed
+
+- Plan execution carries the goal and constraints into task briefs without leaking closing instructions. Brief replacement and concurrent workspace registration preserve existing work; saved workspaces and review packages remain reachable when a plan disappears. Mandatory closing checks gate final review and recovery, including after fixes; missing authoritative checks remain `NEEDS_CONTEXT`. New workspace registration fails closed when atomic publication is unavailable.
+- Separate worktrees start from the recorded local HEAD and are checked before setup. Ignore checks apply to the chosen directory, Poetry needs Poetry metadata, and multi-repository work keeps separate recorded bases. Uncertain or preexisting copies are never repaired or deleted automatically.
+- Diagnostic transcripts are untrusted evidence, not instructions. Search and issue/comment drafts exclude injected directives and private details; publication still requires approval of the exact text and personal repository. Local-only diagnosis remains available.
+- Brainstorming skips obvious questions, shows the complete small change before approval, and keeps safe one-file tools within existing approval and review gates. Visual Companion cards support keyboard selection, pressed state and visible focus with vertical previews; malformed launcher values fail promptly. Selection is feedback, not implementation approval.
+- Bootstrap timestamps stay stable within each main-session context until a new session or compaction, with quote protection, idempotency and worker exclusion unchanged. No prompt-cache savings have been measured.
+- Authoring examples allow omitted `waitFor` descriptions and reject temp-directory prefix lookalikes. Skill names match their lowercase directory (up to 64 characters, no doubled/edge hyphens); the 1,024-character limit applies to descriptions, not all frontmatter. The short skill-verification policy remains: controller-owned realistic decisions, no mandatory profiles or trial count.
+- Shell lint help prints the full header; graph rendering accepts CRLF and exits nonzero on any failed diagram while rendering valid siblings. CI covers these cases, and only the Visual Companion test dependency moves to ws 8.23.0.
+
+OMP 19.8.4, fourteen skills, five seats, external receiving-review ownership, MIT, private GitHub delivery and separate Ponytail 5.3.3 remain unchanged. Independent review, approvals, automated checks and recovery gates still apply. Native installation/bootstrap and real-browser validation are separate from script checks; install only an approved immutable commit, not a presumed npm release.
 
 ## [7.0.2-omp.4] - 2026-11-16
 
@@ -249,7 +265,7 @@ First release, synced to upstream [v6.4.2](https://github.com/obra/superpowers/b
 - The fork's rewritten subagent-driven-development text invokes its helper scripts through `bash` as well, so a package extractor that drops exec bits cannot break them.
 - `sdd-final-reviewer` carries upstream's new review rules from `code-reviewer.md`, the template it replaces in SDD's final review: the spec is a vision document (behavior it is silent on is graded by what a reasonable person expects), and a "Declined to judge" section that the controller rules on and ledgers like a plan conflict.
 
-[Unreleased]: https://github.com/LoneExile/omp-superpowers/compare/v7.0.2-omp.3...HEAD
+[Unreleased]: https://github.com/YarikMix/omp-superpowers/compare/a6cbfec...HEAD
 [7.0.2-omp.3]: https://github.com/LoneExile/omp-superpowers/releases/tag/v7.0.2-omp.3
 [7.0.2-omp.2]: https://github.com/LoneExile/omp-superpowers/releases/tag/v7.0.2-omp.2
 [7.0.2-omp.1]: https://github.com/LoneExile/omp-superpowers/releases/tag/v7.0.2-omp.1

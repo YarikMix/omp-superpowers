@@ -26,6 +26,11 @@ why?
   have to tell them what you chose, it isn't a quick task: start the
   conversation. Nothing on the never-small list (Size the Work) is a quick
   task, however complete the request.
+- **A new standalone one-file tool with obvious, safe defaults.** Propose
+  the concrete tool and name those defaults instead of asking about them.
+  Use the small-change path only if it meets its scope limits below;
+  being one file is not an exemption from the never-small list, required
+  approval, tests or review.
 - **Something non-trivial is missing.** Start the conversation.
 
 ## Look Before You Ask
@@ -73,22 +78,26 @@ Unless the visual offer comes first, move the work forward with one of these:
   request): aim for about 200 words for the whole message. Echo their
   request back in your own words, so they can see whether you've got its
   shape: what they want, who it's for, and why, as far as they've said.
-  Add what you found that bears on it: how the relevant parts work today
-  and what the change would touch. If you found something they may not
+  Add what you found as consequences for their request: how the relevant
+  parts work today and what the change would touch. Use their terms;
+  cite files or symbols only when they used those terms themselves.
+  If you found something they may not
   have considered that would change what they're asking for or how it
   has to be built, like a constraint, a conflict, or a cheaper path, say
   so plainly. How to build it comes later, once you understand what they
   want (see Lay out the approaches). End with one line inviting
-  corrections. Then, if they haven't told you why they want it, even if
-  you can guess, ask about that: one open question in their own terms,
-  with nothing to pick from. If they have told you, and their request
+  corrections. Then, if they haven't told you why but the request and project make
+  it plain, state "I think..." with your reading for them to correct.
+  Ask one open question only if the purpose is genuinely unclear.
+  Once the purpose is on the table, if their request
   and the project leave open something whose answer would change what
   gets built, ask about the one that would change it most; when its
   choices can be named, sketch each concretely, with what it trades off
   and which you'd pick. If nothing like that is open, there's one
   sensible way: end with the short design itself (the approach, a line
   on why the others don't fit, the size you pick, and the design in a
-  few lines) and ask whether to go ahead that way. Build nothing before
+  few lines). For the small-change path, include the complete proposed
+  edit here, not just its description. Ask whether to go ahead that way. Build nothing before
   their yes, however complete the request is. For a small change, their
   yes is the approval it needs; for a project, it means you write it up,
   with its plan, for them to approve together.
@@ -239,8 +248,12 @@ to existing behavior (a default, an exit code, error handling, what
 happens with no input), a new interface other code builds on (plugins, a
 public API), or a new dependency.
 
-**The small-change path.** Once they approve the description, build it
-yourself, in this session: no design document, no plan, no subagents.
+**The small-change path.** Show the complete proposed edit (the actual
+lines to add, replace or remove), explain why, and ask for approval.
+When the whole change fits in that message, the shown edit is its design:
+no separate design document or plan. If you cannot show it whole, use
+the written-design path. Once they approve the shown change, build it
+yourself, in this session: no subagents.
 For software:
 
 1. Run `git status --short` first and note anything that isn't yours.
@@ -334,6 +347,12 @@ Two exceptions. If they opted out of the questions, the skill is done
 and the gate goes with it. A spike they said yes to may be built; it
 stays labeled throwaway, and keeping what it produced is a new request
 that comes back through this gate.
+
+Short paths, opting out of questions and spikes never waive applicable
+safety constraints, explicit consent for consequential actions, mandatory
+project approvals or independent review. High-risk work stays on the
+project path even when it fits in one file. An explicit request to
+brainstorm remains a discussion, not permission to jump to implementation.
 
 The next step after the builder check is the plan. For software, write
 it before the approval: invoke superpowers:writing-plans and no other

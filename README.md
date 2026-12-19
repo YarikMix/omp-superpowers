@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.1** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -23,7 +23,7 @@ omp skill list --json
 
 The first output must include the five `sdd-*` seats below; the second must show the fourteen skills from this package, without its own receiving skill. These checks do **not** prove bootstrap delivery or model compliance. After `/reload`, continue work in the current session, or read a skill explicitly with `read skill://<name>` / `/skill:<name>`.
 
-The bootstrap belongs on every main-session request immediately after initial compaction summaries, never in subagent requests. Quoting its marker must not suppress the full instruction; only the exact bootstrap already in its insertion position is a duplicate.
+The bootstrap belongs on every main-session request immediately after initial compaction summaries, never in subagent requests. Its timestamp stays stable until a new session or compaction; this is not a measured prompt-cache savings claim. Quoting its marker must not suppress the full instruction; only the exact bootstrap already in its insertion position is a duplicate.
 
 ## How work flows
 

@@ -19,7 +19,7 @@ import { execFileSync } from 'child_process';
 
 function extractDotBlocks(markdown) {
   const blocks = [];
-  const regex = /```dot\n([\s\S]*?)```/g;
+  const regex = /```dot\r?\n([\s\S]*?)```/g;
   let match;
 
   while ((match = regex.exec(markdown)) !== null) {
@@ -36,9 +36,14 @@ function extractDotBlocks(markdown) {
 }
 
 function extractGraphBody(dotContent) {
-  // Extract just the body (nodes and edges) from a digraph
-  const match = dotContent.match(/digraph\s+\w+\s*\{([\s\S]*)\}/);
-  if (!match) return '';
+  // Graphviz проверяет весь исходник и нормализует допустимые имена и заголовки.
+  const canonical = execFileSync('dot', ['-Tcanon'], {
+    input: dotContent,
+    encoding: 'utf-8',
+    maxBuffer: 10 * 1024 * 1024
+  });
+  const match = canonical.match(/\{([\s\S]*)\}/);
+  if (!match) throw new Error('Cannot extract graph body');
 
   let body = match[1];
 
@@ -133,9 +138,18 @@ function main() {
     fs.mkdirSync(outputDir);
   }
 
+  let hadFailure = false;
+
   if (combine) {
-    // Combine all graphs into one
-    const combined = combineGraphs(blocks, skillName);
+    // Ошибку исходного графа нельзя скрыть корректной оболочкой объединения.
+    let combined;
+    try {
+      combined = combineGraphs(blocks, skillName);
+    } catch (err) {
+      console.error('Failed to combine diagrams:', err.message);
+      process.exitCode = 1;
+      return;
+    }
     const svg = renderToSvg(combined);
     if (svg) {
       const outputPath = path.join(outputDir, `${skillName}_combined.svg`);
@@ -148,6 +162,7 @@ function main() {
       console.log(`  Source: ${skillName}_combined.dot`);
     } else {
       console.error('  Failed to render combined diagram');
+      hadFailure = true;
     }
   } else {
     // Render each separately
@@ -159,11 +174,13 @@ function main() {
         console.log(`  Rendered: ${block.name}.svg`);
       } else {
         console.error(`  Failed: ${block.name}`);
+        hadFailure = true;
       }
     }
   }
 
   console.log(`\nOutput: ${outputDir}/`);
+  if (hadFailure) process.exitCode = 1;
 }
 
 main();

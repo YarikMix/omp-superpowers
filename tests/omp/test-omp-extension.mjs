@@ -22,7 +22,7 @@ async function loadExtension() {
   };
   const mod = await import(pathToFileURL(extensionPath).href + `?cachebust=${Date.now()}-${Math.random()}`);
   mod.default(omp);
-  return { handlers };
+  return { handlers, factory: mod.default };
 }
 
 function firstHandler(handlers, event) {
@@ -87,6 +87,51 @@ test('startup context injects the bootstrap as one user message', async () => {
 
   const alreadyInjected = await context({ type: 'context', messages: result.messages }, {});
   assert.equal(alreadyInjected, undefined, 'bootstrap should not duplicate when already present');
+});
+
+test('bootstrap stamp is stable until a new session or compaction and isolated per factory', async () => {
+  const { handlers, factory } = await loadExtension();
+  const context = firstHandler(handlers, 'context');
+  const originalNow = Date.now;
+  let clock = 100;
+  Date.now = () => clock;
+  try {
+    await emit(handlers, 'session_start', { reason: 'startup' });
+    const first = await context({ messages: [] }, {});
+    assert.equal(first.messages[0].timestamp, 100);
+    clock = 200;
+    await emit(handlers, 'agent_end', { messages: [] });
+    const repeated = await context({ messages: [] }, {});
+    assert.deepEqual(repeated.messages[0], first.messages[0]);
+
+    // Работник получает ту же фабрику модуля, но отдельное состояние.
+    const workerHandlers = new Map();
+    factory({ on: (event, handler) => workerHandlers.set(event, [handler]) });
+    await emit(workerHandlers, 'session_start', { reason: 'startup' });
+    await emit(workerHandlers, 'session_compact', {});
+    const workerContext = firstHandler(workerHandlers, 'context');
+    assert.equal(await workerContext({ messages: [] }, { agent: { kind: 'sub' } }), undefined);
+    assert.equal((await context({ messages: [] }, {})).messages[0].timestamp, 100);
+
+    clock = 300;
+    await emit(handlers, 'session_compact', {});
+    const summary = { role: 'compactionSummary', summary: 'Prior work' };
+    const compacted = await context({ messages: [summary] }, {});
+    assert.equal(compacted.messages[0], summary);
+    assertPersonalBootstrap(compacted.messages[1]);
+    assert.equal(compacted.messages[1].timestamp, 300);
+    clock = 400;
+    assert.deepEqual((await context({ messages: [summary] }, {})).messages[1], compacted.messages[1]);
+    assert.equal(await context({ messages: compacted.messages }, {}), undefined);
+
+    await emit(handlers, 'session_start', { reason: 'new' });
+    const renewed = await context({ messages: [] }, {});
+    assert.equal(renewed.messages[0].timestamp, 400);
+    clock = 500;
+    assert.deepEqual((await context({ messages: [] }, {})).messages[0], renewed.messages[0]);
+  } finally {
+    Date.now = originalNow;
+  }
 });
 
 test('quoted markers and bootstrap lookalikes cannot suppress instructions', async () => {

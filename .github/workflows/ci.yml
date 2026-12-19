@@ -30,8 +30,23 @@ jobs:
           bash tests/omp/test-worktree-path-policy.sh
           bash tests/diagnosing-superpowers/test-skill-structure.sh
 
-      - name: Local visual companion branding
-        run: node tests/brainstorm-server/branding.test.js
+      - name: Local visual companion
+        run: |
+          npm ci --prefix tests/brainstorm-server --ignore-scripts
+          node tests/brainstorm-server/helper.test.js
+          node tests/brainstorm-server/branding.test.js
+          bash tests/brainstorm-server/start-server.test.sh
+          bash tests/brainstorm-server/stop-server.test.sh
+          node tests/brainstorm-server/ws-protocol.test.js
+          node tests/brainstorm-server/auth.test.js
+          node tests/brainstorm-server/browser-launcher.test.js
+          node tests/brainstorm-server/server.test.js
+          node tests/brainstorm-server/lifecycle.test.js
+
+      - name: Shell and authoring helpers
+        run: |
+          bash tests/shell-lint/test-lint-shell.sh
+          bash tests/writing-skills/test-render-graphs.sh
 
       - name: npm package
         run: bash scripts/check-npm-package.sh

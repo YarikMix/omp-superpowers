@@ -125,6 +125,13 @@ git push -u origin <feature-branch>
 # git push origin HEAD:refs/heads/<new-branch>
 ```
 
+Before showing or publishing the PR draft, check the title and entire body
+for sensitive data. Include genuinely deferred findings only as safe symptom,
+impact and reason summaries; omit internal repository names, session IDs,
+transcript/workspace paths, private logs and raw ledger excerpts. Keep local
+evidence local. Approval to integrate does not approve disclosing private
+evidence; obtain separate approval for the exact public text and destination.
+
 Then create the pull/merge request against <base-branch> with the forge's
 tooling — its CLI if one is available, or the creation URL most forges
 print when you push — following the repo's PR template and conventions if
