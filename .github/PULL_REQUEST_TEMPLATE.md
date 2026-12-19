@@ -4,4 +4,4 @@ Describe the problem and the change in this fork.
 
 ## Verification
 
-List the checks run, their results and any unverified behavior. For skill changes, include the before/after observations.
+List the checks run, results and limits. For changed skill behavior, describe the scenario, expected action and observed action.

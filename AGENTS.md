@@ -8,7 +8,7 @@ Use the [PR template](.github/PULL_REQUEST_TEMPLATE.md) to explain what changed,
 
 ## Skill changes
 
-Skills shape agent behavior. Read the affected skills and their callers before editing. Use `writing-skills` and compare independent pressure scenarios before and after an instruction change. Report observed results, not inferred improvements. Preserve approval, review and verification gates unless changing one is an explicit goal.
+Read the affected skills and their callers. Use `writing-skills` to check each changed decision in a realistic scenario and report what the agent actually did. Follow [testing](docs/testing.md) for OMP and Ponytail checks. A/B is optional for diagnosing a specific regression. Preserve approval, review and verification gates unless changing one is an explicit goal.
 
 ## OMP integration
 

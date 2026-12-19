@@ -90,11 +90,7 @@ Do not substitute `task.isolation` for SDD wave worktrees. In the OMP 18.18.3 ov
 
 ## Compatibility and validation
 
-The current hardening target is **OMP 19.8.4**. On every OMP upgrade, check the running binary and repeat catalog, bootstrap-delivery and independent behavior checks; a source checkout may lag the binary. See [testing](docs/testing.md) for focused local checks, isolated profiles and trial discipline.
-
-Observed evidence is limited: isolated OMP 19.8.4 delivered the full bootstrap in **1/1** ordinary request and changed **0→1** when asked to quote its marker. Independent instruction trials originally permitted force after refusal in **5/5**, versus **0/5** after the ownership rule; deletion of a preexisting clean worktree changed **1/5→0/5**. Five initial reference trials suggested unavailable `grep -n` without shell and lacked native discovery commands. Controller-owned post-fix trials are required; catalog/loading checks are not real-model behavior tests.
-
-For A/B, use disposable separate OMP profiles and package roots for release and candidate. Create minimal test settings explicitly, never copy user config, credentials, auth stores or OAuth sessions. If live models are needed, supply a provider-supported test credential through its documented environment mechanism. Fix scoring before at least five independent samples per variant, keep inputs/model settings and cached skill descriptions comparable, interleave arms and manually inspect flagged results. Keep private evidence ignored; never test destructive cleanup on user working copies. Separately intercept provider-bound requests in isolated installs to inspect full bootstrap delivery, including a quoted-marker request.
+The current target is **OMP 19.8.4**. Check changed skill behavior with a realistic scenario on the intended revision. After an OMP upgrade, verify the running binary, catalogs, bootstrap delivery, behavior and Ponytail integration. Keep automated tests, CI and all SDD gates. See [testing](docs/testing.md) for the checks. A/B is optional for investigating a specific regression, not a release requirement.
 
 ## Delivery and maintenance
 

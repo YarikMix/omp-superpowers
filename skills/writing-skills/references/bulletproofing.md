@@ -1,13 +1,9 @@
 # Bulletproofing Skills Against Rationalization
 
-Part of superpowers:writing-skills. Use it when the baseline failure is a
+Part of superpowers:writing-skills. Use it when the observed failure is a
 discipline failure: the agent knows the rule and skips it under pressure.
 
-## Bulletproofing Skills Against Rationalization
-
-Skills that enforce discipline (like TDD) need to resist rationalization. Agents are smart and will find loopholes when under pressure.
-
-**Scope:** this toolkit is for discipline failures — an agent that knows the rule and skips it under pressure. For wrong-shaped output or omitted elements, prohibition-based bulletproofing backfires; use the forms in Match the Form to the Failure instead.
+Choose the smallest technique below that addresses the observed shortcut. For missing fields or wrong-shaped output, [change the output contract](../SKILL.md#match-the-form-to-the-failure) instead.
 
 **Psychology note:** Understanding WHY persuasion techniques work helps you apply them systematically. See persuasion-principles.md in this directory for research foundation (Cialdini, 2021; Meincke et al., 2025) on authority, commitment, scarcity, social proof, and unity principles.
 
@@ -45,7 +41,7 @@ This cuts off entire class of "I'm following the spirit" rationalizations.
 
 ### Build Rationalization Table
 
-Capture rationalizations from baseline testing (see Testing section below). Every excuse agents make goes in the table:
+For recurring shortcuts, a short table can connect the observed excuse to the required action:
 
 ```markdown
 | Excuse | Reality |

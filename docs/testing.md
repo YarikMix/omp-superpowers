@@ -27,9 +27,13 @@ To test package rejection, use a disposable isolated repository containing the c
 
 ## Skill behavior
 
-A skill change requires independent before/after pressure scenarios on OMP, not just structural checks. The controller owns these trials; implementation workers do not dispatch subagents. Use at least five samples per variant, fix the scoring rule before running, keep inputs and model settings comparable, and manually read flagged results. Preserve approval, recovery and independent-review gates.
+Use the [writing-skills procedure](../skills/writing-skills/SKILL.md#verification) on the intended revision. Report the scenario, expected decision, actual action and any gaps. A representative scenario can cover several related edits. Formatting or spelling alone needs no model run. Keep the relevant automated checks, CI, approvals, recovery and independent reviews.
 
-Use separate disposable OMP profiles and package roots for released and candidate installations. Create minimal settings explicitly; never copy user configuration, credentials, authentication stores or OAuth sessions. Live trials may use a dedicated provider-supported test credential through its documented environment mechanism. Keep inputs, model settings and cached skill descriptions comparable, interleave arms, and never exercise destructive scenarios on user copies. Keep transcripts and run evidence local and ignored. Public CI does not run live model trials; the ignored `evals/` directory remains available for local experiments.
+The current OMP profile is enough for routine checks. Verify that the agent actually reads the changed instructions, not an older installed copy. The SDD controller owns behavioral checks; workers do not spawn trial agents. Public CI does not run live model trials.
+
+### Optional regression investigation
+
+If a previously working behavior breaks and a comparison would clarify the cause, replay the failing case against known-good and candidate instructions with comparable inputs and model settings. Use separate disposable profiles only when useful for separating installation state. There is no sample quota. Keep evidence local and ignored; never copy credentials, user configuration, auth stores or OAuth sessions. Never exercise destructive scenarios on user workspaces.
 
 ## OMP 19.8.4 loading and delivery
 
@@ -40,15 +44,8 @@ omp render-system --tool task
 omp skill list --json
 ```
 
-Verify the five SDD seats and fourteen package skills, excluding a receiving alias.
-Separately intercept provider-bound requests in both isolated installs: check full
-bootstrap delivery for an ordinary request and a request quoting its marker.
-Loading/catalog checks do not prove live model compliance.
+After **each OMP upgrade**, check the running `omp --version` and verify:
 
-Observed isolated 19.8.4 delivery: full bootstrap **1/1** ordinary request;
-quoted-marker delivery **0→1**. Independent ownership trials: force after
-refusal **5/5→0/5** and deletion of a preexisting clean worktree **1/5→0/5**.
-Five initial reference trials suggested `grep -n` without shell and omitted
-native discovery commands. These are bounded observations, not broader success
-rates. The controller owns post-fix independent GREEN trials and runtime smoke;
-do not infer their results from script checks.
+- The catalogs list five SDD seats and fourteen package skills, without a receiving alias. Check the installed bootstrap on a main request, including a quoted marker, and confirm it stays out of worker requests. Inspect delivery before transmission without saving sensitive payloads. Catalog checks alone do not prove delivery.
+- Exercise the affected workflow on the new runtime. Keep the [Ponytail contract](../README.md#ponytail-and-acceptance) under test on upgrades and when changing the integration: verify the separate plugin and expected skills are available, implementers can use `ponytail`, and task and final reviewers preload `ponytail-review` when available. In a scenario asking to save effort, check that approvals, required tests, role-specific output and independent review survive. Do not change the user's mode to run a check.
+- Report runtime observations separately from automated tests and static role definitions. A missing capability is a gap, not a pass.

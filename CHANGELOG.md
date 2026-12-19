@@ -13,7 +13,8 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 
 ### Changed
 
-- Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs and installing the chosen SHA followed by `/reload` in the current OMP 19.8.4 session (restart only as a fallback), provider-neutral isolated validation and bounded observations without copying user settings or credentials.
+- Verify changed skill decisions directly. Routine edits no longer require paired installs, a fixed number of trials or isolated profiles. Keep A/B for investigating regressions; retain OMP upgrade, Ponytail, CI and SDD checks.
+- Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs and installing the chosen SHA followed by `/reload` in the current OMP 19.8.4 session (restart only as a fallback).
 
 - Load `extensions/superpowers.ts` and `skills/` through the native `omp` package manifest. The extension now uses the OMP type package and no longer needs Pi Agent compatibility.
 - Make the source tree OMP-only: remove foreign-host distributions, tool maps and obsolete guides, retain the fourteen skills and five SDD roles, migrate portable checks to `tests/omp/`, and validate the version against the pinned obra release in `SOURCE.md`. CI checks the exact package, worktree policy and local visual companion branding; historical entries and provenance are preserved.
