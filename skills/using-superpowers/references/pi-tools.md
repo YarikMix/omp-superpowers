@@ -35,6 +35,39 @@ fallback and the approved small-change path are unchanged.
 
 Batch shape (the `task.batch` setting, on by default): one call carries `{ context, tasks[] }`, one subagent per item, run concurrently (capped by the `task.maxConcurrency` setting). Every item also needs `solutionSpace`, one line on how open the problem is. Dispatch parallel agents as multiple entries in a single call, never as sequential calls.
 
+On omp 19.8.4, choose delivery by what lets you act. When only a joint
+conclusion is useful, use call-level `wake: "all"`; when each result permits
+action (SDD implementation or review), keep the default `each`. In a mixed
+batch, override an urgent item with `wake: "each"`:
+
+```text
+task({ context: "Joint analysis plus an urgent independent check",
+  wake: "all",
+  tasks: [
+    { agent: "scout", task: "Analyze dimension A", solutionSpace: "Evidence only" },
+    { agent: "scout", task: "Analyze dimension B", solutionSpace: "Evidence only" },
+    { agent: "scout", task: "Check the urgent blocker", solutionSpace: "Evidence only", wake: "each" }
+  ] })
+```
+
+Use these fields only when the actual batch schema supports them. `all`
+groups nearby results; it is not a completion barrier. Track the actual
+agent IDs returned in `<task-result>`, reconcile every dispatched item, and
+process every delivered result, including errors. A partial notice or a
+cancelled item does not close the group; recover missing work under the
+executor's existing recovery rules. Act on a blocker, fix or permitted
+merge immediately, without waiting for siblings.
+
+While useful local work remains, do it. Otherwise, with an outstanding
+result you actually await, call `wait` with no arguments. Do not poll,
+invent timeout fields or intervals, or wait for a nonexistent reply.
+After delivery, act on actionable results before waiting again.
+
+A `<preview full-output="agent://<id>">` pointer, not character count,
+identifies truncation. Read the full output or the needed structured
+fields before acting. For final review, always read the entire result,
+including Ledger triage, Declined to judge and Mergeable.
+
 Agent types: pick the most specific one per item from the roster in the `task` tool's own description. Commonly available: `scout` (read-only research — use for investigation), `reviewer`, `security-reviewer`, `sonic` (strictly mechanical work), `task` (general-purpose, full capabilities). The exact roster depends on installed and configured agents, so read the tool description rather than assuming.
 
 The tool is lowercase `task`; `Task` does not exist. `task.isolation.enabled` (default off) only lets a dispatch mark items `isolated: true`. With `isolation.backend: auto` and ovnfs on `PATH`, each isolated subagent works in its own ovnfs checkout; without ovnfs, in a native copy-on-write clone. Under the default `task.isolation.merge: patch`, isolated work comes back as an applied, uncommitted patch when the subagent finishes. Under `merge: branch`, omp commits the subagent's work onto your branch when it finishes (same message and author, a new commit id whenever the commit time differs) and deletes the task branch; a conflict leaves `omp/task/<id>` for you to resolve. Never send an isolated subagent a follow-up. Measured on omp 18.11.0, and again on 18.18.3 with ovnfs in both merge modes: its result says it "cannot be resumed or messaged", yet `write agent://<id>` answers `Delivered`, and the work it does then never reaches your branch while the session runs; after the session ended it sat on a leftover `omp/task/<id>` branch that also repeats the already-merged commit. Dispatch a fresh subagent instead. If a follow-up already went out, cherry-pick only its new commits from that branch, never merge the branch. Superpowers SDD does not use isolation.
@@ -114,6 +147,17 @@ their read-only contracts are unchanged.
 ### Checks
 
 Since omp 19.3.0, workers may run quick checks on the files they change. Name those commands in the dispatch and collect their results. The main controller runs required full builds and suites on the integrated checkout, including for single-task plans.
+
+With omp 19.8.4 `task.pendingJobs: handoff`, inspect `<handed-off-jobs>`
+on every result, regardless of status, including follow-up fixes. A handed-off
+mandatory check is not successful because the worker said DONE or transferred
+the job. Track its job ID and await its outcome before accepting the work:
+require the command, successful exit status and relevant output for the
+version being accepted. Pending, failed, cancelled or missing evidence does
+not pass; a fix requires fresh covering evidence. An unrelated background
+service does not gate acceptance. This applies to both plan executors,
+including their fixes, and supplements rather than replaces worker reports,
+controller checks and existing review/recovery gates.
 
 ## Task lists
 

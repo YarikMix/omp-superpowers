@@ -65,7 +65,13 @@ Each agent gets:
 
 ### 3. Dispatch in Parallel
 
-Issue all three subagent dispatches in the same response — they run in parallel:
+On omp, use ONE `task` call with all entries in `tasks[]`. Follow
+[Subagents](../using-superpowers/references/pi-tools.md#subagents) for delivery:
+joint analysis uses `wake: "all"`; independently actionable work keeps
+default `each`, with an urgent item's `wake: "each"` overriding a mixed
+batch's `all`. Use these fields only when supported by the batch schema.
+
+On other hosts, issue all three subagent dispatches in the same response:
 
 ```text
 Subagent (general-purpose): "Fix agent-tool-abort.test.ts failures"
@@ -74,12 +80,20 @@ Subagent (general-purpose): "Fix tool-approval-race-conditions.test.ts failures"
 # All three run concurrently.
 ```
 
-Multiple dispatch calls in one response = parallel execution. One per response = sequential.
+On those other hosts, multiple dispatch calls in one response = parallel
+execution. One per response = sequential.
 
 ### 4. Review and Integrate
 
 When agents return:
-- Read each summary
+- On omp, reconcile actual IDs and all results, including errors; a partial
+  notice or cancellation does not complete the group. Handle an actionable
+  blocker or permitted integration immediately, without waiting for siblings.
+  Do useful work or call argument-free `wait` only for an outstanding result;
+  never poll. Apply the shared [Checks](../using-superpowers/references/pi-tools.md#checks)
+  rule to handed-off mandatory jobs, regardless of worker status.
+- Read each summary; on omp use the preview pointer, not length, to detect
+  truncation, and always read a final review in full
 - Verify fixes don't conflict
 - Run full test suite
 - Integrate all changes
