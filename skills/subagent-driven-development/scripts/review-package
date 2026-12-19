@@ -54,6 +54,12 @@ else
   out="$dir/review-$(git -C "$repo" rev-parse --short "$base")..$(git -C "$repo" rev-parse --short "$head").diff"
 fi
 
+# Проверяем inode до открытия: другое имя или жёсткая ссылка тоже уничтожат план.
+if [ "$out" -ef "$plan" ]; then
+  echo "review-package: output path is the plan itself: $out" >&2
+  exit 2
+fi
+
 {
   echo "# Review package: ${base}..${head}"
   echo

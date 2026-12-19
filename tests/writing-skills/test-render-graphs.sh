@@ -93,7 +93,11 @@ if [[ "$input" == *"-> ;"* ]]; then
   echo "syntax error" >&2
   exit 1
 fi
-printf '<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>\n'
+if [[ "${1:-}" == "-Tcanon" ]]; then
+  printf '%s\n' "$input"
+else
+  printf '<svg xmlns="http://www.w3.org/2000/svg"><g/></svg>\n'
+fi
 EOF
 chmod +x "$TEST_ROOT/selective-dot/dot"
 render_path="$PATH"
@@ -154,6 +158,50 @@ for mode in normal combine; do
     fail "broken DOT fails in $mode mode"
   fi
 done
+
+truncated_fixture="$TEST_ROOT/truncated-skill"
+mkdir -p "$truncated_fixture"
+printf '```dot\ndigraph broken { a -> b;\n```\n' > "$truncated_fixture/SKILL.md"
+truncated_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$truncated_fixture" --combine 2>&1)"
+truncated_status=$?
+if [[ "$truncated_status" -ne 0 && ! -e "$truncated_fixture/diagrams/truncated_skill_combined.svg" ]]; then
+  pass "truncated combined DOT fails without writing SVG"
+else
+  fail "truncated combined DOT fails without writing SVG"
+fi
+assert_not_contains "$truncated_output" "Rendered:" "truncated combined DOT never reports success"
+assert_not_contains "$truncated_output" "at extractGraphBody" "truncated combined DOT reports controlled failure"
+
+valid_combine_fixture="$TEST_ROOT/valid-combine"
+mkdir -p "$valid_combine_fixture"
+cat > "$valid_combine_fixture/SKILL.md" <<'EOF'
+```dot
+digraph empty {}
+```
+```dot
+strict digraph "quoted-name" { a [label="brace }"]; a -> b; }
+```
+```dot
+digraph { subgraph cluster_inner { c -> d; } }
+```
+EOF
+valid_combine_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$valid_combine_fixture" --combine 2>&1)"
+valid_combine_status=$?
+if [[ "$valid_combine_status" -eq 0 && -s "$valid_combine_fixture/diagrams/valid_combine_combined.svg" ]] &&
+  grep -q 'c -> d' "$valid_combine_fixture/diagrams/valid_combine_combined.dot"; then
+  pass "combine preserves empty, quoted, strict, unnamed and nested valid diagrams"
+else
+  fail "combine preserves empty, quoted, strict, unnamed and nested valid diagrams"
+  printf '%s\n' "$valid_combine_output"
+fi
+
+combined_output="$(PATH="$render_path" "$NODE_BIN" "$SCRIPT_UNDER_TEST" "$fixture" --combine 2>&1)"
+combined_status=$?
+if [[ "$combined_status" -eq 0 && -s "$fixture/diagrams/fixture_skill_combined.svg" ]]; then
+  pass "valid DOT still renders in combine mode"
+else
+  fail "valid DOT still renders in combine mode"
+fi
 
 mixed_fixture="$TEST_ROOT/mixed-skill"
 mkdir -p "$mixed_fixture"

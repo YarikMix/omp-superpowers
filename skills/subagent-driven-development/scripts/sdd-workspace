@@ -42,40 +42,34 @@ case "$plan" in
 esac
 plan_base=$(basename "$raw_abs")
 probe=$(dirname "$raw_abs")
-tail=""
-while ! probe_phys=$(CDPATH='' cd -P -- "$probe" 2>/dev/null && pwd -P); do
-  seg=${probe##*/}
-  tail="${seg}${tail:+/$tail}"
-  parent_probe=${probe%/*}
-  [ -n "$parent_probe" ] || parent_probe="/"
-  [ "$parent_probe" != "$probe" ] || { echo "no such plan file: $plan" >&2; exit 2; }
-  probe=$parent_probe
-done
-
-# Только отсутствующий остаток пути восстанавливается лексически.
-raw_abs="${probe_phys%/}${tail:+/$tail}/$plan_base"
-IFS=/ read -r -a raw_parts <<< "$raw_abs"
-parts=()
-for seg in "${raw_parts[@]}"; do
+case "$probe" in
+  [A-Za-z]:/*) probe_phys="${probe%%/*}/"; probe=${probe#*/} ;;
+  *) probe_phys="/" ;;
+esac
+IFS=/ read -r -a raw_parts <<< "$probe"
+# Проверяем компоненты до удаления ..: файл или висячая ссылка не являются каталогом.
+for seg in "${raw_parts[@]+"${raw_parts[@]}"}"; do
   case "$seg" in
     ""|.) continue ;;
-    ..) [ ${#parts[@]} -gt 0 ] && unset "parts[$((${#parts[@]} - 1))]" || true ;;
-    *) parts+=("$seg") ;;
+    ..)
+      probe_phys=${probe_phys%/*}
+      [ -n "$probe_phys" ] || probe_phys="/"
+      case "$probe_phys" in [A-Za-z]:) probe_phys="$probe_phys/" ;; esac
+      ;;
+    *)
+      next="${probe_phys%/}/$seg"
+      if [ -e "$next" ] || [ -L "$next" ]; then
+        [ -d "$next" ] && resolved=$(CDPATH='' cd -P -- "$next" 2>/dev/null && pwd -P) \
+          || { echo "no such plan file: $plan" >&2; exit 2; }
+        probe_phys=$resolved
+      else
+        # Только действительно отсутствующие компоненты допускают восстановление.
+        probe_phys=$next
+      fi
+      ;;
   esac
 done
-
-lex_abs=""
-for seg in "${parts[@]+"${parts[@]}"}"; do
-  case "$lex_abs" in
-    ""|[A-Za-z]:) lex_abs="${lex_abs}${lex_abs:+/}$seg" ;;
-    *) lex_abs="$lex_abs/$seg" ;;
-  esac
-done
-[ -n "$lex_abs" ] || lex_abs="/"
-case "$raw_abs" in
-  [A-Za-z]:/*) ;;
-  *) [ "${lex_abs#/}" != "$lex_abs" ] || lex_abs="/$lex_abs" ;;
-esac
+lex_abs="${probe_phys%/}/$plan_base"
 
 plan_dir=${lex_abs%/*}
 [ -n "$plan_dir" ] || plan_dir="/"
@@ -93,19 +87,25 @@ print_dir() {
   if command -v cygpath >/dev/null 2>&1; then cygpath -m "$PWD"; else pwd; fi
 }
 
+compatible_claim() {
+  local cand=$1
+  [ -d "$cand" ] && [ ! -L "$cand" ] && [ ! -L "$cand/plan-path" ] \
+    && [ -f "$cand/plan-path" ] && [ "$(cat "$cand/plan-path")" = "$plan_id" ]
+}
+
 find_claimed() {
   local cand="$base/$slug"
-  if [ -f "$cand/plan-path" ] && [ "$(cat "$cand/plan-path")" = "$plan_id" ]; then
+  if compatible_claim "$cand"; then
     printf '%s\n' "$cand"; return 0
   fi
   cand="$base/$slug-$parent"
-  if [ -f "$cand/plan-path" ] && [ "$(cat "$cand/plan-path")" = "$plan_id" ]; then
+  if compatible_claim "$cand"; then
     printf '%s\n' "$cand"; return 0
   fi
   local n=2
   while [ "$n" -le 100 ]; do
     cand="$base/$slug-$parent-$n"
-    if [ -f "$cand/plan-path" ] && [ "$(cat "$cand/plan-path")" = "$plan_id" ]; then
+    if compatible_claim "$cand"; then
       printf '%s\n' "$cand"; return 0
     fi
     n=$((n + 1))
@@ -120,6 +120,12 @@ if [ ! -f "$plan_abs" ]; then
   fi
   echo "no such plan file: $plan" >&2
   exit 2
+fi
+
+# Существующий владелец важнее освободившегося короткого имени.
+if [ -d "$base" ] && dir=$(find_claimed); then
+  print_dir "$dir"
+  exit 0
 fi
 
 mkdir -p "$base" 2>/dev/null && [ -d "$base" ] && [ -w "$base" ] \
@@ -147,11 +153,10 @@ claim_candidate() {
   if [ -L "$cand" ] || [ -L "$cand/plan-path" ]; then
     return 1
   fi
-  if [ -f "$cand/plan-path" ]; then
-    [ "$(cat "$cand/plan-path")" = "$plan_id" ] && { dir=$cand; return 0; }
+  if [ -e "$cand/plan-path" ] || [ -L "$cand/plan-path" ]; then
+    compatible_claim "$cand" && { dir=$cand; return 0; }
     return 1
   fi
-  [ ! -e "$cand/plan-path" ] || return 1
   tmp_marker=$(mktemp "$cand/.plan-path.XXXXXX") || return 1
   { printf '%s\n' "$plan_id" > "$tmp_marker"; } 2>/dev/null || { rm -f -- "$tmp_marker"; tmp_marker=""; return 1; }
   if ln "$tmp_marker" "$cand/plan-path" 2>/dev/null; then
@@ -162,8 +167,8 @@ claim_candidate() {
   fi
   rm -f -- "$tmp_marker"
   tmp_marker=""
-  if [ -f "$cand/plan-path" ]; then
-    [ "$(cat "$cand/plan-path")" = "$plan_id" ] && { dir=$cand; return 0; }
+  if [ -e "$cand/plan-path" ] || [ -L "$cand/plan-path" ]; then
+    compatible_claim "$cand" && { dir=$cand; return 0; }
     return 1
   fi
   # Прямая запись открыла бы конкуренту ещё пустой маркер владельца.

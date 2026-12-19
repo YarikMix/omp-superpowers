@@ -36,9 +36,14 @@ function extractDotBlocks(markdown) {
 }
 
 function extractGraphBody(dotContent) {
-  // Extract just the body (nodes and edges) from a digraph
-  const match = dotContent.match(/digraph\s+\w+\s*\{([\s\S]*)\}/);
-  if (!match) return '';
+  // Graphviz проверяет весь исходник и нормализует допустимые имена и заголовки.
+  const canonical = execFileSync('dot', ['-Tcanon'], {
+    input: dotContent,
+    encoding: 'utf-8',
+    maxBuffer: 10 * 1024 * 1024
+  });
+  const match = canonical.match(/\{([\s\S]*)\}/);
+  if (!match) throw new Error('Cannot extract graph body');
 
   let body = match[1];
 
@@ -136,8 +141,15 @@ function main() {
   let hadFailure = false;
 
   if (combine) {
-    // Объединяем графы в одну диаграмму.
-    const combined = combineGraphs(blocks, skillName);
+    // Ошибку исходного графа нельзя скрыть корректной оболочкой объединения.
+    let combined;
+    try {
+      combined = combineGraphs(blocks, skillName);
+    } catch (err) {
+      console.error('Failed to combine diagrams:', err.message);
+      process.exitCode = 1;
+      return;
+    }
     const svg = renderToSvg(combined);
     if (svg) {
       const outputPath = path.join(outputDir, `${skillName}_combined.svg`);

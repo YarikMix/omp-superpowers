@@ -126,7 +126,7 @@
     }
   }
 
-  const NATIVE_CONTROLS = 'button, a, input, select, textarea';
+  const NATIVE_CONTROLS = 'button, a[href], input, select, textarea';
 
   function isNativeControl(el) {
     return el.matches(NATIVE_CONTROLS);

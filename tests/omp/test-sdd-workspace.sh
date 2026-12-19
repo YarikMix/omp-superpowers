@@ -911,6 +911,22 @@ PLAN
         echo "    got: $rp_explicit"
     fi
 
+    # Выходной файл не должен уничтожать план даже через другое имя inode.
+    local protected_plan="$repo/protected.md" protected_out
+    for protected_out in "$protected_plan" "$repo/protected-hardlink.md"; do
+        cp "$repo/plan-a.md" "$protected_plan"
+        if [[ "$protected_out" != "$protected_plan" ]]; then
+            ln "$protected_plan" "$protected_out"
+        fi
+        rc=0
+        (cd "$repo" && "$SDD_SCRIPTS/review-package" "$protected_plan" HEAD~1 HEAD "$protected_out" >/dev/null 2>&1) || rc=$?
+        if [[ "$rc" -eq 2 ]] && cmp -s "$repo/plan-a.md" "$protected_plan" && cmp -s "$repo/plan-a.md" "$protected_out"; then
+            pass "review-package rejects plan inode output: $(basename "$protected_out")"
+        else
+            fail "review-package rejects plan inode output: $(basename "$protected_out")"
+        fi
+    done
+
     # --- range guards: BASE must be an ancestor of HEAD, range must be non-empty ---
     local divergent
     divergent="$(cd "$repo" && git "${git_id[@]}" commit-tree 'HEAD~1^{tree}' -p 'HEAD~1' -m divergent)"
@@ -1264,6 +1280,66 @@ PLAN
         fail "symlink followed by .. resolves to the physical plan and its existing marker"
         echo "    rc: $linked_rc, linked: $linked_dir, physical: $physical_dir"
     fi
+
+    # Висячая ссылка и обычный файл перед .. не могут выбрать план-приманку.
+    rmdir "$repo/modules/component"
+    printf 'not a directory\n' > "$repo/docs/regular"
+    local invalid_plan invalid_out
+    for invalid_plan in docs/link/../plan.md docs/regular/../plan.md docs/regular/child/../../plan.md; do
+        rc=0
+        invalid_out="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" "$invalid_plan" 2>/dev/null)" || rc=$?
+        if [[ "$rc" -eq 2 && -z "$invalid_out" ]]; then
+            pass "untraversable plan path cannot select a decoy: $invalid_plan"
+        else
+            fail "untraversable plan path cannot select a decoy: $invalid_plan"
+        fi
+    done
+
+    # После уборки соседа сохраняются ledger и уже занятый суффикс.
+    mkdir -p "$repo/cleanup/a" "$repo/cleanup/b"
+    printf '## Task 1: A\n' > "$repo/cleanup/a/sample.md"
+    printf '## Task 1: B\n' > "$repo/cleanup/b/sample.md"
+    local cleanup_a cleanup_b cleanup_after
+    cleanup_a="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" cleanup/a/sample.md)"
+    cleanup_b="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" cleanup/b/sample.md)"
+    printf 'terminal-stop; fix-rounds=3\n' > "$cleanup_b/progress.md"
+    rm -rf "$cleanup_a"
+    cleanup_after="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" cleanup/b/sample.md)"
+    if [[ "$cleanup_after" == "$cleanup_b" && ! -e "$cleanup_a" ]] && grep -q 'terminal-stop; fix-rounds=3' "$cleanup_after/progress.md"; then
+        pass "existing suffixed claim survives neighboring workspace cleanup"
+    else
+        fail "existing suffixed claim survives neighboring workspace cleanup"
+    fi
+
+    # Поиск существующего владельца не принимает ссылки на каталог или маркер.
+    local unsafe_kind unsafe_dir unsafe_result unsafe_rc
+    for unsafe_kind in directory marker; do
+        printf '## Task 1: Safe\n' > "$repo/unsafe-$unsafe_kind.md"
+        unsafe_dir="$repo/.superpowers/sdd/unsafe-$unsafe_kind"
+        mkdir -p "$TEST_ROOT/unsafe-$unsafe_kind"
+        printf 'unsafe-%s.md\n' "$unsafe_kind" > "$TEST_ROOT/unsafe-$unsafe_kind/plan-path"
+        if [[ "$unsafe_kind" == directory ]]; then
+            ln -s "$TEST_ROOT/unsafe-$unsafe_kind" "$unsafe_dir"
+        else
+            mkdir -p "$unsafe_dir"
+            ln -s "$TEST_ROOT/unsafe-$unsafe_kind/plan-path" "$unsafe_dir/plan-path"
+        fi
+        unsafe_result="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" "unsafe-$unsafe_kind.md")"
+        if [[ "$unsafe_result" != "$unsafe_dir" ]]; then
+            pass "claim lookup skips symlink $unsafe_kind"
+        else
+            fail "claim lookup skips symlink $unsafe_kind"
+        fi
+        rm -rf "$unsafe_result"
+        rm "$repo/unsafe-$unsafe_kind.md"
+        unsafe_rc=0
+        unsafe_result="$(cd "$repo" && "$SDD_SCRIPTS/sdd-workspace" "unsafe-$unsafe_kind.md" 2>/dev/null)" || unsafe_rc=$?
+        if [[ "$unsafe_rc" -eq 2 && -z "$unsafe_result" ]]; then
+            pass "deleted-plan recovery skips symlink $unsafe_kind"
+        else
+            fail "deleted-plan recovery skips symlink $unsafe_kind"
+        fi
+    done
 
     # Без атомарной публикации конкуренты завершаются ошибкой, а не делят ledger.
     local noatomic_bin="$TEST_ROOT/noatomic-bin" noatomic_out="$TEST_ROOT/noatomic-out"

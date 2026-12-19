@@ -217,6 +217,7 @@ function choiceFixture(multiselect = false) {
       textContent: choice || '', id: '', isContentEditable: false,
       matches(selector) {
         return selector.split(',').some(s => s.trim() === tag ||
+          (s.trim() === 'a[href]' && tag === 'a' && attrs.has('href')) ||
           (s.trim() === '[data-choice]' && choice !== null));
       },
       closest(selector) {
@@ -260,6 +261,26 @@ test('non-native choices enter Tab order without overriding authored semantics',
   assert.strictEqual(c.b.getAttribute('tabindex'), '-1');
   assert.strictEqual(c.button.getAttribute('role'), null);
   assert.strictEqual(c.button.getAttribute('tabindex'), null);
+});
+
+test('bare anchors are tabbable and activate exactly once per Enter or Space', () => {
+  const c = choiceFixture();
+  const anchor = c.element('a', null, 'anchor');
+  const link = c.element('a', null, 'link');
+  link.setAttribute('href', '#destination');
+  c.e.boot(); c.e.last().open();
+  assert.strictEqual(anchor.getAttribute('tabindex'), '0');
+  assert.strictEqual(anchor.getAttribute('role'), 'button');
+  assert.strictEqual(anchor.getAttribute('aria-pressed'), 'false');
+  c.key(anchor, 'Enter');
+  assert.deepStrictEqual(c.e.sent.map(event => event.choice), ['anchor']);
+  assert.strictEqual(anchor.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(c.key(anchor, ' ').defaultPrevented, true);
+  assert.deepStrictEqual(c.e.sent.map(event => event.choice), ['anchor', 'anchor']);
+  assert.strictEqual(link.getAttribute('tabindex'), null);
+  c.key(link, 'Enter');
+  c.key(link, ' ');
+  assert.strictEqual(c.e.sent.length, 2);
 });
 
 test('native toggle buttons initialize aria without replacing explicit attributes', () => {
@@ -314,7 +335,11 @@ test('multiselect toggles aria independently', () => {
 
 test('native descendants, editable text, modifiers and handled keys never synthesize clicks', () => {
   const c = choiceFixture(); c.e.boot(); c.e.last().open();
-  const nativeChildren = ['a', 'select', 'textarea'].map(tag => c.element('span', c.element(tag, c.a)));
+  const nativeChildren = ['a', 'select', 'textarea'].map(tag => {
+    const child = c.element(tag, c.a);
+    if (tag === 'a') child.setAttribute('href', '#destination');
+    return c.element('span', child);
+  });
   for (const target of [c.button, c.buttonLabel, c.input, c.editable, ...nativeChildren]) {
     for (const key of ['Enter', ' ']) assert.strictEqual(c.key(target, key).defaultPrevented, false);
   }
