@@ -13,6 +13,10 @@ Goal is a superpowers bug report: yes | no
 
 ## Sessions
 
+Private evidence only: record verified OMP source files and record entries,
+not a requirement to open raw files. Use archive metadata; mark unavailable
+line/byte measurements unknown. Never parse session JSONL to fill this table.
+
 | Role | Session id | Absolute path | Lines | Bytes | Longest line (bytes) | First prompt (first 120 chars) | First timestamp |
 |---|---|---|---|---|---|---|---|
 | main | | | | | | | |

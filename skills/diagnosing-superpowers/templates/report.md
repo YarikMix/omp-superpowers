@@ -29,6 +29,10 @@ supporting evidence location.
 
 ## 4. Sessions examined (REQUIRED)
 
+Private evidence only. For OMP use returned archive source files and entry
+anchors; mark unavailable raw line/byte measurements unknown. Do not copy
+this table into a public issue.
+
 | Role | Session id | Absolute path | Lines | Bytes |
 |---|---|---|---|---|
 

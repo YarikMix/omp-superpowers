@@ -1,70 +1,40 @@
-Title: <skill or symptom>: <one-line observable> (<harness>)
+Title: <skill or symptom>: <one-line observable> (OMP)
+Destination: YarikMix/omp-superpowers
 
-- [x] I searched existing issues and this is not a duplicate (searched: <query terms>; closest: <#n title, or "none">)
-
-## Who's filing this report? (required)
-
-<model and harness of this session>, filing on behalf of <how your
-partner wants to be named, or "my human partner">, who asked: "<their
-request from this session that led to the diagnosis or the issue,
-scrubbed>"
-
-## Human-authored summary (required, under 200 words)
-
-<Your partner's own words on what went wrong and what should have
-happened, pasted as written. Ask for them; a placeholder here means the
-issue is not ready to file. If they run long, ask them to trim rather
-than editing their words.>
-
-## Environment (required)
-
-| Field | Value | Provenance / supporting evidence |
-|-------|-------|-------------------------------|
-| Superpowers version | <version> (<sha or "not a checkout">) | <historical evidence / unverified snapshot / current observation / unknown>; <location> |
-| Harness (Claude Code, Cursor, etc.) | <harness> | <label>; <location> |
-| Harness version | <version> | <label>; <location> |
-| Your model + version | <model ids seen> | <label>; <location> |
-| All plugins installed | <list> | <label>; <location> |
-| OS + shell | <os version>, <shell> | <label>; <location> |
-
-## Is this a Superpowers issue or a platform issue?
-
-- [ ] I confirmed this issue does not occur without Superpowers installed
-
-How I verified that this issue does not reproduce without Superpowers:
-<"Not tried", or what your partner ran without superpowers and what
-happened, with the transcript path if there is one. Tick the box above
-only when a transcript shows the problem did not recur.>
-
-Evidence for involvement is below; it does not establish cause.
+- [x] I searched open and closed issues with approved public-safe terms: <terms>; closest: <issue or none>
 
 ## What happened?
 
-<Problem statement, then the triage verdict, with `path:line` citations
-rewritten as `transcript line <n>`.>
+<Minimal non-sensitive description of the observable problem. The local
+diagnosis remains private; do not paste its environment or session tables.>
 
 ## Steps to reproduce
 
-1. <first human prompt, scrubbed>
-2. <the turns leading to the problem, one line each>
-3. <the observable>
+1. <Minimal public-safe input>
+2. <Action>
+3. <Observable result>
 
 ## Expected behavior
 
-<from the problem statement>
+<Expected result>
 
 ## Actual behavior
 
-<from the triage verdict>
+<Observed result; distinguish evidence from inference>
 
-## Debug log or conversation transcript
+## Relevant environment
 
-Session id(s): <ids>. Delivered local archive: <path, redaction level <level>
-| none built>. Attached bundle: <no claim; attach only after approval>.
-Superpowers involvement per the diagnosis report: <possible | likely>, with
-evidence at <transcript lines>. This report does not propose a fix.
+- OMP version: <known version or unknown>
+- Superpowers version: <known version or unknown>
+- OS / shell: <only if relevant>
+
+## Optional safe evidence
+
+<Omit by default. Only include a scrubbed excerpt explicitly approved as part
+of this exact public text. No required plugin list, models, personal paths,
+session IDs, logs, transcripts, local archive paths, or human-authored summary.>
 
 ---
-Filed with the `diagnosing-superpowers` skill. The filing model and
-harness are under "Who's filing"; the diagnosed session's model, harness,
-versions, and plugins are in the Environment table.
+Prepared with `diagnosing-superpowers`. Approval of the exact title, body
+and destination is required before filing or commenting. Attachments require
+separate manual review and approval; do not claim a bundle is attached.

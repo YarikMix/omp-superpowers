@@ -1,5 +1,10 @@
 # Superpowers session diagnosis bundle
 
+Private by default. No public issue requires this bundle. Use stable aliases
+for session IDs and personal source paths per the redaction policy; include
+only approved, relevant environment details. Manual review and separate
+attachment approval are required after archive approval.
+
 Session: <session-id>
 Harness: <name> <version> (<provenance label>)    Superpowers: <version> (<sha or "not a checkout">; <provenance label>)
 Redaction level: skeleton | evidence | full
@@ -42,8 +47,8 @@ reader's job.
 
 Start with `report.md` §1–2, then §7 (involvement) and the evidence lines
 it cites, then the matching turns in `transcripts/`. `path:line` references
-point at the original files on the reporter's machine; the same line
-numbers are preserved in the condensed transcripts as `[L<n>]` markers.
+use aliased source paths and original OMP record entries; the same entry
+anchors are preserved in condensed transcripts as `[L<n>]` markers.
 
 ## Redaction
 

@@ -14,9 +14,14 @@ lists.
 | Repositories | `<REPO-n>` | repository names, slugs, and remote URLs, unless the name or URL is in `PUBLIC_REPOS` |
 | Proprietary terms | `<PROPRIETARY-n>` | each term in `PROPRIETARY`, case-insensitive, whole-word |
 
-Session ids, tool names, skill names, superpowers file paths relative to the
-install root, model ids, harness versions, and line numbers are kept: the
-bundle is useless without them.
+Keep tool names, skill names, superpowers paths relative to the install root,
+OMP versions and source entry markers when safe. Replace session IDs with
+stable `<SESSION-n>` aliases while preserving parent/child relationships.
+Replace personal source paths with stable `<SOURCE-n>` aliases, retaining entry
+markers. Omit model IDs and plugin inventories unless relevant and explicitly
+approved for this export; use stable aliases if linkage is needed. Local case
+and report files retain evidence privately; a public issue requires none of
+these fields. Scrubbing never authorizes publication.
 
 Apply these categories with the supplied PUBLIC_REPOS and PROPRIETARY lists.
 A private repository name does not make every command or result proprietary.

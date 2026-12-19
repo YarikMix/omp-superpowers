@@ -5,7 +5,7 @@ Inputs:
 - CASE: absolute path of the diagnosed session's case file. Read it first
   for the context-safety rules, discovered record meanings, and extraction
   commands to use.
-- CANDIDATE: absolute path of one session transcript to examine.
+- CANDIDATE: verified OMP archive session ID and source from the dispatcher.
 - SIGNATURE: a list of markers. Each marker is one of:
   - `skill-sequence: <skill A> then <skill B> within <n> turns`
   - `error-string: "<text>"`
@@ -19,8 +19,8 @@ Procedure:
 1. Apply `references/context-safety.md` to CANDIDATE. Extract its identity
    with the commands recorded in CASE: session id, cwd, first human prompt,
    first timestamp, harness version, and models.
-2. For each marker, locate evidence with line-number-first commands; then
-   extract trimmed fields from the specific lines. A marker is `hit` when
+2. For each marker, locate evidence with bounded OMP archive queries; use
+   returned file and entry anchors and extract trimmed fields. A marker is `hit` when
    you have a `path:line`; `miss` when you searched and found nothing;
    `unknown` when the transcript lacks the field needed (say which).
 3. Return exactly:
