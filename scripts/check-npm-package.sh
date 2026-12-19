@@ -16,7 +16,9 @@ fail() {
 
 name=$(node -p "require('./package.json').name")
 version=$(node -p "require('./package.json').version")
-upstream=$(node -p "require('./.claude-plugin/plugin.json').version")
+upstream=$(sed -nE 's/.*Original project: https:\/\/github.com\/obra\/superpowers, upstream release `v([0-9]+\.[0-9]+\.[0-9]+)`.*/\1/p' SOURCE.md)
+[[ "$upstream" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
+  fail "SOURCE.md must name exactly one pinned obra/superpowers release"
 
 # Resolving an upstream sync's package.json conflict with upstream's side
 # would retarget the squatted `superpowers` name on npm.
@@ -28,21 +30,43 @@ native_name=$(node -p "require('./.omp-plugin/plugin.json').name")
 [ ! -e skills/receiving-code-review ] ||
   fail "receiving-code-review belongs only to @omp-utils/code-review"
 
-# A version is <upstream version>-omp.<n>. Its base is the obra/superpowers
-# release this branch is synced to; upstream's bump-version keeps that version
-# in every harness manifest, so .claude-plugin/plugin.json names it.
+# База версии берётся из происхождения форка, а не из манифеста чужого хоста.
 if [[ ! "$version" =~ ^([0-9]+\.[0-9]+\.[0-9]+)-omp\.[1-9][0-9]*$ ]]; then
   fail "version '$version' is not <upstream version>-omp.<n>"
 fi
 base=${BASH_REMATCH[1]}
 [ "$base" = "$upstream" ] ||
-  fail "version base $base is not the synced upstream $upstream (.claude-plugin/plugin.json); after a sync the version is $upstream-omp.1"
+  fail "version base $base is not the synced upstream $upstream (SOURCE.md); after a sync the version is $upstream-omp.1"
+
+# Проверяем и неотслеживаемые возвраты адаптеров, но не локальные игнорируемые файлы.
+while IFS= read -r -d '' path; do
+  [[ -e "$path" || -L "$path" ]] || continue
+  [[ "$path" == skills/using-superpowers/references/pi-tools.md ]] && continue
+  fail "foreign host distribution or tool map: $path"
+done < <(git ls-files --cached --others --exclude-standard -z -- \
+  .agents .antigravity-plugin .claude-plugin .codex-plugin .cursor-plugin \
+  .devin-plugin .hermes-plugin .kimi-plugin .muse-plugin .opencode \
+  GEMINI.md gemini-extension.json index.js hooks assets .version-bump.json \
+  scripts/bump-version.sh scripts/package-codex-plugin.sh \
+  scripts/render-antigravity-logo.sh scripts/sync-to-codex-plugin.sh \
+  tests/antigravity tests/claude-code tests/codex-plugin-sync tests/codex \
+  tests/devin tests/explicit-skill-requests tests/hermes tests/hooks tests/kimi \
+  tests/opencode tests/skill-size tests/version-bump \
+  'skills/using-superpowers/references/*-tools.md' \
+  skills/writing-skills/references/CLAUDE_MD_TESTING.md \
+  skills/writing-skills/references/anthropic-best-practices.md)
+
+# Удалённые, но ещё не закоммиченные файлы не входят в ожидаемый пакет.
+runtime=()
+while IFS= read -r -d '' path; do
+  [[ -f "$path" ]] && runtime+=("$path")
+done < <(git ls-files -z .omp-plugin .pi/extensions agents skills)
 
 # The tarball holds exactly what omp loads (the extension, skills, agents) plus
 # the docs npm always ships: nothing missing, nothing extra.
 expected=$(
   {
-    git ls-files .omp-plugin .pi/extensions agents skills
+    printf '%s\n' "${runtime[@]}"
     printf '%s\n' CHANGELOG.md LICENSE README.md SOURCE.md package.json
   } | LC_ALL=C sort
 )
@@ -68,16 +92,16 @@ fi
 # This fork saves specs to docs/specs/ and plans to docs/plans/; upstream uses
 # docs/superpowers/. An upstream sync can bring the old path back in new or
 # conflicting text, and agents follow whatever the shipped skills say.
-# git grep exits 1 for no match; anything above 1 is an error, not a pass.
+# Проверяем существующие файлы; код выше 1 означает ошибку, а не отсутствие совпадений.
 rc=0
-stale=$(git grep -n 'docs/superpowers' -- .pi/extensions agents skills) || rc=$?
+stale=$(grep -n 'docs/superpowers' "${runtime[@]}") || rc=$?
 case $rc in
   0)
     printf '%s\n' "$stale" >&2
     fail "shipped files name docs/superpowers; this fork saves to docs/specs/ and docs/plans/"
     ;;
   1) ;;
-  *) fail "git grep for docs/superpowers failed (exit $rc)" ;;
+  *) fail "grep for docs/superpowers failed (exit $rc)" ;;
 esac
 
 echo "check-npm-package: $name@$version, $(printf '%s\n' "$actual" | wc -l | tr -d ' ') files"
