@@ -270,6 +270,15 @@ is fine; BASE is what the review range is cut from, never `HEAD~1`.
 
 ### 3. The completion contract
 
+On omp, apply the shared
+[Checks](../using-superpowers/references/pi-tools.md#checks) rule to every
+`<handed-off-jobs>` result, regardless of status, including final-review and
+fix results. Before accepting a task or fix, await any handed-off mandatory
+check and require its command, successful status and relevant output for
+the version being accepted. DONE, pending, failed, cancelled or missing
+evidence is not success; unrelated background services do not gate acceptance.
+Keep the controller's own checks and existing recovery/review gates.
+
 Before a task's ledger line, all of the following are true, with evidence
 in this session — not inferred from the diff looking right:
 
@@ -335,9 +344,11 @@ it itself, and its own `<output>` governs. Its result has findings with
 severities, a `### Ledger triage` over the `Ruling:` lines you
 passed (a line it marks fix-before-merge is a finding like any other), a
 `### Declined to judge` list, and **Mergeable:**, in that order. The task
-result previews only the first 5,000 characters and those sections come
-last, so read the whole result at `agent://<id>` — the id exactly as the
-result reports it — before you sort any finding.
+result signals truncation with `<preview full-output="agent://<id>">`,
+not a character threshold. Those sections come last, so always read the
+whole final result at `agent://<id>` — the id exactly as the result reports
+it — before sorting any finding, even if a summary or structured field
+is available.
 
 The reviewer starts in the session's cwd — the `task` tool has no `cwd`
 argument. If the plan runs in a worktree made with `omp worktree add` and
@@ -359,7 +370,10 @@ Recover an existing fix assignment before starting another; spent rounds
 remain spent.
 
 For a known observable live review of this range, wait for its result;
-never duplicate it. An unobservable ID is neither a verdict nor proof
+never duplicate it. On omp, do useful work first; otherwise call
+argument-free `wait` for that outstanding result, without polling or
+intervals. Process actionable deliveries before waiting again.
+An unobservable ID is neither a verdict nor proof
 that the worker stopped: preserve it and report pending, do not blindly
 retry. A stale verdict or author self-review never supplies independent
 acceptance. If HEAD changed, regenerate the package for the current range

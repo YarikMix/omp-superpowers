@@ -30,6 +30,16 @@ them, and the required report evidence (command, exit status, relevant output,
 and RED/GREEN when TDD applies). Workers run quick checks on their changes;
 the main controller runs required full builds and suites on the combined tree.
 Do not substitute "run relevant tests".
+On omp 19.8.4, both implementers see only `ponytail`,
+`test-driven-development`, `systematic-debugging`,
+`verification-before-completion` and `writing-skills`, intersected with the
+parent's catalog. In every assignment, pass applicable domain-skill
+requirements directly, not a link to a hidden `skill://` URI. Missing
+mandatory context means `NEEDS_CONTEXT`. Task and scoped re-reviewers have
+empty visible catalogs; the final reviewer retains `requesting-code-review`
+for its required rubric. If the parent lacks that skill, supply the rubric.
+Available `ponytail-review` autoloads only for task and final review,
+independently of catalog visibility.
 Reviewer assignments keep their read-only boundary; name controller-owned
 checks instead. Role-specific structured results and report/status contracts
 take precedence over Ponytail's generic closing phrase.
@@ -533,7 +543,17 @@ Everything you paste into a dispatch prompt — and everything a subagent
 prints back — stays resident in your context for the rest of the session
 and is re-read on every later turn. Hand artifacts over as files.
 
-**Waiting on dispatched subagents:** never poll a wait interface with
+**Waiting on omp:** follow
+[Subagents](../using-superpowers/references/pi-tools.md#subagents).
+Keep default `each` for implementation and review: each result can trigger
+review, a fix, a blocker response or a permitted merge immediately. Track
+actual IDs and process all delivered results, including errors. Partial
+delivery or cancellation does not close the wave. Continue useful work;
+otherwise call argument-free `wait` for an outstanding result, without
+polling, intervals or waiting for a nonexistent reply. Existing recovery
+and wave-check gates still apply.
+
+**Waiting on other hosts:** never poll a wait interface with
 short timeouts, and never sit in one silent, open-ended wait either.
 While you have local work — ledger updates, packaging the next review,
 reading reports — keep working; child results arrive on their own.
@@ -544,13 +564,12 @@ any that finished without reporting. A bounded stretch keeps nearly
 all of a long wait's efficiency while guaranteeing a stuck or lost
 child is noticed within minutes, not at the end of the session.
 
-**Reading results:** omp previews a subagent result longer than 5,000
-characters head-only and marks the cut with a pointer
-(`<preview full-output="agent://<id>">`). Before you act on any result that
-carries that pointer, read `agent://<id>` in full — or one structured field,
-`agent://<id>/<field>` (nested: `agent://<id>/findings/0/body`). The
-omitted tail is where it hurts: a final review's Ledger triage, Declined to
-judge, and **Mergeable:** come last.
+**Reading results:** on omp, a `<preview full-output="agent://<id>">`
+pointer, not a character threshold, identifies truncation. Before acting,
+read the full result or the needed structured fields at
+`agent://<id>/<field>` (nested: `agent://<id>/findings/0/body`).
+For final review always read the entire result, including Ledger triage,
+Declined to judge and **Mergeable:**, even when a summary or field is available.
 
 ### 1. Dispatch the implementer
 
@@ -691,6 +710,14 @@ the wave's BASE.
 Template: [implementer-prompt.md](implementer-prompt.md)
 
 ### 2. Handle the report
+
+Before handling any status, inspect omp `<handed-off-jobs>` under the shared
+[Checks](../using-superpowers/references/pi-tools.md#checks) rule. A mandatory
+check needs its command, successful status and output for the reported version
+before acceptance; DONE is not that evidence. Await a pending mandatory check,
+do not accept failed/cancelled/missing evidence, and do not gate on an unrelated
+service. Apply this again to every fix, takeover, merge/wave fix and final fix;
+preserve the controller's own checks and all review/recovery gates.
 
 Implementer subagents report one of four statuses. Handle each appropriately:
 

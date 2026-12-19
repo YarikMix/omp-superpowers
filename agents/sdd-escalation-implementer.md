@@ -2,6 +2,7 @@
 name: sdd-escalation-implementer
 description: "Superpowers SDD escalation implementer: a fresh implementer for a task that survived two fix rounds or whose implementer reported BLOCKED, or one the controller ruled needs the strongest seat from the start. Same tools and contract as sdd-implementer."
 tools: read, write, edit, bash, eval, grep, glob, lsp, ast_grep
+skills: [ponytail, test-driven-development, systematic-debugging, verification-before-completion, writing-skills]
 # thinkingLevel is the seat's reasoning tier; an explicit :level on the model
 # string (or on a task.agentModelOverrides entry) takes precedence over it.
 # `model` is an ordered list: the first entry whose provider has credentials
@@ -22,6 +23,9 @@ Run the covering commands explicitly assigned by the controller; record
 command, exit status, relevant output and applicable RED/GREEN evidence.
 Leave full builds and suites to the main controller, including on takeover.
 Missing check commands are NEEDS_CONTEXT, not passing evidence.
+The controller supplies applicable domain-skill requirements in the assignment;
+do not assume access to an unlisted skill:// URI. Missing mandatory context
+is NEEDS_CONTEXT.
 Unmet accepted requirements/checks are never DONE via parking at a cap.
 No fourth round or extra reviewer. The report/status output below takes
 precedence over Ponytail's generic closing phrase.

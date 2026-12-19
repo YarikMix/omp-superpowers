@@ -8,6 +8,9 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 
 ### Changed
 
+- Scope native skill catalogs on omp 19.8.4: five allowed names per implementer, none for task/scoped re-review, and `requesting-code-review` for the final rubric. Lists select only parent-available skills; available `ponytail-review` still autoloads for task and final review independently of visibility. Controllers pass domain requirements directly and handle missing mandatory context as `NEEDS_CONTEXT`.
+- Default all three reviewer roles to `mcp: none`, preserving memory, tools and read-only contracts. Operator `task.agentMcp` replaces the declaration before parent-server intersection; this is not file, bash or extension isolation and does not change global settings.
+- Document source-verified 19.8.4 batch delivery (`all` for joint conclusions, `each` for actionable results), complete-result reading and mandatory handoff-check evidence. Historical measurements retain their version scope; catalog checks are not token-savings measurements.
 - Disable built-in memory auto-recall, native memory tools and auto-learn for all three SDD reviewer roles with `memory: false` on omp 19.4.5. Both implementer roles still inherit the parent's settings; files, dispatch context, MCP and extensions remain outside this boundary, and reviewer read-only rules are unchanged.
 - Resume plan execution by recovering current independent reviews before requiring new-worker capability; both executors now preserve pending-review evidence, honor interrupted merges and wave-suite failures before review acceptance, and check the actual omp tool roster before new work.
 - Preload the available `ponytail-review` skill in both SDD review seats through native `autoloadSkills`, without adding a reviewer or changing their scope, tools or output contracts.

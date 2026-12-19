@@ -7,10 +7,8 @@ description: Use when a superpowers session went wrong and your human partner wa
 
 ## Overview
 
-Pin down with your human partner what went wrong in a session, read the
-transcripts on disk, and report what happened with evidence. You report;
-you do not diagnose superpowers. Whoever triages the bundle or the issue
-decides whether superpowers changes.
+Scope problems with your human partner; report transcript evidence.
+The triager decides whether superpowers changes.
 
 **Core principle:** Every finding cites `path:line`. No citation, no
 finding. Every number comes from the transcript or from a command you ran,
@@ -39,8 +37,11 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
    `prompts/`: `skill-timeline.md`,
    `plan-adherence.md`, `repeated-work.md`, `stumbles.md`,
    `quality-evidence.md`, `request-conflicts.md`, `cost-and-time.md`.
-   Split a dimension by turn range when the transcript is long. Discard
-   any returned finding without `path:line`.
+   Split long transcripts by turn range. Discard findings without `path:line`.
+   On omp, use ONE `task` batch with supported `wake: "all"` (not a barrier).
+   Follow using-superpowers' Subagents rules: reconcile IDs/errors, recover
+   incomplete coverage before reporting; do useful work or argument-free
+   `wait`, never poll.
 4. **Report.** Fill every section of `templates/report.md` in order, write
    it to the workspace, show it, and give the path. Check what cited content
    actually proves and preserve the supporting case; a symlink alias is not a

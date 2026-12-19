@@ -151,6 +151,34 @@ The helper scripts (`sdd-workspace`, `task-brief`, `review-package`, and executi
 
 The shipped defaults are Anthropic: sonnet for the seats that run on every task, opus for the two that run once per plan or once per stuck task. The tiers are a **thinking ladder** as much as a model ladder — re-reviews reason at `low`, escalation and the final review at `max`.
 
+### Role context on omp 19.8.4
+
+Source-verified native settings limit the visible catalog to skills the
+parent already has:
+
+| Seats | Visible skills | Autoload |
+|---|---|---|
+| Both implementers | `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion`, `writing-skills` | none |
+| Task reviewer | none | `ponytail-review` |
+| Scoped re-review | none | none |
+| Final reviewer | `requesting-code-review` (required rubric) | `ponytail-review` |
+
+Autoload uses the parent's catalog independently of visibility, so available
+Ponytail still loads for task and final review. Neither list supplies a
+missing parent skill. The controller passes applicable domain requirements
+directly in worker assignments, not hidden skill links; missing mandatory
+context means `NEEDS_CONTEXT`. Supply an unavailable final-review rubric.
+
+For delivery on 19.8.4, use batch `wake: "all"` only for a joint conclusion;
+keep `each` for actionable implementation/review results, including urgent
+items in mixed batches. Partial notices are not a completion barrier.
+With `task.pendingJobs: handoff`, mandatory checks require their command,
+successful exit status and output for the accepted version, not just DONE
+or transfer; unrelated services do not gate acceptance. See the
+[OMP reference](skills/using-superpowers/references/pi-tools.md#subagents).
+These are source-verified semantics, not token-savings measurements;
+older runtime measurements below retain their stated versions.
+
 On omp 19.2.1, `ast_grep` requires `astGrep.enabled`. A seat that lists `lsp` can use it regardless of `task.enableLsp`; that setting controls LSP formatting and diagnostics on the seat's edits.
 
 <details>
@@ -164,6 +192,12 @@ omp takes the first list entry whose provider has credentials. If the pin has no
 <summary><b>What the reviewer seats can and can't do</b></summary>
 
 The two reviewer seats have no `bash`, `edit`, or filesystem `write`: the review package (`git diff -U10` written to a file) is their whole view of the change, and they return a structured result (`spec_compliance`, `task_quality`, `findings[]`, `cannot_verify[]`; `finding_verdicts[]`, `new_breakage[]`, `round_verdict`) plus `package_gap` when they could not read the package.
+
+On omp 19.8.4 all three reviewers declare `mcp: none`; implementers keep
+inheriting MCP. Operator `task.agentMcp` overrides replace the declaration
+before intersection with parent servers and can re-enable reviewer MCP.
+This is not isolation for files, bash or extensions. Reviewer read-only
+rules remain binding under overrides; global settings are unchanged.
 
 An agent's `tools:` list is not a sandbox for extension and MCP tools. On omp 19.1.0, tools exposed as commands run through `bash` when active and are callable directly otherwise. Reviewer restrictions apply to both routes. On omp 18.4.10 a read/grep/glob reviewer ran a shell command through an MCP device; read-only is by instruction, not a sandbox.
 
@@ -283,7 +317,7 @@ Keep the defaults for `task.batch` (batched dispatch), `task.perCallModel` (off;
 |---|---|
 | `task.isolation.enabled` (+ `isolation.backend`, default `auto`) | off by default, and SDD does not use it. Under the default `merge: patch` isolated work returns as an uncommitted patch; `merge: branch` keeps commits but applies them as each task ends, before review. Either way, an isolated subagent cannot take a fix round: a message to one is delivered, but its fix never reaches your branch while the session runs, and after the session it sits on a leftover `omp/task/<id>` branch (measured on omp 18.11.0, and on 18.18.3 with ovnfs in both merge modes). With `auto` and ovnfs on `PATH`, isolated subagents run in ovnfs checkouts. Parallel tasks get their own `omp worktree add` worktrees instead |
 | `ovnfs.path` | where omp finds the ovnfs binary (default: `ovnfs` on `PATH`). Found means the *Separate checkouts* section is in every system prompt; see [Separate copies](#separate-copies-worktrees-and-ovnfs) |
-| `autolearn.enabled`, `autolearn.autoContinue` (both default off) | omp's auto-learn mints managed skills, and the whole catalog is injected into every subagent's prompt. Keep it pruned or off — a 2,500-skill catalog was ~220k tokens per subagent turn |
+| `autolearn.enabled`, `autolearn.autoContinue` (both default off) | Historically, an unrestricted 2,500-skill catalog was ~220k tokens per subagent turn. The 19.8.4 SDD role allowlists above now scope catalog visibility; this is not a new token measurement or a global auto-learn setting change |
 
 ## What changed from upstream
 
