@@ -98,13 +98,21 @@ npm test 2>&1 | grep 'DEBUG git init'
 
 If something appears during tests but you don't know which test:
 
-Use the bisection script `find-polluter.sh` in this directory:
+From the **project root**, resolve the installed script with the native
+`realpath skill://systematic-debugging/find-polluter.sh` operation, then
+pass that absolute path to Bash. Choose a marker that does not exist:
 
 ```bash
-bash ./find-polluter.sh '.git' 'src/**/*.test.ts'
+bash /absolute/resolved/path/find-polluter.sh 'tmp/pollution.marker' 'src/**/*.test.ts'
 ```
 
-Runs tests one-by-one, stops at first polluter. See script for usage.
+Tests run individually through `npm test`, including nested paths and filenames
+with spaces. Exit **0** means at least one test ran, all passed and no marker
+appeared; **1** identifies a creator even if its test failed; **2** means an
+inconclusive scan (no matches, discovery/runner failure, or existing marker).
+Runner failures remain visible. Existing paths, including a nested `.git` or
+dangling symlink, are left untouched and no tests run. Never remove an existing
+marker to make the scan run; investigate it or choose another absent path.
 
 ## Real Example: Empty projectDir
 

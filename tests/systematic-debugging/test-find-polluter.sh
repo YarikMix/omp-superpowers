@@ -4,87 +4,97 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 SCRIPT_UNDER_TEST="$REPO_ROOT/skills/systematic-debugging/find-polluter.sh"
-
-FAILURES=0
 TEST_ROOT="$(mktemp -d)"
+trap 'rm -rf "$TEST_ROOT"' EXIT
+FAILURES=0
 
-cleanup() {
-  rm -rf "$TEST_ROOT"
-}
-trap cleanup EXIT
-
-pass() {
-  echo "  [PASS] $1"
-}
-
-fail() {
-  echo "  [FAIL] $1"
-  FAILURES=$((FAILURES + 1))
-}
-
-assert_contains() {
-  local haystack="$1"
-  local needle="$2"
-  local description="$3"
-
-  if printf '%s' "$haystack" | grep -Fq -- "$needle"; then
-    pass "$description"
+check() {
+  if "$@"; then
+    echo "  [PASS] $*"
   else
-    fail "$description (expected output to contain: $needle)"
+    echo "  [FAIL] $*"
+    FAILURES=$((FAILURES + 1))
   fi
 }
 
-# Toy project: one top-level test, one nested test. A stubbed `npm` on PATH
-# creates the pollution marker whenever any test runs, so the first test file
-# executed is always identified as the polluter.
+# Настоящий npm запускает локальные Bash-тесты без установки зависимостей.
 setup_project() {
   PROJECT="$TEST_ROOT/project"
   rm -rf "$PROJECT"
-  mkdir -p "$PROJECT/src/feature" "$PROJECT/bin"
-  echo "test('top')" > "$PROJECT/src/top.test.ts"
-  echo "test('nested')" > "$PROJECT/src/feature/nested.test.ts"
-  cat > "$PROJECT/bin/npm" <<'EOF'
-#!/usr/bin/env bash
-touch pollution.marker
-EOF
-  chmod +x "$PROJECT/bin/npm"
+  mkdir -p "$PROJECT/src/nested"
+  printf '%s\n' '{"private":true,"scripts":{"test":"bash runner.sh"}}' > "$PROJECT/package.json"
+  printf '%s\n' '#!/usr/bin/env bash' 'printf "%s\n" "$1" >> invocations' 'bash "$1"' > "$PROJECT/runner.sh"
+  printf 'exit 0\n' > "$PROJECT/src/top.test.sh"
+  printf 'exit 0\n' > "$PROJECT/src/nested/clean.test.sh"
 }
 
-# run_polluter <pattern> — runs the script in the toy project with the stub
-# npm first on PATH; captures combined output, never aborts on exit code.
-run_polluter() {
-  local pattern="$1"
-  rm -f "$PROJECT/pollution.marker"
-  (
-    cd "$PROJECT"
-    PATH="$PROJECT/bin:$PATH" "$SCRIPT_UNDER_TEST" 'pollution.marker' "$pattern" 2>&1
-  ) || true
+run_scan() {
+  RC=0
+  OUTPUT="$(cd "$PROJECT" && bash "$SCRIPT_UNDER_TEST" "${2:-pollution.marker}" "$1" 2>&1)" || RC=$?
+  printf '%s\n' "$OUTPUT"
 }
 
-echo "Test: documented pattern finds nested test files (issue #2008)"
 setup_project
-OUTPUT="$(run_polluter 'src/**/*.test.ts')"
-assert_contains "$OUTPUT" "FOUND POLLUTER" "documented pattern runs tests and detects pollution"
+run_scan 'src/**/*.test.sh'
+check test "$RC" -eq 0
+check test "$(wc -l < "$PROJECT/invocations" | tr -d ' ')" -eq 2
 
-echo "Test: documented pattern also finds top-level test files"
 setup_project
-OUTPUT="$(run_polluter 'src/**/*.test.ts')"
-assert_contains "$OUTPUT" "Found 2 test files" "src/**/*.test.ts matches src/top.test.ts and src/feature/nested.test.ts"
+run_scan './src/**/*.test.sh'
+check test "$RC" -eq 0
+check test "$(wc -l < "$PROJECT/invocations" | tr -d ' ')" -eq 2
 
-echo "Test: ./-prefixed pattern matches the same files"
 setup_project
-OUTPUT="$(run_polluter './src/**/*.test.ts')"
-assert_contains "$OUTPUT" "Found 2 test files" "leading ./ on the pattern is accepted"
+run_scan 'missing/**/*.test.sh'
+check test "$RC" -eq 2
+check test ! -e "$PROJECT/invocations"
 
-echo "Test: non-matching pattern reports an honest zero"
 setup_project
-OUTPUT="$(run_polluter 'nomatch/**/*.test.ts')"
-assert_contains "$OUTPUT" "Found 0 test files" "empty result counts as 0, not 1"
-assert_contains "$OUTPUT" "No polluter found" "empty result exits via the clean path"
+printf 'echo runner-failed >&2\nexit 7\n' > "$PROJECT/src/nested/clean.test.sh"
+run_scan 'src/**/*.test.sh'
+check test "$RC" -eq 2
+check test "${OUTPUT#*runner-failed}" != "$OUTPUT"
 
-echo ""
-if [ "$FAILURES" -gt 0 ]; then
+setup_project
+printf 'touch pollution.marker\nexit 7\n' > "$PROJECT/src/nested/clean.test.sh"
+run_scan 'src/**/*.test.sh'
+check test "$RC" -eq 1
+check test -e "$PROJECT/pollution.marker"
+check test "${OUTPUT#*FOUND POLLUTER}" != "$OUTPUT"
+
+setup_project
+printf 'touch pollution.marker\n' > "$PROJECT/src/nested/dirty test.test.sh"
+run_scan 'src/**/*.test.sh'
+check test "$RC" -eq 1
+check test "${OUTPUT#*./src/nested/dirty test.test.sh}" != "$OUTPUT"
+check test -e "$PROJECT/pollution.marker"
+
+# Уже существующий файл, каталог .git и битая ссылка остаются нетронутыми.
+for kind in file git symlink; do
+  setup_project
+  marker=pollution.marker
+  case "$kind" in
+    file) printf 'keep me\n' > "$PROJECT/$marker" ;;
+    git) marker=.git; mkdir "$PROJECT/$marker"; printf 'keep me\n' > "$PROJECT/$marker/keep" ;;
+    symlink) ln -s missing-target "$PROJECT/$marker" ;;
+  esac
+  run_scan 'src/**/*.test.sh' "$marker"
+  check test "$RC" -eq 2
+  check test ! -e "$PROJECT/invocations"
+  case "$kind" in
+    file) check test "$(cat "$PROJECT/$marker")" = 'keep me' ;;
+    git) check test "$(cat "$PROJECT/$marker/keep")" = 'keep me' ;;
+    symlink) check test "$(readlink "$PROJECT/$marker")" = missing-target ;;
+  esac
+done
+
+setup_project
+rm "$PROJECT/package.json"
+run_scan 'src/**/*.test.sh'
+check test "$RC" -eq 2
+
+if [ "$FAILURES" -ne 0 ]; then
   echo "$FAILURES test(s) failed"
   exit 1
 fi
-echo "All tests passed"
+echo 'All scan tests passed'

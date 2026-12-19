@@ -53,6 +53,29 @@ PLAN
     local base
     base="$(cd "$repo" && git rev-parse HEAD)"
 
+    # Установщик может снять x со всех вложенных помощников.
+    mkdir -p "$TEST_ROOT/installed/skills"
+    cp -R "$REPO_ROOT/skills/executing-plans" "$TEST_ROOT/installed/skills/"
+    cp -R "$REPO_ROOT/skills/subagent-driven-development" "$TEST_ROOT/installed/skills/"
+    find "$TEST_ROOT/installed" -type f -exec chmod a-x {} +
+    local installed="$TEST_ROOT/installed/skills/executing-plans/scripts"
+    local installed_out installed_rc=0
+    installed_out="$(cd "$repo" && bash "$installed/task-start" plan.md 1 2>&1)" || installed_rc=$?
+    if [[ "$installed_rc" -eq 0 && -s "$repo/.superpowers/sdd/plan/task-1-brief.md" && "$installed_out" == *"base: $base"* ]]; then
+        pass "installed task-start runs nested helpers without executable bits"
+    else
+        fail "installed task-start runs nested helpers without executable bits (got $installed_rc)"
+        echo "$installed_out"
+    fi
+    installed_rc=0
+    installed_out="$(cd "$repo" && bash "$installed/task-done" plan.md 9 "$base" -- sh -c 'echo installed-ok' 2>&1)" || installed_rc=$?
+    if [[ "$installed_rc" -eq 0 ]] && grep -q 'Task 9: complete.*installed-ok' "$repo/.superpowers/sdd/plan/progress.md"; then
+        pass "installed task-done runs nested helpers without executable bits"
+    else
+        fail "installed task-done runs nested helpers without executable bits (got $installed_rc)"
+        echo "$installed_out"
+    fi
+
     # --- task-start: argument validation ---
     local rc=0
     (cd "$repo" && "$EP_SCRIPTS/task-start" plan.md >/dev/null 2>&1) || rc=$?

@@ -6,7 +6,14 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 
 ## [Unreleased]
 
+### Fixed
+
+- Make pollution scans inconclusive (exit 2) for existing markers, empty discovery and runner failures without a marker; preserve dangling symlinks and spaced/nested paths. A creator is reported with exit 1 even when its test fails; exit 0 requires passing tests without pollution. CI now runs real-npm regression cases.
+- Run both executing-plans nested helpers through Bash, including installations without executable bits.
+
 ### Changed
+
+- Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs, restart versus `/reload`, provider-neutral isolated validation and bounded OMP 19.8.4 observations without copying user settings or credentials.
 
 - Load `extensions/superpowers.ts` and `skills/` through the native `omp` package manifest. The extension now uses the OMP type package and no longer needs Pi Agent compatibility.
 - Make the source tree OMP-only: remove foreign-host distributions, tool maps and obsolete guides, retain the fourteen skills and five SDD roles, migrate portable checks to `tests/omp/`, and validate the version against the pinned obra release in `SOURCE.md`. CI checks the exact package, worktree policy and local visual companion branding; historical entries and provenance are preserved.
