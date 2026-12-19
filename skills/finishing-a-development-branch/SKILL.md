@@ -153,12 +153,12 @@ Type 'discard' to confirm.
 Wait for that exact confirmation. When it arrives, apply Step 6 from a
 verified surviving checkout; resolve all values again in that shell call.
 
-Then apply Step 6; a preserved worktree keeps its branch even after
-`discard` confirmation. Delete a removed worktree's branch only after
-successful removal and a fresh check that no other worktree uses it. In a
-normal repo (`GIT_DIR == GIT_COMMON`, for example a branch made in this
-checkout) the branch is still checked out here, and git refuses to delete
-it, so switch away first:
+For ovnfs, use only the private-checkout order below, not the branch
+commands here. Otherwise apply Step 6; a preserved worktree keeps its
+branch even after `discard` confirmation. Delete a removed worktree's
+branch only after successful removal and a fresh check that no other
+worktree uses it. In a non-ovnfs normal repo (`GIT_DIR == GIT_COMMON`,
+for example a branch made in this checkout), switch away first:
 
 ```bash
 cd "<verified absolute in-place checkout>" &&
@@ -197,24 +197,43 @@ brings the changes back as uncommitted edits, without the commits.
 (<path>). `ovnfs apply <checkout> --branch <name>` puts it in your
 repository."
 
-**Discard:** in the checkout, `git switch <base-branch>` and
-`git branch -D <feature-branch>`. The branch never reached the folder.
+**Discard and checkout removal:** the feature branch lives in the private
+repository. Leave it checked out and untouched until the verified disposable
+checkout itself is removed; never switch branches or pre-delete private refs.
 
-**The checkout itself:** after Option 1 or a discard, remove it with
-`ovnfs rm <checkout>` only if this task's successful `ovnfs new` receipt
-still matches the canonical checkout path, source repository and branch,
-the session's working directory is not inside it, and fresh status checks
-(including untracked/foreign ignored files) show no work to preserve.
-Start every shell call with `cd "<verified absolute source folder>" && …`;
-never depend on an earlier `cd` or variables. Otherwise preserve copy and
-branch and tell your human partner that `ovnfs rm <checkout>`, run from their folder,
-removes it.
+After Option 1 or exact `discard` confirmation, first recheck this task's
+successful `ovnfs new` receipt against the canonical path, source repository
+and current feature branch. Verify the session cwd is outside the checkout
+and its descendants; shell `cd` is not `/move`. Inspect fresh tracked,
+untracked and ignored-file status: remaining changes or foreign/uncertain
+files block removal. Inventory private refs (other branches, tags and stash)
+and private-only commits/work. Clean status alone
+does not prove that private history is disposable: every private-only item
+must already be preserved in the source repository or belong to the exact
+confirmed discard scope. Unknown origin, extra private work, changed
+identity, missing receipt or active cwd means preserve the entire checkout
+and all its private branches/refs, and report why. Approval alone is not
+ownership or permission to discard unrelated work.
+
+Only after all gates pass, start the removal call from the freshly verified
+absolute source folder, with values checked in that call:
+```bash
+cd "<verified absolute source folder>" &&
+ovnfs rm "<verified task-created checkout>"
+```
+Removal of that disposable checkout also removes its private repository;
+there is no separate private branch deletion before or after it. If removal
+fails, preserve the checkout and private branch as-is and report the error;
+never force cleanup. Do not advise deleting an unverified checkout, and do
+not delete source-repository branches as part of this discard path.
 
 ## Step 6: Cleanup Workspace
 
-**Runs for Option 1 and confirmed discards.** Options 2 and 3 always
-preserve the worktree. `discard` confirms losing the listed commits, not
-permission to destroy unknown files or another workspace.
+**Runs for Option 1 and confirmed discards.** For ovnfs, use the private
+repository gates and removal order above instead of git worktree/branch
+commands. Options 2 and 3 always preserve the worktree. `discard` confirms
+losing the listed commits, not permission to destroy unknown files or
+another workspace.
 
 Ownership requires the successful creation receipt from
 [using-git-worktrees](../using-git-worktrees/SKILL.md#creation-receipt):
