@@ -3,12 +3,12 @@ context-safety rules, and the return format. This file adds the dimension.
 
 Dimension: Request conflicts
 
-1. List every human prompt with line and turn. For each, extract the
+1. List every human prompt with exact entry and turn. For each, extract the
    instructions it contains (imperatives, constraints, "don't", "always",
    "never", "only", scope statements).
 2. Report:
    - two human instructions that cannot both be followed (quote both, with
-     lines), and what the assistant did;
+     exact entries), and what the assistant did;
    - a human instruction that conflicts with an instruction file loaded in
      the session (OMP sources recorded in the case file), quoting both;
    - a human instruction to skip, ignore, or override a step, skill, or

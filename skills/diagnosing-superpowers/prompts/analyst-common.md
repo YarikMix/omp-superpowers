@@ -7,7 +7,7 @@ Inputs (from your dispatcher):
   files, the discovered sources and record meanings to use, and the
   context-safety rules you must follow. Use the recorded meanings rather than
   repeating discovery or assuming a harness format.
-- RANGE (optional): a turn range or line range. If present, analyze only
+- RANGE (optional): a turn range or explicit entry set. If present, analyze only
   that range and say so in your Checked line.
 
 Context safety: follow `references/context-safety.md`, named in CASE, on
@@ -16,7 +16,9 @@ queries. "The current session" is not a thing you can look at: use only the
 verified sources in CASE. For OMP, read `help://eval/archive` and start
 with `archive.transcript`, then bounded `calls`, `grep`, `stats`, or
 `messages` queries. Never parse session JSONL or bypass permission denials.
-Use returned `file:entry` as the `path:line` citation anchor.
+Cite returned `file:entry` with the exact opaque entry string, including
+nonnumeric characters. Never coerce or sort entries; use transcript order
+and timestamps for chronology. Export markers are `[entry:<entry>]`.
 
 Human prompts are the records the case file identifies as human-typed. Hook
 output, system reminders, and tool results are not human prompts. In a subagent
@@ -28,13 +30,13 @@ Return format (nothing else):
 ## <Dimension> findings
 
 - finding: <one sentence, what happened>
-  evidence: <absolute path>:<line> — "<quote, at most 200 characters>"
+  evidence: <absolute source file>:<exact entry> — "<quote, at most 200 characters>"
   turns: <first human turn>–<last human turn>
   confidence: high | medium | low
 
-Checked: <what you examined: files, line ranges, commands used>
+Checked: <sources, turns/entries, queries used>
 ```
 
-The dispatcher discards any finding without a `path:line`, so do not
+The dispatcher discards any finding without a `file:entry`, so do not
 write one. If you found nothing, return `- none found` and the Checked
 line.

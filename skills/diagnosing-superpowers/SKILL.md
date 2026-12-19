@@ -9,10 +9,10 @@ description: Use when a superpowers session went wrong and your human partner wa
 
 Agree scope; report evidence. The triager decides changes.
 
-**Core principle:** Every finding cites `path:line`. No citation, no
-finding. For OMP archive records, `path:line` means the returned source file
-and record `entry`; preserve that anchor in local reports and exports. Every number comes from the transcript or from a command you ran,
-never from memory.
+**Core principle:** Every finding cites `file:entry`. Preserve the exact
+opaque entry, including nonnumeric characters, in citations and exports.
+Chronology uses transcript order/timestamps, never entry sorting.
+Numbers require transcript or command evidence.
 
 ## Workflow
 
@@ -35,7 +35,7 @@ Create a todo per step. Steps 5–7 run only on their stated condition.
    `prompts/`: `skill-timeline.md`,
    `plan-adherence.md`, `repeated-work.md`, `stumbles.md`,
    `quality-evidence.md`, `request-conflicts.md`, `cost-and-time.md`.
-   Split long transcripts by turn range. Discard findings without `path:line`.
+   Split long transcripts by turn range. Discard findings without `file:entry`.
    On omp, use ONE `task` batch with supported `wake: "all"` (not a barrier).
    Follow using-superpowers' Subagents rules: reconcile IDs/errors, recover
    incomplete coverage before reporting; do useful work or argument-free
@@ -80,7 +80,7 @@ All seven analysts run. Read these regions first and lead with their findings:
 | "Why did it do this extra work?" | repeated-work, plan-adherence |
 | "Why is it so expensive?" | cost-and-time |
 | "What the hell is it doing?" (still running) | skill-timeline; note in-progress in coverage |
-| "It ignored the plan" | plan-adherence, compaction lines first |
+| "It ignored the plan" | plan-adherence, compaction events first |
 | "Skill X never fired" | skill-timeline |
 
 ## Hard rules

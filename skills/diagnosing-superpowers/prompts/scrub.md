@@ -15,7 +15,9 @@ Inputs:
 The shared policy defines the categories and stable placeholders. Keep the
 same original value mapped to the same placeholder across every file, with
 numbers assigned in order of first appearance. Preserve the policy's safe
-identity, linkage, quotation and evidence rules.
+identity, linkage, quotation and evidence rules. Preserve exact opaque
+`[entry:<entry>]` markers, including nonnumeric characters, alongside stable
+private-path aliases. Preserve transcript order/timestamps, never sort entries.
 
 Procedure:
 1. `find BUNDLE -type f` and process every file, including

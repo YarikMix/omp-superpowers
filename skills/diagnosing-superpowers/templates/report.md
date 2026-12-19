@@ -10,7 +10,7 @@ Written: <ISO timestamp>
 ## 2. Triage verdict (REQUIRED)
 
 <What the evidence shows happened around the reported problem. Prose, with
-`path:line` after every claim. State confidence: high / medium / low, and
+`file:entry` after every claim. State confidence: high / medium / low, and
 what would raise it. No statement about what superpowers should do.>
 
 ## 3. Environment (REQUIRED)
@@ -30,7 +30,9 @@ supporting evidence location.
 ## 4. Sessions examined (REQUIRED)
 
 Private evidence only. For OMP use returned archive source files and entry
-anchors; mark unavailable raw line/byte measurements unknown. Do not copy
+strings, including nonnumeric characters, in `[entry:<entry>]` export
+markers. Use transcript order/timestamps, never entry sorting. Mark unavailable
+raw line/byte measurements unknown. Do not copy
 this table into a public issue.
 
 | Role | Session id | Absolute path | Lines | Bytes |
@@ -43,7 +45,7 @@ Rejected candidates: <id — path — why>, or "none".
 One row per human-typed prompt. Events column lists skills invoked,
 subagents dispatched, compaction, errors, resumes, aborts.
 
-| Turn | Line | Time | Request (one line) | Events |
+| Turn | Exact entry | Time | Request (one line) | Events |
 |---|---|---|---|---|
 
 ## 6. Findings (REQUIRED, one subsection per dimension)
@@ -51,7 +53,7 @@ subagents dispatched, compaction, errors, resumes, aborts.
 Each finding:
 ```
 - finding: <one sentence>
-  evidence: <path:line> — "<short quote>"
+  evidence: <source file>:<exact opaque entry> — "<short quote>"
   turns: <first>–<last>
   confidence: high | medium | low
 ```
@@ -70,7 +72,7 @@ A dimension with nothing to report says `none found — checked: <what was check
 
 not indicated | possible | likely
 
-Evidence lines: <path:line list>. This section states involvement only. It
+Evidence entries: <file:entry list>. This section states involvement only. It
 does not name a defect and does not propose a change.
 
 ## 8. Coverage notes (REQUIRED)

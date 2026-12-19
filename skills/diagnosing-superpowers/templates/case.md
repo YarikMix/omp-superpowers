@@ -13,7 +13,10 @@ Goal is a superpowers bug report: yes | no
 
 ## Sessions
 
-Private evidence only: record verified OMP source files and record entries,
+Private evidence only: record verified OMP source files and exact opaque
+entry strings, including nonnumeric characters. Preserve `[entry:<entry>]`
+export markers and private-path aliases; chronology uses transcript order
+and timestamps, never entry sorting. Record entries are identifiers,
 not a requirement to open raw files. Use archive metadata; mark unavailable
 line/byte measurements unknown. Never parse session JSONL to fill this table.
 

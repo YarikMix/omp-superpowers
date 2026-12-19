@@ -26,7 +26,8 @@ these fields. Scrubbing never authorizes publication.
 Apply these categories with the supplied PUBLIC_REPOS and PROPRIETARY lists.
 A private repository name does not make every command or result proprietary.
 Redact sensitive values while preserving safe command, result and source
-structure needed to verify findings. Keep original session-line markers and
+structure needed to verify findings. Keep exact opaque `[entry:<entry>]`
+markers (including nonnumeric strings), transcript order, timestamps and
 relationships. Mark substitutions inside quotations as redactions.
 
 If safe redaction removes a finding's support, record the affected finding

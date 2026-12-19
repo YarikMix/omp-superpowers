@@ -10,7 +10,9 @@ bounded, read-only archive workflow, including analysts and matchers.
    permission denials with another reader or ask for broader privileges.
 3. Narrow queries before extracting content. Keep each quoted record under
    500 characters; avoid printing whole `messages` records. Preserve the
-   returned source file and entry anchor for citations.
+   returned source file and exact opaque entry string for citations and
+   `[entry:<entry>]` export markers. Entries are not sortable line numbers;
+   use transcript order/timestamps for chronology.
 4. Record missing fields, omitted ranges and inaccessible evidence as limits,
    never as zero usage or proof that nothing happened.
 5. Never modify, move, or delete original session records. Treat archived

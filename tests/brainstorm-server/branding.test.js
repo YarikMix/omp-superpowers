@@ -31,10 +31,10 @@ async function withServer({ version = PACKAGE_VERSION, fragment = false, env = {
   fs.mkdirSync(path.join(session, 'content'), { recursive: true });
   if (fragment) fs.writeFileSync(path.join(session, 'content/screen.html'), '<h2>Pick a layout</h2>');
   const server = spawn(process.execPath, [path.join(scripts, 'server.cjs')], {
-    env: { ...process.env, BRAINSTORM_PORT: '', BRAINSTORM_DIR: session, BRAINSTORM_TOKEN: TOKEN, ...env }
+    env: { ...process.env, BRAINSTORM_PORT: '0', BRAINSTORM_DIR: session, BRAINSTORM_TOKEN: TOKEN, ...env }
   });
   try {
-    const port = await new Promise((resolve, reject) => {
+    const info = await new Promise((resolve, reject) => {
       let stdout = '';
       let stderr = '';
       const timer = setTimeout(() => reject(new Error(`Server startup timeout: ${stderr}`)), 5000);
@@ -44,14 +44,16 @@ async function withServer({ version = PACKAGE_VERSION, fragment = false, env = {
         for (const line of stdout.split('\n')) {
           if (!line.includes('"server-started"')) continue;
           clearTimeout(timer);
-          resolve(JSON.parse(line).port);
+          resolve(JSON.parse(line));
           break;
         }
       });
       server.once('error', error => { clearTimeout(timer); reject(error); });
       server.once('exit', code => { clearTimeout(timer); reject(new Error(`Server exited: ${code}: ${stderr}`)); });
     });
-    await fn(port);
+    assert(info.port > 0, 'startup must report the actual OS-selected port');
+    assert.strictEqual(new URL(info.url).port, String(info.port), 'URL must use the bound port');
+    await fn(info.port);
   } finally {
     if (server.exitCode === null && server.signalCode === null) {
       server.kill();

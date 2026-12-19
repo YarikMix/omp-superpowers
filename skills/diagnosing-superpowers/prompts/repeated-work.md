@@ -5,7 +5,7 @@ Dimension: Repeated work
 
 Find work the session did more than once.
 
-1. Extract every tool call as `(line, turn, tool, key)` where `key` is: the
+1. Extract every tool call as `(exact entry, turn, tool, key)` where `key` is: the
    file path for reads/edits/writes; the command text for shell calls (strip
    trailing whitespace; keep the whole command); the `description` plus the
    first 80 characters of the prompt for subagent dispatches; the query for
@@ -26,5 +26,6 @@ Find work the session did more than once.
 4. Look for re-derived decisions: assistant text that reaches a conclusion
    already stated earlier in the session (same file, same design choice,
    same command to run). Quote both places.
-5. One finding per group, with the first and last line numbers and the
+5. One finding per group, with the exact first and last entries in transcript
+   order (not sorted entry values) and the
    count.

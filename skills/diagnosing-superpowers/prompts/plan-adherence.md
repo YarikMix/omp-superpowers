@@ -11,19 +11,20 @@ happened. "Plan" here means any agreed course of action, not git commits.
    written during the session (tool calls that write under `docs/`,
    `plans/`, `specs/`, or any file the human named), a todo-list record whose
    meaning was established in the case file, or any numbered checklist in
-   assistant text. Quote each plan step with its `path:line`.
+   assistant text. Quote each plan step with its `file:entry`.
 2. Mark structural events between the plan and its execution: compaction
    events identified during discovery, resumes, aborted turns, and associated
-   session dispatches. Note their line numbers; plan drift right after one of
+   session dispatches. Cite exact opaque entries; plan drift right after one of
    these is a distinct finding.
 3. For each plan step, find the tool calls and assistant text that
    executed it, or establish that none did. Report:
    - steps skipped (no execution found; quote the plan step);
-   - steps executed out of order (line numbers show the order);
+   - steps executed out of order (transcript order/timestamps show order,
+     never numeric or lexical sorting of opaque entries);
    - steps silently changed (execution differs from the plan step in a
      way the assistant never announced; quote both);
    - steps invented (work done that no plan step covers);
-   - drift immediately after a structural event (cite the event line and
+   - drift immediately after a structural event (cite the event entry and
      the first divergent action).
 4. If there is no recoverable plan, say so as the only finding, with
-   the lines you checked.
+   the turns/entries you checked.

@@ -20,7 +20,7 @@ location.
 A scrubbed record of a coding-agent session that had superpowers installed
 and went wrong. It lets an agent or person who was not present decide
 whether superpowers contributed and, if so, what to change. The report
-inside states what happened with `path:line` evidence. By design it
+inside states what happened with `file:entry` evidence. By design it
 contains no diagnosis of superpowers and no proposed fix; that is the
 reader's job.
 
@@ -46,9 +46,11 @@ reader's job.
 ## How to read it
 
 Start with `report.md` §1–2, then §7 (involvement) and the evidence lines
-it cites, then the matching turns in `transcripts/`. `path:line` references
-use aliased source paths and original OMP record entries; the same entry
-anchors are preserved in condensed transcripts as `[L<n>]` markers.
+it cites, then the matching turns in `transcripts/`. `file:entry` references
+use aliased source paths and exact opaque OMP entry strings, including
+nonnumeric characters. Condensed transcripts preserve `[entry:<entry>]`
+markers verbatim. Entries are not line numbers or sequence keys: use
+transcript order and timestamps for chronology, never sort by entry.
 
 ## Redaction
 
@@ -61,9 +63,9 @@ always refers to the same original value within this bundle.
 Completed bundles replace these instructions with actual results.
 
 After scrubbing, check every material exported finding using only this bundle:
-resolve its citation to an included transcript/source marker, read the cited
-command/result or quotation, and verify that it supports the claim. Path and
-line existence alone are insufficient. Record specific limitations when the
+resolve its citation to an included exact entry marker, read the cited
+command/result or quotation, and verify that it supports the claim. Source
+and entry existence alone are insufficient. Record specific limitations when the
 redaction level or necessary withholding removes support.
 
 Reconcile report, case, environment, findings, README and any local issue

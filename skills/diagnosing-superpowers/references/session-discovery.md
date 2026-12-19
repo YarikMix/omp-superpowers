@@ -13,9 +13,10 @@ spans projects. Do not guess storage paths or parse session JSONL yourself.
    calls/results and evidence. Include associated sessions where relevant;
    record verified child identities rather than assuming the current session.
 4. Record the returned source `file`, session ID, record `entry`, time,
-   query and coverage in the private case. `file:entry` is the citation
-   anchor used as `path:line` in the existing templates. Preserve these
-   anchors as `[L<n>]` markers when rendering bundle copies.
+   query and coverage in the private case. Preserve the exact opaque entry
+   string, including nonnumeric characters, in `file:entry` citations and
+   `[entry:<entry>]` export markers. Never coerce it to a number or sort by
+   it. Use transcript order and timestamps for chronology.
 
 Keep verified absolute paths when returned, but never require direct reads
 of the source file. Establish record meanings from tool help and observed

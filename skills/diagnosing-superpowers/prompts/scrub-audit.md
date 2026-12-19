@@ -16,8 +16,11 @@ Read every file under BUNDLE in full (these are condensed files, not raw
 transcripts; still check `wc -c` first and read in chunks if a file is larger
 than 200 KB). Apply the shared policy to every file, including quoted
 transcript text, commit messages, git author lines, and encrypted payloads.
-Check that safe command, result, source and session-line structure remains
-available for the findings.
+Check that safe command, result, aliased source and exact opaque
+`[entry:<entry>]` markers remain available for findings, including nonnumeric
+entries. Check transcript order/timestamps remain; never infer order from
+entry values. Audit miss locations below are physical bundle-file lines,
+not original archive entry IDs.
 
 Return CLEAN only if no policy misses or unresolved classifications remain.
 Otherwise return:
