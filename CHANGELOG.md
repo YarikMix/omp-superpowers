@@ -6,6 +6,10 @@ A version is `<upstream version>-omp.<n>`: the upstream release this fork is syn
 
 ## [Unreleased]
 
+### Added
+
+- Brainstorming offers Visual Companion before UI and UX choices. With consent, Orca opens mockups in one embedded tab and reuses it for revisions.
+
 ### Fixed
 
 - Make pollution scans inconclusive (exit 2) for existing markers, empty discovery and runner failures without a marker; preserve dangling symlinks and spaced/nested paths. A creator is reported with exit 1 even when its test fails; exit 0 requires passing tests without pollution. CI now runs real-npm regression cases.
