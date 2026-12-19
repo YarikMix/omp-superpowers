@@ -26,6 +26,7 @@ jobs:
         run: |
           bash tests/omp/test-sdd-workspace.sh
           bash tests/omp/test-executing-plans-scripts.sh
+          bash tests/systematic-debugging/test-find-polluter.sh
           bash tests/omp/test-worktree-path-policy.sh
           bash tests/diagnosing-superpowers/test-skill-structure.sh
 

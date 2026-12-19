@@ -66,7 +66,7 @@ Each agent gets:
 ### 3. Dispatch in Parallel
 
 On omp, use ONE `task` call with all entries in `tasks[]`. Follow
-[Subagents](../using-superpowers/references/pi-tools.md#subagents) for delivery:
+[Subagents](../using-superpowers/references/omp-tools.md#subagents) for delivery:
 joint analysis uses `wake: "all"`; independently actionable work keeps
 default `each`, with an urgent item's `wake: "each"` overriding a mixed
 batch's `all`. Use these fields only when supported by the batch schema.
@@ -90,7 +90,7 @@ When agents return:
   notice or cancellation does not complete the group. Handle an actionable
   blocker or permitted integration immediately, without waiting for siblings.
   Do useful work or call argument-free `wait` only for an outstanding result;
-  never poll. Apply the shared [Checks](../using-superpowers/references/pi-tools.md#checks)
+  never poll. Apply the shared [Checks](../using-superpowers/references/omp-tools.md#checks)
   rule to handed-off mandatory jobs, regardless of worker status.
 - Read each summary; on omp use the preview pointer, not length, to detect
   truncation, and always read a final review in full

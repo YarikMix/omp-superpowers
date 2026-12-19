@@ -94,7 +94,7 @@ On omp, first identify this plan's own ledger and apply Setup's terminal
 and recovery checks, before branch changes or the new-work guard. Before
 fresh or unfinished implementation or any new dispatch, check the actual
 `task` tool and required named seats, including `sdd-final-reviewer`, under
-[Subagents](../using-superpowers/references/pi-tools.md#subagents).
+[Subagents](../using-superpowers/references/omp-tools.md#subagents).
 Missing capability stops new work, not passive recovery of a verdict or
 waiting on an observable live dispatch. Do not switch executors as a
 workaround. Inline approval never waives the independent-review guard.
@@ -159,8 +159,11 @@ digraph process {
     "More waves remain?" [shape=diamond];
     "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
-    "Final review clean: delete this plan's workspace" [shape=box];
+    "Final review clean: keep workspace and receipts through finishing" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "Receipts no longer needed and cleanup not blocked or deferred?" [shape=diamond];
+    "Delete only this plan's workspace" [shape=box];
+    "Retain workspace and surviving ownership evidence" [shape=box];
 
     "Setup: worktree, ledger check, read plan, pre-flight scan: review list + waves" -> "Start the next wave: a worktree per task when it has 2+";
     "Start the next wave: a worktree per task when it has 2+" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -194,8 +197,11 @@ digraph process {
     "More waves remain?" -> "Start the next wave: a worktree per task when it has 2+" [label="yes"];
     "More waves remain?" -> "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [label="no"];
     "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Use superpowers:finishing-a-development-branch";
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: keep workspace and receipts through finishing";
+    "Final review clean: keep workspace and receipts through finishing" -> "Use superpowers:finishing-a-development-branch";
+    "Use superpowers:finishing-a-development-branch" -> "Receipts no longer needed and cleanup not blocked or deferred?";
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Delete only this plan's workspace" [label="yes"];
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Retain workspace and surviving ownership evidence" [label="no"];
 }
 ```
 
@@ -206,8 +212,9 @@ named a new branch in this checkout (writing-plans' default), that approval
 was your human partner's answer to superpowers:using-git-worktrees' consent
 question: work in place, with no worktree and no `/move`.
 
-- **A ledger for this plan exists** (below): `git switch` to the branch its
-  `Setup:` line names, and resume from the ledger. Run nothing else here.
+- **A ledger for this plan exists** (below): validate its plan identity and
+  repository first, then apply its terminal/recovery checks before switching
+  to its recorded branch. Reused worktrees do not gain cleanup ownership.
 - **First run:** run `git status --porcelain` and record existing changes.
   Preserve the shared index; use `help://eval/commit` and native
   `commit.draft()` / draft `commit()` to select only each task's changes.
@@ -280,8 +287,9 @@ a ledger file, not only in todos.
   last ledger line:
   - `complete`: DONE — do not re-dispatch it; continue recovery below
     before selecting the first unfinished task or Final Review.
-  - `merged`: clean up its worktree and branch (Complete the task) and
-    write its `complete` line.
+  - `merged`: apply Complete the task's creation-receipt cleanup gates;
+    preserve and ledger any unknown/changed/refused copy and branch, then
+    write its `complete` line. Merge recovery never grants ownership.
   - `dispatched` or `re-dispatched`: mid-implementation. Check `git log`
     from its BASE (on its task branch, for a wave task whose line names a
     worktree) and read `agent://<id>` before you dispatch anything.
@@ -296,9 +304,10 @@ a ledger file, not only in todos.
   - `merge stuck`: the run is stopped; wait for your human partner.
   - `not accepted`: the run is stopped; preserve artifacts and report the
     unmet requirements/checks, never resume it as complete or add a round.
-  - A worktree that exists for a task with no `dispatched` line is reused,
-    not added again, and gets the install step and its check again
-    (Dispatch the implementer).
+  - A worktree that exists for a task with no `dispatched` line is reused
+    only after verifying its path, repository and branch. Preserve an unknown
+    or changed copy and branch; stop for an approved workspace. Reuse is not
+    a creation receipt. A verified copy gets setup and its check again.
 
   Then check the plan checkout. A merge in progress (`git rev-parse -q
   --verify MERGE_HEAD` prints a commit) was interrupted: run `git merge
@@ -543,7 +552,7 @@ prints back — stays resident in your context for the rest of the session
 and is re-read on every later turn. Hand artifacts over as files.
 
 **Waiting on omp:** follow
-[Subagents](../using-superpowers/references/pi-tools.md#subagents).
+[Subagents](../using-superpowers/references/omp-tools.md#subagents).
 Keep default `each` for implementation and review: each result can trigger
 review, a fix, a blocker response or a permitted merge immediately. Track
 actual IDs and process all delivered results, including errors. Partial
@@ -643,6 +652,12 @@ the wave's BASE.
   omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>"
   ```
 
+  After successful creation, immediately ledger `Task <N>: created worktree
+  (path <canonical absolute path>, repository <canonical git common dir>,
+  branch <branch>, command/result <successful creation>)`. Failed creation
+  and existing copies never get this receipt. On recovery revalidate it;
+  never recreate ownership from a task name or `dispatched` line.
+
   **With ovnfs on PATH, wave tasks still use `omp worktree add`,** though
   omp's system prompt then asks for ovnfs checkouts as second copies. A
   wave task's branch must be in the plan checkout's repository, where the
@@ -654,8 +669,8 @@ the wave's BASE.
   checkout anyway, bring its branch into the plan checkout with
   `git fetch <its path> sdd/<plan>/task-<N>:sdd/<plan>/task-<N>` before
   each review package and before the merge, never with `ovnfs apply`, and
-  remove it with `ovnfs rm <name>` where this skill says
-  `git worktree remove`.
+  remove it with `ovnfs rm <name>` only under finishing's ovnfs ownership,
+  clean-state and session-cwd gates; otherwise preserve it and its branch.
 
   `<plan>` is the plan file's name without `.md`;
   superpowers:using-git-worktrees says why `omp worktree add` and
@@ -700,7 +715,7 @@ Template: [implementer-prompt.md](implementer-prompt.md)
 ### 2. Handle the report
 
 Before handling any status, inspect omp `<handed-off-jobs>` under the shared
-[Checks](../using-superpowers/references/pi-tools.md#checks) rule. A mandatory
+[Checks](../using-superpowers/references/omp-tools.md#checks) rule. A mandatory
 check needs its command, successful status and output for the reported version
 before acceptance; DONE is not that evidence. Await a pending mandatory check,
 do not accept failed/cancelled/missing evidence, and do not gate on an unrelated
@@ -987,11 +1002,16 @@ plan branch moves when a sibling merges — then `sdd-reviewer`, at `effort:
 already merged, not to this one: abort this merge, get a fix on the plan
 checkout (below), then merge this one.
 
-Right after the merge commit, ledger `Task <N>: merged (<sha7>)`, then
-remove the task's worktree and branch: `git worktree remove <path>`, then
-`git branch -d "sdd/<plan>/task-<N>"`. If the removal refuses, read
-`git -C <path> status --short`: use `--force` only when nothing it lists is
-missing from the merge; otherwise ledger it and leave it for Finish.
+Right after the merge commit, ledger `Task <N>: merged (<sha7>)`, then apply
+[finishing Step 6](../finishing-a-development-branch/SKILL.md#step-6-cleanup-workspace)
+to its worktree and branch using this plan's successful creation receipt.
+Recheck path/repository/branch, registration, clean state and foreign files;
+run each removal call from a verified surviving absolute checkout, never the
+session cwd being removed. Delete the branch only after successful removal
+and checking it is unused elsewhere. Missing/mismatched receipt, refusal,
+remaining changes or foreign files: preserve both, ledger why and report at
+Finish. Never force or prune, even if every listed file appears in the merge.
+Recovery and inline execution use these same gates, not a weaker cleanup.
 
 After the last task of a wave of two or more merges, run the full suite once
 in the plan checkout, output to a workspace file, and ledger `Wave <K>:
@@ -1113,14 +1133,22 @@ made in secret.
 Check that no wave left anything behind: `git worktree list` shows none of
 this plan's task worktrees, and `git branch --list 'sdd/<plan>/*'` is empty.
 Remove a leftover as in Complete the task, or name it in your final message
-if it holds work the merge does not.
+whenever any cleanup gate prevents removal. A leftover is not permission
+to force cleanup or delete its branch.
 
-When the final whole-branch review is clean and its fixes are merged,
-delete this plan's workspace (`rm -rf <workspace>`) — the git history is
-the record now. Sibling directories belong to other plans; leave them
-alone.
+When the final whole-branch review is clean and its fixes are merged, use
+superpowers:finishing-a-development-branch **with this plan's workspace and
+ledger still available**. Before removing a checkout that contains them,
+copy this plan's ledger and creation receipts to a verified surviving
+checkout and verify they remain readable and complete there; record that
+absolute path and use it for finishing's ownership gates. Git history
+cannot replace ignored, uncommitted ownership proof.
 
-Use superpowers:finishing-a-development-branch.
+Only after finishing, when its receipts are no longer needed and cleanup
+is neither blocked nor deferred, delete this plan's workspace directory.
+If finishing preserves a checkout or branch, retain the workspace and
+surviving evidence for later cleanup and report their paths. Sibling
+directories belong to other plans; leave them alone.
 
 ## Common Rationalizations
 
@@ -1153,7 +1181,7 @@ You: I'm using Subagent-Driven Development to execute this plan.
 
 Wave 1: Task 1 (hook installation script) and Task 3 (help text)
 
-[Two worktrees: omp worktree add -b sdd/feature-plan/task-1 …, and task-3; npm ci in each, and a check that the code resolves in the worktree]
+[Two successfully created worktrees: omp worktree add -b sdd/feature-plan/task-1 …, and task-3; ledger canonical path/repository/branch and successful result for each; npm ci and resolution check in each]
 [Run task-brief for Tasks 1 and 3; ONE task call with two implementer items, each naming its worktree]
 [Ledger: Task 1: dispatched (BASE a1b2c3d, implementer Impl1, worktree /home/me/.omp/wt/app-feature-plan-task-1)]
 
@@ -1164,12 +1192,12 @@ You: [write agent://Impl1] "User level (~/.config/superpowers/hooks/)"
 Implementer: [Later]
   - Implemented install-hook command
   - Added tests, 5/5 passing
-  - Self-review: Found I missed --force flag, added it
+  - Self-review: Found a missing error check, added it
   - Committed
 
 [Task 1 is review at final: run the brief's covering test in its worktree — npm test test/install.test.js: 5/5 passing]
 [git merge --no-ff --no-commit sdd/feature-plan/task-1; covering test on the merged tree passes; git commit --no-edit]
-[Ledger: Task 1: merged (9a8b7c6); worktree and branch removed]
+[Ledger: Task 1: merged (9a8b7c6); Step 6 rechecks pass; remove owned worktree from a surviving checkout, then its unused branch; otherwise preserve both and ledger why]
 [Ledger: Task 1: complete (commits a1b2c3d..d4e5f6a, review at final — tests: npm test test/install.test.js, pass)]
 [Task 3 likewise; its merge was the wave's last, so the full suite runs once in the plan checkout — Ledger: Wave 1: suite pass]
 

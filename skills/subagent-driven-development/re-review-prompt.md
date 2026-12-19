@@ -53,7 +53,9 @@ that the fix itself broke nothing.
     Read the diff file in full, with an explicit range: `[DIFF_FILE]:1-3000`
     (a bare read returns only the first 300 lines; while the footer says
     `[Showing lines … of N. Use :M to continue]`, continue with the next
-    range). It contains the fix commits, a stat summary, and the fix diff
+    range). For a cut line N, use `read` with `[DIFF_FILE]:N-N:raw`
+    (for example `[DIFF_FILE]:12-12:raw`), not a shell command.
+    It contains the fix commits, a stat summary, and the fix diff
     with surrounding context. You have no bash tool; if the diff file is
     missing, report that as a gap and stop.
 

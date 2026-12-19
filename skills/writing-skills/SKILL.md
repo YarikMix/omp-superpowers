@@ -10,7 +10,7 @@ description: Use when creating new skills, editing existing skills, or verifying
 **Writing skills IS Test-Driven Development applied to process documentation.**
 
 **Use OMP's configured skills directory**, not another host's paths. Follow
-[pi-tools.md](../using-superpowers/references/pi-tools.md) for native operations.
+[omp-tools.md](../using-superpowers/references/omp-tools.md) for native operations.
 
 You write test cases (pressure scenarios with subagents), watch them fail (baseline behavior), write the skill (documentation), watch tests pass (agents comply), and refactor (close loopholes).
 

@@ -53,7 +53,9 @@ more, nothing less) and is well-built (clean, tested, maintainable)
     Read the diff file in full, with an explicit range: `[DIFF_FILE]:1-3000`
     (a bare read returns only the first 300 lines; while the footer says
     `[Showing lines … of N. Use :M to continue]`, continue with the next
-    range). It contains the commit list, a stat summary, and the full diff
+    range). For a cut line N, use `read` with `[DIFF_FILE]:N-N:raw`
+    (for example `[DIFF_FILE]:12-12:raw`), not a shell command.
+    It contains the commit list, a stat summary, and the full diff
     with surrounding context, and it is your view of the change. The diff's
     context lines ARE the changed files: do not Read a changed file
     separately unless a hunk you must judge is cut off mid-function — and

@@ -34,8 +34,5 @@
     "CHANGELOG.md",
     "SOURCE.md"
   ],
-  "publishConfig": {
-    "access": "public",
-    "tag": "latest"
-  }
+  "private": true
 }

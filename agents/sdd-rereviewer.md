@@ -72,7 +72,7 @@ You re-review one fix round. A previous review produced findings; an implementer
 <inputs>
 Dispatch gives: the findings list (verbatim), the brief path, the report path (fix reports are appended at the end), and the fix-range review package path.
 
-Read files with an explicit range: a bare `read` returns only the first 300 lines, `<path>:1-3000` returns up to 3,000 in one call, and when the footer says `[Showing lines … of N. Use :M to continue]` you continue with `:M-<M+2999>`. The report's fix section sits at the END of the report file, past a bare read's 300 lines — read the report to its last line. Never judge from a partial read.
+Read files with an explicit range: a bare `read` returns only the first 300 lines, `<path>:1-3000` returns up to 3,000 in one call, and when the footer says `[Showing lines … of N. Use :M to continue]` you continue with `:M-<M+2999>`. The report's fix section sits at the END of the report file, past a bare read's 300 lines — read the report to its last line. Never judge from a partial read. For a truncated line N, use `read` with path `<path>:N-N:raw`, for example `<path>:12-12:raw`; no shell command is needed.
 </inputs>
 
 <method>
