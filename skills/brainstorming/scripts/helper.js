@@ -148,17 +148,24 @@
     if (!el.hasAttribute('aria-pressed')) syncAriaPressed(el);
   });
 
-  // Capture clicks on choice elements
+  // Снимок относится только к toggleSelect внутри текущего клика.
+  let toggledChoice = null;
+  document.addEventListener('click', () => { toggledChoice = null; }, true);
   document.addEventListener('click', (e) => {
     const target = e.target.closest('[data-choice]');
     if (!target) return;
 
-    sendEvent({
+    const event = {
       type: 'click',
       text: target.textContent.trim(),
       choice: target.dataset.choice,
       id: target.id || null
-    });
+    };
+    if (toggledChoice === target) {
+      event.selected = target.classList.contains('selected');
+      event.selectedChoices = window.selectedChoices;
+    }
+    sendEvent(event);
 
   });
 
@@ -175,23 +182,34 @@
     if (!e.repeat) target.click();
   });
 
-  // Frame UI: selection tracking
+  // Общий корень определяется ближайшей явной группой, а не произвольной обёрткой.
+  const GROUPS = '.options, .cards, [data-multiselect]';
   window.selectedChoice = null;
+  window.selectedChoices = [];
 
   window.toggleSelect = function(el) {
-    const container = el.closest('.options') || el.closest('.cards');
-    const multi = container && container.dataset.multiselect !== undefined;
-    if (container && !multi) {
-      container.querySelectorAll('.option, .card, [data-choice]').forEach(o => o.classList.remove('selected'));
+    const container = el.closest(GROUPS);
+    const selected = el.classList.contains('selected');
+    if (container && container.dataset.multiselect === undefined) {
+      container.querySelectorAll('[data-choice]').forEach(other => {
+        if (other !== el && other.closest(GROUPS) === container) {
+          other.classList.remove('selected');
+          syncAriaPressed(other);
+        }
+      });
     }
-    if (multi) {
-      el.classList.toggle('selected');
-    } else {
-      el.classList.add('selected');
-    }
-    if (container) container.querySelectorAll('[data-choice]').forEach(syncAriaPressed);
+    if (selected) el.classList.remove('selected');
+    else el.classList.add('selected');
     syncAriaPressed(el);
-    window.selectedChoice = el.dataset.choice;
+    const selectedChoices = [];
+    document.querySelectorAll('[data-choice]').forEach(choice => {
+      if (choice.classList.contains('selected')) selectedChoices.push(choice.dataset.choice);
+    });
+    window.selectedChoices = selectedChoices;
+    window.selectedChoice = selected
+      ? window.selectedChoices[window.selectedChoices.length - 1] || null
+      : el.dataset.choice;
+    toggledChoice = el;
   };
 
   // Expose API for explicit use

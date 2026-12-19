@@ -40,6 +40,13 @@ Specs and plans use `docs/specs/` and `docs/plans/`; temporary briefs, reports a
 
 For a new UI feature or an open design choice, brainstorming offers interactive mockups through `ask` before showing alternatives. Choose chat to decline or accept a local preview. In Orca, revisions appear in the same embedded tab. Click an option and reply in chat; that feedback does not authorize implementation. An approved Figma layout or a nonvisual fix needs no offer.
 
+Selections are reversible: click the selected option again to clear it.
+Standard option/card groups allow one or none; multiselect containers and
+ungrouped custom controls toggle independently without clearing other
+questions. The event log records the current `selectedChoices` snapshot,
+including an empty list, rather than treating the last click as agreement.
+Chat feedback takes precedence; a new screen starts fresh.
+
 ### The five seats
 
 | Agent | Shipped model · thinking | Fallback |

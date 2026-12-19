@@ -428,6 +428,28 @@ async function runTests() {
       ws.close();
     });
 
+    await test('preserves additive selection snapshots, empty resets and legacy clicks in events', async () => {
+      await settleWatcher();
+      const eventsFile = path.join(STATE_DIR, 'events');
+      if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
+      const ws = new WebSocket(`ws://localhost:${TEST_PORT}/?key=${TOKEN}`);
+      await new Promise(resolve => ws.on('open', resolve));
+      const events = [
+        { type: 'click', choice: 'a', text: 'A', id: null, selected: true, selectedChoices: ['a'], timestamp: 1000 },
+        { type: 'click', choice: 'a', text: 'A', id: null, selected: false, selectedChoices: [], timestamp: 1001 },
+        { type: 'click', choice: 'legacy', text: 'Legacy', timestamp: 1002 }
+      ];
+      try {
+        for (const event of events) ws.send(JSON.stringify(event));
+        await waitFor(() => fs.existsSync(eventsFile) &&
+          fs.readFileSync(eventsFile, 'utf-8').trim().split('\n').length === 3,
+        'all selection events should reach the event file');
+        assert.deepStrictEqual(fs.readFileSync(eventsFile, 'utf-8').trim().split('\n').map(JSON.parse), events);
+      } finally {
+        ws.close();
+      }
+    });
+
     await test('does NOT write non-choice events to state/events', async () => {
       const eventsFile = path.join(STATE_DIR, 'events');
       if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
