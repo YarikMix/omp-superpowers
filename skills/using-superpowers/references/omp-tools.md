@@ -25,8 +25,7 @@ switch to inline, or bypass the independent final-review gate.
 This guard does not block reading an existing current-range independent
 verdict or waiting on its observable live dispatch. Both executors must
 complete task/merge recovery and applicable wave suite gates before using
-that verdict. Follow executing-plans' shared
-[pending/recovery rule](../../executing-plans/SKILL.md#final-review):
+that verdict. Follow the shared [closing/pending rule](#closing-and-pending-review):
 no duplicate live dispatch, and an unobservable ID is pending, not proof
 of completion or permission to retry. A listed seat does not guarantee
 delivery; preserve package, range, reason, any ID and workspace if review
@@ -192,6 +191,46 @@ not pass; a fix requires fresh covering evidence. An unrelated background
 service does not gate acceptance. This applies to both plan executors,
 including their fixes, and supplements rather than replaces worker reports,
 controller checks and existing review/recovery gates.
+
+## Closing and pending review
+
+Both plan executors use this rule before final-review dispatch, recovered
+acceptance and Finish; task/interrupted-merge recovery and all applicable wave
+suite gates come first. Executor changes reset no stops or spent rounds.
+
+**Closing checks:** Read the plan's sections after the last task. Execute every
+mandatory closing verification on the integrated checkout, not author self-review
+notes or execution handoff. Ledger command, exit status, relevant output, private
+workspace log path, current HEAD and plan identity/content revision. Print bounded
+excerpts, retain full private logs. Missing, failed, interrupted or stale evidence
+blocks acceptance despite completed tasks or favorable review. Re-run after
+implementation/final fixes or changed plan/check commands, without duplicating
+a live check/review. Reviewer verification remains independent.
+If the plan disappears, preserve its claimed workspace/reports/packages; use only
+authoritative saved requirements and closing commands. If these cannot establish
+required checks and current results, stop with NEEDS_CONTEXT. A cached task brief
+is neither the missing plan/spec nor proof there were no closing checks.
+
+**Pending/current review:** Read the whole recorded independent result; match
+package/base/HEAD to current range before requesting another. A usable current
+verdict (even negative) needs no new-dispatch capability: process findings,
+ledger triage and declined judgments under the active executor's final policy.
+Before new implementation/fixes or dispatch apply the Subagents guard. Recover
+existing fix assignments first; never reset spent rounds.
+
+Known observable live review → wait, never duplicate (do useful work first,
+otherwise argument-free wait; no polling; act on deliveries before waiting again).
+Unobservable ID → preserve/report pending, not proof the worker stopped or
+permission to retry. Stale verdict or author self-review cannot supply independent
+acceptance. Changed HEAD requires a new current-range package and independent
+verdict, without duplicating a known live dispatch.
+Before new dispatch check actual task tool/named seat; listed is not delivered.
+On dispatch failure recover any result/ID or wait on its observable dispatch
+before another worker. Unavailable/unobservable required review → ledger package,
+current range, reason and any ID; retain workspace, report independent review
+pending. Stop without self-review substitution, mergeable status, cleanup or
+Finish. This is a resumable blocker, not terminal `Final: not accepted`; resume
+at recovery/check/review gates, never repeat completed implementation.
 
 ## Task lists
 

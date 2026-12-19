@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Version **7.1.0-omp.1** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.2** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -30,7 +30,7 @@ The bootstrap belongs on every main-session request immediately after initial co
 - **Quick, clear task:** direct work.
 - **Small change:** brainstorming proposes it; after chat approval the session implements on a branch, test first, with one selective commit.
 - **Project:** brainstorming writes a design, writing-plans writes a plan, then you approve design, plan, execution method and workspace together.
-- **Subagent-driven development:** fresh implementers, risk-based task review, covering checks, ledger and independent final review. Independent tasks may run in parallel worktrees.
+- **Subagent-driven development:** fresh implementers, risk-based task review, covering checks, ledger and independent final review. Independent tasks may run in parallel worktrees. Compact start/recovery routes share closing and pending-review rules without loading the inline executor.
 - **Native execution:** the session implements the plan itself; independent final review remains mandatory.
 - **Finish:** local merge, PR, keep or explicitly confirmed discard. Approval, testing and recovery gates still apply when the request is fully specified.
 

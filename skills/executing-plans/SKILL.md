@@ -323,21 +323,11 @@ applicable wave suite gate, in that order. All tasks complete is not
 proof of `suite pass`. A blocked required action stops here with its
 evidence, never at Finish. Executor switches reset no stops or fix rounds.
 
-Apply SDD's [closing-check gate](../subagent-driven-development/SKILL.md#final-review)
-on this inline run too, before final review or accepting a recovered verdict:
-read the sections after the last task, execute all mandatory closing checks
-on the integrated checkout, and distinguish them from author notes/handoff.
-Record command, exit status, relevant output, private log path, HEAD and
-plan identity/content revision. Missing, failed or stale evidence blocks
-acceptance even when every task is complete. On recovery obtain current
-results without duplicating a live check/review; after final fixes rerun
-the affected closing checks before Finish. The reviewer still performs its
-own independent verification. If the plan is gone, preserve the workspace
-and packages, use only authoritative saved requirements/checks, and stop
-with NEEDS_CONTEXT when those cannot establish current required evidence.
-
-First apply the shared pending/recovery rule below. When a new review is
-needed and dispatch is available, create its current package.
+Apply the shared [closing and pending review rule](../using-superpowers/references/omp-tools.md#closing-and-pending-review):
+read only that section for current closing evidence and independent-result
+recovery, not the other executor. It applies after final fixes and before
+Finish too. When a new review is needed and dispatch is available, create
+its current package.
 Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.
@@ -378,39 +368,6 @@ your human partner has not run `/move <path>`, it would read and run `git`
 in the ORIGINAL checkout. Get `/move` first. If you cannot, put the
 worktree's absolute path in the dispatch and tell the reviewer to use
 absolute file paths and prefix each shell call with `cd "<absolute worktree path>" && …`.
-
-**Pending review on omp (both execution methods):** After the recovery and
-integrated-check gates above, read the whole recorded independent result
-and match its package/base/HEAD to the current range before requesting a
-new review. A usable current verdict needs no new-dispatch capability:
-process its findings, ledger triage and declined judgments under the
-active executor's normal final-review policy. A negative verdict is not
-acceptance; before any new implementation/fix or dispatch, apply the
-[Subagents availability guard](../using-superpowers/references/omp-tools.md#subagents).
-If that action is blocked, preserve the verdict/findings and stop there.
-Recover an existing fix assignment before starting another; spent rounds
-remain spent.
-
-For a known observable live review of this range, wait for its result;
-never duplicate it. On omp, do useful work first; otherwise call
-argument-free `wait` for that outstanding result, without polling or
-intervals. Process actionable deliveries before waiting again.
-An unobservable ID is neither a verdict nor proof
-that the worker stopped: preserve it and report pending, do not blindly
-retry. A stale verdict or author self-review never supplies independent
-acceptance. If HEAD changed, regenerate the package for the current range
-before requesting a new independent verdict; do not duplicate a known
-live dispatch.
-
-Before a new dispatch, check the actual `task` tool and named seat.
-A listed seat is not proof of delivery. If dispatch fails, first recover
-any returned result/ID or wait on an observable live dispatch, not a
-second worker. If review is required but unavailable or unobservable,
-record package path, current commit range, reason and any dispatch ID in
-the ledger; retain the workspace and report independent review pending.
-Stop without self-review substitution, mergeable status, cleanup or
-Finish. This is a resumable blocker, not `Final: not accepted`; resume at
-these recovery/check/review gates, not completed implementation.
 
 Sort the findings before you act on any of them. The reviewer's severity
 labels are advice; the gate is yours. Its "Declined to judge" list is
