@@ -518,6 +518,65 @@ async function runTests() {
       ws.close();
     });
 
+    await test('rejects stale reconnects and outstanding sockets while preserving same-screen history', async () => {
+      await settleWatcher();
+      const aPath = path.join(CONTENT_DIR, 'revision-a.html');
+      const bPath = path.join(CONTENT_DIR, 'revision-b.html');
+      const eventsFile = path.join(STATE_DIR, 'events');
+      fs.writeFileSync(aPath, '<h2>A</h2>');
+      await waitFor(() => screenLogged('screen-added', aPath), 'A should be observed');
+      const a = await fetch(`http://localhost:${TEST_PORT}/`);
+      const match = a.body.match(/<script data-screen="([a-f0-9]+)">/);
+      assert(match, 'served document must carry an opaque screen identity');
+      const screen = match[1];
+      assert(!a.body.includes(aPath), 'screen identity must not expose paths');
+      async function connect(screenId) {
+        const socket = new WebSocket(`ws://localhost:${TEST_PORT}/?key=${TOKEN}&screen=${screenId}`);
+        const messages = [];
+        socket.on('message', data => messages.push(JSON.parse(data)));
+        await new Promise(resolve => socket.on('open', resolve));
+        await drainSocket(socket);
+        return { socket, messages };
+      }
+      const active = await connect(screen);
+      const legacy = new WebSocket(`ws://localhost:${TEST_PORT}/?key=${TOKEN}`);
+      await new Promise(resolve => legacy.on('open', resolve));
+      let stale;
+      try {
+        assert.deepStrictEqual(active.messages, [{ type: 'screen', screen }]);
+        const first = { type: 'click', choice: 'a', selected: true, selectedChoices: ['a'] };
+        active.socket.send(JSON.stringify(first));
+        await drainSocket(active.socket);
+        fs.writeFileSync(aPath, '<h2>A edited</h2>');
+        await waitFor(() => screenLogged('screen-updated', aPath), 'edit should be observed');
+        assert.strictEqual(fs.readFileSync(eventsFile, 'utf8'), JSON.stringify(first) + '\n');
+        const edited = await fetch(`http://localhost:${TEST_PORT}/`);
+        assert.strictEqual(edited.body.match(/<script data-screen="([a-f0-9]+)">/)[1], screen);
+        fs.writeFileSync(bPath, '<h2>B</h2>');
+        active.socket.send(JSON.stringify({ type: 'click', choice: 'before-watcher', selectedChoices: ['a'] }));
+        await drainSocket(active.socket);
+        assert(!fs.existsSync(eventsFile), 'new screen must reject stale events before watcher debounce');
+        await waitFor(() => screenLogged('screen-added', bPath), 'B should clear events');
+        stale = await connect(screen);
+        assert.strictEqual(stale.messages[0].type, 'screen');
+        assert.notStrictEqual(stale.messages[0].screen, screen);
+        for (const socket of [active.socket, legacy, stale.socket]) {
+          socket.send(JSON.stringify({ type: 'click', choice: 'stale-a', selectedChoices: ['a'] }));
+          await drainSocket(socket);
+        }
+        assert(!fs.existsSync(eventsFile), 'stale sockets must not repopulate B events');
+        const current = await connect(stale.messages[0].screen);
+        try {
+          const reset = { type: 'click', choice: 'b', selected: false, selectedChoices: [] };
+          current.socket.send(JSON.stringify(reset));
+          await drainSocket(current.socket);
+          assert.strictEqual(fs.readFileSync(eventsFile, 'utf8'), JSON.stringify(reset) + '\n');
+        } finally { current.socket.close(); }
+      } finally {
+        active.socket.close(); legacy.close(); stale?.socket.close();
+      }
+    });
+
     // ========== File Watching ==========
     console.log('\n--- File Watching ---');
 

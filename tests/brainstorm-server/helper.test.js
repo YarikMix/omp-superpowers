@@ -108,6 +108,7 @@ function makeEnv(choices = []) {
       sessionStorage: { getItem: (key) => key === 'brainstorm-session-key' ? state.sessionKey : null }
     },
     document: {
+      currentScript: { dataset: {} },
       querySelector: (s) => s === '.status' ? statusEl : null,
       querySelectorAll: () => choices,
       getElementById: () => null,
@@ -122,12 +123,14 @@ function makeEnv(choices = []) {
     console
   };
   return {
-    state, statusEl, sockets, sent, window: env.window,
+    state, statusEl, sockets, sent, window: env.window, document: env.document,
     dispatch(type, target, options = {}) {
-      const event = { target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
+      const event = { target, eventPhase: 1, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
       (listeners[type] || []).filter(l => l.capture).forEach(l => l.fn(event));
+      event.eventPhase = 3;
       if (type === 'click') options.activate?.();
-      (listeners[type] || []).filter(l => !l.capture).forEach(l => l.fn(event));
+      if (!options.stopBeforeDocument) (listeners[type] || []).filter(l => !l.capture).forEach(l => l.fn(event));
+      event.eventPhase = 0;
       return event;
     },
     boot() { new Function(...Object.keys(env), src)(...Object.values(env)); },
@@ -238,7 +241,13 @@ function choiceFixture(multiselect = false, groupClass = 'options') {
         contains: n => classes.has(n), add: n => classes.add(n), remove: n => classes.delete(n),
         toggle(n) { if (classes.has(n)) classes.delete(n); else classes.add(n); }
       },
-      click() { e.dispatch('click', el, { activate: () => e.window.toggleSelect(el) }); }
+      click() {
+        e.dispatch('click', el, { activate() {
+          for (let ancestor = el; ancestor; ancestor = ancestor.parent) {
+            if (ancestor.dataset.choice !== undefined) e.window.toggleSelect(ancestor);
+          }
+        } });
+      }
     };
     if (choice !== null) choices.push(el);
     return el;
@@ -453,6 +462,61 @@ test('keyboard and native label clicks report a single reversible snapshot per a
   c.e.dispatch('click', c.buttonLabel, { activate: () => c.e.window.toggleSelect(c.button) });
   assert.deepStrictEqual(c.e.sent.map(event => [event.choice, event.selected, event.selectedChoices]),
     [['a', true, ['a']], ['a', false, []], ['native', true, ['native']], ['native', false, []]]);
+});
+
+test('nested bubbling toggles only the nearest choice and keeps the sibling answer', () => {
+  const c = choiceFixture();
+  const nested = c.element('section', c.a);
+  nested.classList.add('cards');
+  const inner = c.element('button', nested, 'inner');
+  c.e.boot(); c.e.last().open();
+  c.b.click();
+  inner.click();
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['b', 'inner']);
+  assert.deepStrictEqual(c.e.sent.at(-1).selectedChoices, ['b', 'inner']);
+  assert.strictEqual(c.e.sent.at(-1).choice, 'inner');
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.b.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(c.e.sent.length, 2);
+});
+
+test('a stopped click does not leave capture state that blocks later direct toggles', () => {
+  const c = choiceFixture();
+  c.e.boot();
+  c.e.dispatch('click', c.a, { stopBeforeDocument: true,
+    activate: () => c.e.window.toggleSelect(c.a) });
+  c.e.window.toggleSelect(c.b);
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['b']);
+});
+
+test('reconnect reconciles screen before flushing and reloads stale UI without a click', () => {
+  for (const queued of [false, true]) {
+    const c = choiceFixture();
+    c.e.document.currentScript.dataset.screen = 'screen-a';
+    c.e.boot();
+    c.e.last().open();
+    c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+    c.e.last().close();
+    if (queued) { c.a.click(); c.a.click(); }
+    c.e.fireReconnect(); c.e.last().open();
+    assert.deepStrictEqual(c.e.sent, [], 'wait for screen reconciliation');
+    c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-b' }) });
+    assert.strictEqual(c.e.state.reloads, 1);
+    assert.deepStrictEqual(c.e.sent, [], 'never send A selections to B');
+  }
+});
+
+test('same-screen reconnect flushes immutable queued snapshots including empty reset', () => {
+  const c = choiceFixture();
+  c.e.document.currentScript.dataset.screen = 'screen-a';
+  c.e.boot(); c.e.last().open();
+  c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+  c.e.last().close();
+  c.a.click(); c.a.click();
+  c.e.fireReconnect(); c.e.last().open();
+  assert.deepStrictEqual(c.e.sent, []);
+  c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+  assert.deepStrictEqual(c.e.sent.map(event => event.selectedChoices), [['a'], []]);
 });
 
 console.log(`\n--- Results: ${passed} passed, ${failed} failed ---`);
