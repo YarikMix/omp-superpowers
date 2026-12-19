@@ -40,6 +40,16 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 - Remove the fork's Vibe worker guide and its per-request reminder.
 - On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
 
+## 7.1.0-omp.2
+
+### Changed
+
+- Remove repeated SDD controller explanations, model details, redundant diagrams and the long narrative example. Keep start, recovery, task, integration and final gates in the existing skill; both executors share one compact closing-check and pending-review rule in the OMP reference. Approvals, worktree ownership, full review evidence, accepted scope and fix limits remain binding.
+
+### Fixed
+
+- Make Visual Companion selections reversible in standard and custom layouts, isolate independent/nested groups, and keep keyboard, styling and pressed state synchronized. Click events add the current selection snapshot, including an empty selection, preserved across queued reconnects; legacy clicks do not overwrite it. Read the latest snapshot alongside chat feedback, never as implementation approval.
+
 ## 7.1.0-omp.1 - 2026-12-19
 
 Selected changes from obra/superpowers v7.1.0, adapted to the personal OMP workflow rather than copied wholesale.

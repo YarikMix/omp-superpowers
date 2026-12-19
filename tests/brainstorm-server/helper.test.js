@@ -108,11 +108,12 @@ function makeEnv(choices = []) {
       sessionStorage: { getItem: (key) => key === 'brainstorm-session-key' ? state.sessionKey : null }
     },
     document: {
+      currentScript: { dataset: {} },
       querySelector: (s) => s === '.status' ? statusEl : null,
       querySelectorAll: () => choices,
       getElementById: () => null,
       createElement: () => ({ style: {}, id: '' }),
-      addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
+      addEventListener(type, fn, capture = false) { (listeners[type] ||= []).push({ fn, capture }); },
       body: { appendChild: (el) => state.appended.push(el) }
     },
     WebSocket: FakeWS,
@@ -122,10 +123,14 @@ function makeEnv(choices = []) {
     console
   };
   return {
-    state, statusEl, sockets, sent, window: env.window,
+    state, statusEl, sockets, sent, window: env.window, document: env.document,
     dispatch(type, target, options = {}) {
-      const event = { target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
-      (listeners[type] || []).forEach(fn => fn(event));
+      const event = { target, eventPhase: 1, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
+      (listeners[type] || []).filter(l => l.capture).forEach(l => l.fn(event));
+      event.eventPhase = 3;
+      if (type === 'click') options.activate?.();
+      if (!options.stopBeforeDocument) (listeners[type] || []).filter(l => !l.capture).forEach(l => l.fn(event));
+      event.eventPhase = 0;
       return event;
     },
     boot() { new Function(...Object.keys(env), src)(...Object.values(env)); },
@@ -202,14 +207,11 @@ test('reloads to recover when tombstoned and no sessionStorage key is present', 
 });
 
 // Минимальная граница DOM: настоящие обработчики helper исполняются без браузера.
-function choiceFixture(multiselect = false) {
+function choiceFixture(multiselect = false, groupClass = 'options') {
   const choices = [];
-  const container = {
-    dataset: multiselect ? { multiselect: '' } : {},
-    querySelectorAll: () => choices
-  };
   const e = makeEnv(choices);
-  function element(tag, parent = null, choice = null) {
+  let container = null;
+  function element(tag, parent = container, choice = null) {
     const attrs = new Map();
     const classes = new Set();
     const el = {
@@ -218,12 +220,19 @@ function choiceFixture(multiselect = false) {
       matches(selector) {
         return selector.split(',').some(s => s.trim() === tag ||
           (s.trim() === 'a[href]' && tag === 'a' && attrs.has('href')) ||
-          (s.trim() === '[data-choice]' && choice !== null));
+          (s.trim() === '[data-choice]' && choice !== null) ||
+          (s.trim() === '[data-multiselect]' && el.dataset.multiselect !== undefined) ||
+          (s.trim().startsWith('.') && classes.has(s.trim().slice(1))));
       },
       closest(selector) {
-        if (selector === '.options') return container;
-        if (selector === '.cards') return null;
         return el.matches(selector) ? el : parent?.closest(selector) || null;
+      },
+      querySelectorAll(selector) {
+        return choices.filter(candidate => {
+          let ancestor = candidate.parent;
+          while (ancestor && ancestor !== el) ancestor = ancestor.parent;
+          return ancestor === el && candidate.matches(selector);
+        });
       },
       hasAttribute: n => attrs.has(n),
       getAttribute: n => attrs.get(n) ?? null,
@@ -232,20 +241,29 @@ function choiceFixture(multiselect = false) {
         contains: n => classes.has(n), add: n => classes.add(n), remove: n => classes.delete(n),
         toggle(n) { if (classes.has(n)) classes.delete(n); else classes.add(n); }
       },
-      click() { e.window.toggleSelect(el); e.dispatch('click', el); }
+      click() {
+        e.dispatch('click', el, { activate() {
+          for (let ancestor = el; ancestor; ancestor = ancestor.parent) {
+            if (ancestor.dataset.choice !== undefined) e.window.toggleSelect(ancestor);
+          }
+        } });
+      }
     };
     if (choice !== null) choices.push(el);
     return el;
   }
-  const a = element('div', null, 'a');
-  const b = element('div', null, 'b');
-  const button = element('button', null, 'native');
+  container = element('div');
+  container.classList.add(groupClass);
+  if (multiselect) container.dataset.multiselect = '';
+  const a = element('div', container, 'a');
+  const b = element('div', container, 'b');
+  const button = element('button', container, 'native');
   const label = element('span', a);
   const buttonLabel = element('span', button);
   const input = element('input', a);
   const editable = element('div', a);
   editable.isContentEditable = true;
-  return { e, a, b, button, label, buttonLabel, input, editable, element,
+  return { e, a, b, button, label, buttonLabel, input, editable, element, container,
     key(target, key, options) { return e.dispatch('keydown', target, { key, ...options }); } };
 }
 
@@ -349,10 +367,156 @@ test('native descendants, editable text, modifiers and handled keys never synthe
   c.key(c.a, 'Tab');
   assert.strictEqual(c.e.sent.length, 0);
   // Нативный click приходит от браузера, а не от обработчика клавиатуры helper.
-  c.e.window.toggleSelect(c.button);
-  c.e.dispatch('click', c.buttonLabel);
+  c.e.dispatch('click', c.buttonLabel, { activate: () => c.e.window.toggleSelect(c.button) });
   assert.strictEqual(c.e.sent.length, 1);
   assert.strictEqual(c.e.sent[0].choice, 'native');
+});
+
+test('single selections replace and clear, reporting each current snapshot', () => {
+  const c = choiceFixture(); c.e.boot(); c.e.last().open();
+  for (const el of [c.a, c.b, c.b]) el.click();
+  assert.deepStrictEqual(c.e.sent.map(({ choice, selected, selectedChoices }) =>
+    ({ choice, selected, selectedChoices })), [
+    { choice: 'a', selected: true, selectedChoices: ['a'] },
+    { choice: 'b', selected: true, selectedChoices: ['b'] },
+    { choice: 'b', selected: false, selectedChoices: [] }
+  ]);
+  assert.strictEqual(c.b.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.e.window.selectedChoice, null);
+  assert.deepStrictEqual(c.e.window.selectedChoices, []);
+});
+
+test('custom wrappers and ungrouped choices toggle independently in DOM order', () => {
+  for (const multiselect of [false, true]) {
+    const c = choiceFixture(multiselect, 'choicebar'); c.e.boot(); c.e.last().open();
+    for (const el of [c.b, c.a, c.a, c.b, c.button, c.button]) el.click();
+    assert.deepStrictEqual(c.e.sent.map(event => event.selectedChoices),
+      [['b'], ['a', 'b'], ['b'], [], ['native'], []]);
+    assert.strictEqual(c.e.window.selectedChoice, null);
+  }
+});
+
+test('nearest groups isolate independent and nested questions, including mixed cards/options', () => {
+  const c = choiceFixture();
+  const nested = c.element('section', c.container);
+  nested.classList.add('cards');
+  const x = c.element('div', nested, 'x');
+  const y = c.element('button', nested, 'y');
+  const multi = c.element('div', nested);
+  multi.dataset.multiselect = '';
+  const m = c.element('div', multi, 'm');
+  const separate = c.element('section', null);
+  separate.classList.add('options');
+  const z = c.element('div', separate, 'z');
+  c.e.boot(); c.e.last().open();
+  for (const el of [x, z, m, c.a, y, c.b]) el.click();
+  assert.deepStrictEqual(c.e.sent.at(-1).selectedChoices, ['b', 'y', 'm', 'z']);
+  assert.strictEqual(x.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(m.getAttribute('aria-pressed'), 'true');
+});
+
+test('toggle API keeps latest choices and does not leave a deselected compatibility value', () => {
+  const c = choiceFixture(true); c.e.boot();
+  for (const el of [c.a, c.b, c.b]) c.e.window.toggleSelect(el);
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['a']);
+  assert.strictEqual(c.e.window.selectedChoice, 'a');
+  assert.strictEqual(c.e.sent.length, 0);
+});
+
+test('offline snapshots survive reconnect and delayed explicit send without being recomputed', () => {
+  const c = choiceFixture(); c.e.boot();
+  c.a.click(); c.a.click();
+  c.e.window.brainstorm.choice('separate', { detail: 1 });
+  c.e.last().open(); c.e.last().close();
+  c.b.click(); c.b.click();
+  c.e.fireReconnect(); c.e.last().open();
+  assert.deepStrictEqual(c.e.sent.filter(event => event.type === 'click').map(event => event.selectedChoices),
+    [['a'], [], ['b'], []]);
+  assert.deepStrictEqual(c.e.sent[2], { type: 'choice', value: 'separate', detail: 1, timestamp: 1000 });
+  const delayed = c.e.sent[0];
+  c.e.window.brainstorm.send(delayed);
+  assert.deepStrictEqual(c.e.sent.at(-1).selectedChoices, ['a']);
+});
+
+test('legacy and JSON click-only controls never borrow the previous toggle snapshot', () => {
+  const c = choiceFixture(); c.e.boot(); c.e.last().open();
+  c.a.click();
+  c.e.dispatch('click', c.b);
+  c.e.window.brainstorm.send({ type: 'click', choice: 'custom' });
+  c.e.window.toggleSelect(c.b);
+  c.e.dispatch('click', c.b);
+  for (const event of [c.e.sent[1], c.e.sent[2], c.e.sent[3]]) {
+    assert.strictEqual(Object.hasOwn(event, 'selectedChoices'), false);
+    assert.strictEqual(Object.hasOwn(event, 'selected'), false);
+  }
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['b']);
+  const fresh = choiceFixture(); fresh.e.boot();
+  assert.strictEqual(fresh.e.window.selectedChoice, null);
+  assert.deepStrictEqual(fresh.e.window.selectedChoices, []);
+});
+
+test('keyboard and native label clicks report a single reversible snapshot per action', () => {
+  const c = choiceFixture(); c.e.boot(); c.e.last().open();
+  c.key(c.label, 'Enter'); c.key(c.a, ' ');
+  c.e.dispatch('click', c.buttonLabel, { activate: () => c.e.window.toggleSelect(c.button) });
+  c.e.dispatch('click', c.buttonLabel, { activate: () => c.e.window.toggleSelect(c.button) });
+  assert.deepStrictEqual(c.e.sent.map(event => [event.choice, event.selected, event.selectedChoices]),
+    [['a', true, ['a']], ['a', false, []], ['native', true, ['native']], ['native', false, []]]);
+});
+
+test('nested bubbling toggles only the nearest choice and keeps the sibling answer', () => {
+  const c = choiceFixture();
+  const nested = c.element('section', c.a);
+  nested.classList.add('cards');
+  const inner = c.element('button', nested, 'inner');
+  c.e.boot(); c.e.last().open();
+  c.b.click();
+  inner.click();
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['b', 'inner']);
+  assert.deepStrictEqual(c.e.sent.at(-1).selectedChoices, ['b', 'inner']);
+  assert.strictEqual(c.e.sent.at(-1).choice, 'inner');
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.b.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(c.e.sent.length, 2);
+});
+
+test('a stopped click does not leave capture state that blocks later direct toggles', () => {
+  const c = choiceFixture();
+  c.e.boot();
+  c.e.dispatch('click', c.a, { stopBeforeDocument: true,
+    activate: () => c.e.window.toggleSelect(c.a) });
+  c.e.window.toggleSelect(c.b);
+  assert.deepStrictEqual(c.e.window.selectedChoices, ['b']);
+});
+
+test('reconnect reconciles screen before flushing and reloads stale UI without a click', () => {
+  for (const queued of [false, true]) {
+    const c = choiceFixture();
+    c.e.document.currentScript.dataset.screen = 'screen-a';
+    c.e.boot();
+    c.e.last().open();
+    c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+    c.e.last().close();
+    if (queued) { c.a.click(); c.a.click(); }
+    c.e.fireReconnect(); c.e.last().open();
+    assert.deepStrictEqual(c.e.sent, [], 'wait for screen reconciliation');
+    c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-b' }) });
+    assert.strictEqual(c.e.state.reloads, 1);
+    assert.deepStrictEqual(c.e.sent, [], 'never send A selections to B');
+  }
+});
+
+test('same-screen reconnect flushes immutable queued snapshots including empty reset', () => {
+  const c = choiceFixture();
+  c.e.document.currentScript.dataset.screen = 'screen-a';
+  c.e.boot(); c.e.last().open();
+  c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+  c.e.last().close();
+  c.a.click(); c.a.click();
+  c.e.fireReconnect(); c.e.last().open();
+  assert.deepStrictEqual(c.e.sent, []);
+  c.e.last().onmessage({ data: JSON.stringify({ type: 'screen', screen: 'screen-a' }) });
+  assert.deepStrictEqual(c.e.sent.map(event => event.selectedChoices), [['a'], []]);
 });
 
 console.log(`\n--- Results: ${passed} passed, ${failed} failed ---`);

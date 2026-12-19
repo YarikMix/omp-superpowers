@@ -14,7 +14,9 @@
   // Everything below is browser-only; bail out when loaded in Node (tests).
   if (typeof window === 'undefined') return;
 
+  const screen = document.currentScript?.dataset.screen || null;
   let ws = null;
+  let screenReady = false;
   let eventQueue = [];
   let reconnectDelay = MIN_RECONNECT_MS;
   let reconnectTimer = null;
@@ -31,7 +33,10 @@
 
   function websocketUrl() {
     const key = sessionKey();
-    return 'ws://' + window.location.host + (key ? '/?key=' + encodeURIComponent(key) : '');
+    const params = [];
+    if (key) params.push('key=' + encodeURIComponent(key));
+    if (screen) params.push('screen=' + encodeURIComponent(screen));
+    return 'ws://' + window.location.host + (params.length ? '/?' + params.join('&') : '');
   }
 
   function reloadAfterRecovery() {
@@ -86,8 +91,8 @@
       reconnectDelay = MIN_RECONNECT_MS;
       tombstoneShown = false;
       setStatus('connected');
-      eventQueue.forEach(e => ws.send(JSON.stringify(e)));
-      eventQueue = [];
+      screenReady = !screen;
+      if (screenReady) flushQueue();
       // Recovered from a tombstoned outage (e.g. the server restarted on the same
       // port) — reload through the keyed bootstrap when possible so the cookie is
       // refreshed before the visible URL returns to bare /.
@@ -97,11 +102,25 @@
     ws.onmessage = (msg) => {
       let data;
       try { data = JSON.parse(msg.data); } catch (e) { return; }
-      if (data.type === 'reload') window.location.reload();
+      if (data.type === 'screen' && screen) {
+        if (data.screen !== screen) {
+          screenReady = false;
+          eventQueue = [];
+          window.location.reload();
+          return;
+        }
+        screenReady = true;
+        flushQueue();
+      }
+      if (data.type === 'reload') {
+        screenReady = false;
+        window.location.reload();
+      }
     };
 
     ws.onclose = () => {
       ws = null;
+      screenReady = false;
       if (disconnectedSince === null) disconnectedSince = Date.now();
       if (Date.now() - disconnectedSince >= TOMBSTONE_AFTER_MS) {
         setStatus('disconnected');
@@ -117,9 +136,14 @@
     ws.onerror = () => { try { ws.close(); } catch (e) {} };
   }
 
+  function flushQueue() {
+    eventQueue.forEach(e => ws.send(JSON.stringify(e)));
+    eventQueue = [];
+  }
+
   function sendEvent(event) {
     event.timestamp = Date.now();
-    if (ws && ws.readyState === WebSocket.OPEN) {
+    if (ws && ws.readyState === WebSocket.OPEN && screenReady) {
       ws.send(JSON.stringify(event));
     } else {
       eventQueue.push(event);
@@ -148,17 +172,29 @@
     if (!el.hasAttribute('aria-pressed')) syncAriaPressed(el);
   });
 
-  // Capture clicks on choice elements
+  // Снимок относится только к toggleSelect внутри текущего клика.
+  let toggledChoice = null;
+  let activeClick = null;
   document.addEventListener('click', (e) => {
+    activeClick = e;
+    toggledChoice = null;
+  }, true);
+  document.addEventListener('click', (e) => {
+    activeClick = null;
     const target = e.target.closest('[data-choice]');
     if (!target) return;
 
-    sendEvent({
+    const event = {
       type: 'click',
       text: target.textContent.trim(),
       choice: target.dataset.choice,
       id: target.id || null
-    });
+    };
+    if (toggledChoice === target) {
+      event.selected = target.classList.contains('selected');
+      event.selectedChoices = window.selectedChoices;
+    }
+    sendEvent(event);
 
   });
 
@@ -175,23 +211,36 @@
     if (!e.repeat) target.click();
   });
 
-  // Frame UI: selection tracking
+  // Общий корень определяется ближайшей явной группой, а не произвольной обёрткой.
+  const GROUPS = '.options, .cards, [data-multiselect]';
   window.selectedChoice = null;
+  window.selectedChoices = [];
 
   window.toggleSelect = function(el) {
-    const container = el.closest('.options') || el.closest('.cards');
-    const multi = container && container.dataset.multiselect !== undefined;
-    if (container && !multi) {
-      container.querySelectorAll('.option, .card, [data-choice]').forEach(o => o.classList.remove('selected'));
+    // eventPhase исключает захват от уже завершённого, в том числе остановленного клика.
+    if (activeClick?.eventPhase && activeClick.target.closest('[data-choice]') !== el) return;
+    const container = el.closest(GROUPS);
+    const selected = el.classList.contains('selected');
+    if (container && container.dataset.multiselect === undefined) {
+      container.querySelectorAll('[data-choice]').forEach(other => {
+        if (other !== el && other.closest(GROUPS) === container) {
+          other.classList.remove('selected');
+          syncAriaPressed(other);
+        }
+      });
     }
-    if (multi) {
-      el.classList.toggle('selected');
-    } else {
-      el.classList.add('selected');
-    }
-    if (container) container.querySelectorAll('[data-choice]').forEach(syncAriaPressed);
+    if (selected) el.classList.remove('selected');
+    else el.classList.add('selected');
     syncAriaPressed(el);
-    window.selectedChoice = el.dataset.choice;
+    const selectedChoices = [];
+    document.querySelectorAll('[data-choice]').forEach(choice => {
+      if (choice.classList.contains('selected')) selectedChoices.push(choice.dataset.choice);
+    });
+    window.selectedChoices = selectedChoices;
+    window.selectedChoice = selected
+      ? window.selectedChoices[window.selectedChoices.length - 1] || null
+      : el.dataset.choice;
+    toggledChoice = el;
   };
 
   // Expose API for explicit use

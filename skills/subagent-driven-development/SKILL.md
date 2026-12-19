@@ -5,1272 +5,372 @@ description: Use when executing implementation plans with independent tasks in t
 
 # Subagent-Driven Development
 
-Execute a plan by dispatching a fresh implementer subagent per task — independent tasks in parallel waves, each in its own worktree — with a task review (spec compliance + code quality) for each task on the review list, and one broad whole-branch review at the end that also does the task review's work for every other task.
-
-**Why subagents:** You delegate tasks to specialized agents with isolated context. By precisely crafting their instructions and context, you ensure they stay focused and succeed at their task. They should never inherit your session's context or history — you construct exactly what they need. This also preserves your own context for coordination work.
-
-**Core principle:** Fresh subagent per task + parallel waves for independent tasks + a task review where risk earns it + one broad final review = high quality, fast iteration
+Execute independent plan tasks with fresh implementers, parallel worktree waves,
+risk-based task reviews and one independent whole-branch final review.
+For approved inline execution use superpowers:executing-plans; changing executors
+never resets ledger stops, spent rounds or independent-review requirements.
 
 ## Binding SDD contract
 
 При работе по Superpowers SDD сохраняй обязательные этапы, артефакты, согласования, тестирование и ревью. Ponytail применяй для выбора простейшей реализации, полностью выполняющей согласованную спецификацию. Упрощение не должно сокращать требования или обходить этапы SDD.
 
-Every assignment has three required slots: `Spec: <explicit path>`,
-`Plan: <explicit path>`, and the literal Russian paragraph above (not a
-memory reference or a link). Repeat all three in every initial dispatch and
-every follow-up message, including NEEDS_CONTEXT answers, resumed fixes,
-replacement dispatches, escalation, merge/rebase fixes, wave fixes, final
-review, the omnibus final fixer, and scoped re-reviews. Keep the remaining
-requirements task-scoped; a plan path does not instruct a worker to read
-the whole plan. If no spec is reachable, explicitly state that in the Spec
-slot and retain the provisional-rulings rule below.
+Read the applicable sections of the shared OMP reference, not another executor:
+- Start/resume: [Subagents](../using-superpowers/references/omp-tools.md#subagents)
+  for capability, delivery, waiting and full-result reading;
+  [Personal SDD](../using-superpowers/references/omp-tools.md#personal-sdd-and-native-ponytail)
+  for every assignment's invariant, explicit Spec/Plan paths and check evidence.
+- Before dispatch: [Model selection](../using-superpowers/references/omp-tools.md#model-selection-on-omp),
+  [Role context](../using-superpowers/references/omp-tools.md#role-context-on-omp-1984)
+  and [Tool boundary](../using-superpowers/references/omp-tools.md#tool-boundary).
+  Use only named SDD seats; no ordinary per-call model override or worker subagents.
+  Pass applicable domain requirements directly; unavailable mandatory context is NEEDS_CONTEXT.
+  Reviewers remain read-only through every tool route; a prohibited call invalidates
+  the review: ledger it and re-dispatch that review.
+- Every report/fix: [Checks](../using-superpowers/references/omp-tools.md#checks).
+- Before final review, recovered verdict or Finish:
+  [Closing and pending review](../using-superpowers/references/omp-tools.md#closing-and-pending-review).
+  Read that section only, not all of executing-plans.
 
-Every implementer assignment names its covering check commands, when to run
-them, and the required report evidence (command, exit status, relevant output,
-and RED/GREEN when TDD applies). Workers run quick checks on their changes;
-the main controller runs required full builds and suites on the combined tree.
-Do not substitute "run relevant tests".
-On omp 19.8.4, both implementers see only `ponytail`,
-`test-driven-development`, `systematic-debugging`,
-`verification-before-completion` and `writing-skills`, intersected with the
-parent's catalog. In every assignment, pass applicable domain-skill
-requirements directly, not a link to a hidden `skill://` URI. Missing
-mandatory context means `NEEDS_CONTEXT`. Task and scoped re-reviewers have
-empty visible catalogs; the final reviewer retains `requesting-code-review`
-for its required rubric. If the parent lacks that skill, supply the rubric.
-Available `ponytail-review` autoloads only for task and final review,
-independently of catalog visibility.
-Reviewer assignments keep their read-only boundary; name controller-owned
-checks instead. Role-specific structured results and report/status contracts
-take precedence over Ponytail's generic closing phrase.
+**Routes:** new run → [Setup](#setup)/preflight → [task loop](#the-task-loop);
+resume → [terminal/task/merge recovery](#recovery-before-new-work) → wave suites
+→ unfinished task or [Final Review](#final-review).
+Fix → [three-round policy](#4-the-fix-loop); integration → [Complete the task](#5-complete-the-task)
+(receipt-gated cleanup, integrated wave suite and one fix).
+Final → shared closing/pending gates → independent review → one final fix/re-review
+→ [Finish](#finish) (retain receipts through finishing; report every ruling).
 
-Ponytail is a separate native plugin, pinned for this installation to
-`@dietrichgebert/ponytail` 5.3.3, commit
-`7801d061243d7b753bad0e0b3c057cd250b11755`; do not copy its ruleset.
-Its modes are session-local: parent `/ponytail off` does not turn off a
-new worker, which reads the shared default. Preserve any existing effective
-default; this installation's initial policy is `full` when none is set.
-The SDD contract does not turn Ponytail back on in an off session.
-
-**Acceptance is not bookkeeping.** Actual unmet accepted requirements or
-mandatory checks mean NOT ACCEPTED at a cap, regardless of severity,
-downstream consumers, or a plan to fix them later. Never mark them complete
-by parking, administrative closure, scope reduction, or carrying them into
-another task. Stop without a fourth round or an extra reviewer, preserve
-the workspace/evidence, and report the unmet requirement/check. Only
-nonmandatory or genuinely contested findings remain eligible for adjudication.
-
-**Narration:** between tool calls, narrate at most one short line — the
-ledger and the tool results carry the record.
-
-**Continuous execution:** Do not pause to check in with your human partner between tasks. Execute all tasks from the plan without stopping except at the safety, acceptance and capability/review stops below. "Should I continue?" prompts and progress summaries waste their time.
-
-**Rulings, not stalls.** A running plan does not wait on a human. Conflicts,
-ambiguities, plan defects, a cap you would have asked to exceed — decide
-them. The spec is the binding authority, the plan is its argument, and your
-judgment settles what neither answers. Record every decision in the ledger as
-`Ruling: <what you decided> — <why> — <what it costs if wrong>`, and keep
-going. A wrong ruling costs rework your human partner can see and undo; a
-session parked on a question costs their whole day and buys nothing.
-
-Four safety conditions require a human decision: an irreversible or destructive
-operation; a security-sensitive action; a side effect outside this worktree
-that norms say you ask about first (a merge, a push to a shared branch, a
-publish); and a plan so broken that every path forward is a guess. For those,
-stop and ask. This skill's own wave merges into the plan branch, and the task
-worktrees it creates and removes, are not among them. Also stop for:
-- an unmet accepted requirement or mandatory check at the round cap
-  (`not accepted`, terminal until explicitly reopened);
-- a wave task that still will not merge after its rounds (`merge stuck`);
-- a wave suite still red after its one fix;
-- missing current capability for required new implementation or dispatch;
-- required independent review unavailable or unobservable (pending review).
-The last two are resumable blockers, not terminal non-acceptance. Preserve
-the workspace and evidence; no fallback executor, extra round or Finish.
-
-## When to Use
-
-On omp, first identify this plan's own ledger and apply Setup's terminal
-and recovery checks, before branch changes or the new-work guard. Before
-fresh or unfinished implementation or any new dispatch, check the actual
-`task` tool and required named seats, including `sdd-final-reviewer`, under
-[Subagents](../using-superpowers/references/omp-tools.md#subagents).
-Missing capability stops new work, not passive recovery of a verdict or
-waiting on an observable live dispatch. Do not switch executors as a
-workaround. Inline approval never waives the independent-review guard.
-
-```dot
-digraph when_to_use {
-    "Have implementation plan?" [shape=diamond];
-    "Tasks mostly independent?" [shape=diamond];
-    "Inline approved?" [shape=diamond];
-    "subagent-driven-development" [shape=box];
-    "executing-plans" [shape=box];
-    "Manual execution or brainstorm first" [shape=box];
-
-    "Have implementation plan?" -> "Tasks mostly independent?" [label="yes"];
-    "Have implementation plan?" -> "Manual execution or brainstorm first" [label="no"];
-    "Tasks mostly independent?" -> "Inline approved?" [label="yes"];
-    "Tasks mostly independent?" -> "Manual execution or brainstorm first" [label="no - tightly coupled"];
-    "Inline approved?" -> "executing-plans" [label="yes"];
-    "Inline approved?" -> "subagent-driven-development" [label="no"];
-}
-```
-
-**vs. Executing Plans (inline):**
-- Fresh subagent per task (no context pollution) instead of one context doing every task
-- Independent tasks run in parallel; inline runs every task in turn
-- A task review (spec compliance + code quality) for each high-risk task, plus the final review; inline has only the final review
-- Costs a fresh context per task and per task review; inline costs one context plus one final reviewer
-- Both run in this session, share the same plan workspace and ledger, and never pause between tasks
-
-## The Process
-
-```dot
-digraph process {
-    rankdir=TB;
-
-    subgraph cluster_per_task {
-        label="Per Task (every task of a wave at once)";
-        "Dispatch implementer subagent (./implementer-prompt.md)" [shape=box];
-        "Implementer asks questions?" [shape=diamond];
-        "Answer questions, provide context" [shape=box];
-        "Implementer implements, tests, commits, self-reviews" [shape=box];
-        "On the review list?" [shape=diamond];
-        "Run the brief's covering tests yourself" [shape=box];
-        "Resume implementer with the failure" [shape=box];
-        "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [shape=box];
-        "Spec ✅ and quality approved?" [shape=diamond];
-        "Finding conflicts with plan text?" [shape=diamond];
-        "Rule on the conflict, ledger the ruling" [shape=box];
-        "Fix round R of 3: R≤2 resume implementer; R=3 fresh sdd-escalation-implementer" [shape=box];
-        "Dispatch scoped re-review (./re-review-prompt.md)" [shape=box];
-        "All findings addressed?" [shape=diamond];
-        "R = 3?" [shape=diamond];
-        "Adjudicate each open finding" [shape=box];
-        "Any load-bearing finding?" [shape=diamond];
-        "Stop: not accepted; preserve evidence" [shape=box];
-        "Park findings in ledger with rulings" [shape=box];
-        "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete" [shape=box];
-    }
-
-    "Setup: worktree, ledger check, read plan, pre-flight scan: review list + waves" [shape=box];
-    "Start the next wave: a worktree per task when it has 2+" [shape=box];
-    "More waves remain?" [shape=diamond];
-    "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [shape=box];
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
-    "Final review clean: keep workspace and receipts through finishing" [shape=box];
-    "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
-    "Receipts no longer needed and cleanup not blocked or deferred?" [shape=diamond];
-    "Delete only this plan's workspace" [shape=box];
-    "Retain workspace and surviving ownership evidence" [shape=box];
-
-    "Setup: worktree, ledger check, read plan, pre-flight scan: review list + waves" -> "Start the next wave: a worktree per task when it has 2+";
-    "Start the next wave: a worktree per task when it has 2+" -> "Dispatch implementer subagent (./implementer-prompt.md)";
-    "Dispatch implementer subagent (./implementer-prompt.md)" -> "Implementer asks questions?";
-    "Implementer asks questions?" -> "Answer questions, provide context" [label="yes"];
-    "Answer questions, provide context" -> "Implementer implements, tests, commits, self-reviews";
-    "Implementer asks questions?" -> "Implementer implements, tests, commits, self-reviews" [label="no"];
-    "Implementer implements, tests, commits, self-reviews" -> "On the review list?";
-    "On the review list?" -> "Run the brief's covering tests yourself" [label="no - review at final"];
-    "Run the brief's covering tests yourself" -> "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete" [label="pass"];
-    "Run the brief's covering tests yourself" -> "Resume implementer with the failure" [label="fail"];
-    "Resume implementer with the failure" -> "Run the brief's covering tests yourself";
-    "On the review list?" -> "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" [label="yes"];
-    "Generate review package, dispatch task reviewer (./task-reviewer-prompt.md)" -> "Spec ✅ and quality approved?";
-    "Spec ✅ and quality approved?" -> "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete" [label="yes"];
-    "Spec ✅ and quality approved?" -> "Finding conflicts with plan text?" [label="no"];
-    "Finding conflicts with plan text?" -> "Rule on the conflict, ledger the ruling" [label="yes"];
-    "Rule on the conflict, ledger the ruling" -> "Fix round R of 3: R≤2 resume implementer; R=3 fresh sdd-escalation-implementer";
-    "Finding conflicts with plan text?" -> "Fix round R of 3: R≤2 resume implementer; R=3 fresh sdd-escalation-implementer" [label="no"];
-    "Fix round R of 3: R≤2 resume implementer; R=3 fresh sdd-escalation-implementer" -> "Dispatch scoped re-review (./re-review-prompt.md)";
-    "Dispatch scoped re-review (./re-review-prompt.md)" -> "All findings addressed?";
-    "All findings addressed?" -> "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete" [label="yes"];
-    "All findings addressed?" -> "R = 3?" [label="no"];
-    "R = 3?" -> "Fix round R of 3: R≤2 resume implementer; R=3 fresh sdd-escalation-implementer" [label="no - next round"];
-    "R = 3?" -> "Adjudicate each open finding" [label="yes - breaker trips"];
-    "Adjudicate each open finding" -> "Any load-bearing finding?";
-    "Any load-bearing finding?" -> "Stop: not accepted; preserve evidence" [label="yes, or any unmet requirement/check"];
-    "Any load-bearing finding?" -> "Park findings in ledger with rulings" [label="no"];
-    "Park findings in ledger with rulings" -> "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete";
-    "Merge the task branch (wave of 2+), append completion to ledger, mark todo complete" -> "More waves remain?" [label="after the wave's last task"];
-    "More waves remain?" -> "Start the next wave: a worktree per task when it has 2+" [label="yes"];
-    "More waves remain?" -> "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [label="no"];
-    "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: keep workspace and receipts through finishing";
-    "Final review clean: keep workspace and receipts through finishing" -> "Use superpowers:finishing-a-development-branch";
-    "Use superpowers:finishing-a-development-branch" -> "Receipts no longer needed and cleanup not blocked or deferred?";
-    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Delete only this plan's workspace" [label="yes"];
-    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Retain workspace and surviving ownership evidence" [label="no"];
-}
-```
+Continue without check-ins between tasks; narrate at most one short line between
+tools. Resolve ambiguity against the spec, then plan, then judgment. Ledger every
+decision as `Ruling: <decision> — <why> — <cost if wrong>`; without a reachable
+spec, explicitly say so in the Spec slot and ledger that rulings are provisional.
+Ask for a human decision only for irreversible/destructive operations, security-
+sensitive actions, normally approval-gated side effects outside this worktree
+(shared merge/push/publish), or a plan with no nonguesswork path. This skill's
+wave merges and owned task-copy creation/removal follow its gates, not that stop.
+Also stop for terminal non-acceptance, merge stuck, a wave suite red after its
+one fix, missing new-work capability or unavailable/unobservable independent
+review. The last two are resumable blockers, never permission to switch executors.
 
 ## Setup
 
-Ensure the work happens in an isolated workspace. If the plan's approval
-named a new branch in this checkout (writing-plans' default), that approval
-was your human partner's answer to superpowers:using-git-worktrees' consent
-question: work in place, with no worktree and no `/move`.
+Identify this plan's own workspace/ledger before branch changes or the new-work
+guard. Resolve `realpath skill://subagent-driven-development/scripts` in the
+OMP bash tool once; external programs receive literal skill URLs. Run all helpers
+as `bash <absolute scripts dir>/<helper>` from the working tree you're executing
+in, not the plugin checkout. `bash scripts/sdd-workspace PLAN_FILE` by its absolute path,
+from that working tree, prints this plan's ignored `.superpowers/sdd/` directory.
+Its ledger, briefs, reports and packages belong only to this plan.
 
-- **A ledger for this plan exists** (below): validate its plan identity and
-  repository first, then apply its terminal/recovery checks before switching
-  to its recorded branch. Reused worktrees do not gain cleanup ownership.
-- **First run:** run `git status --porcelain` and record existing changes.
-  Preserve the shared index; use `help://eval/commit` and native
-  `commit.draft()` / draft `commit()` to select only each task's changes.
-  Tests observe the working tree: report baseline failures and do not
-  attribute pre-existing changes to this task. Untracked files may stay;
-  note them, and they stay out of every commit. If a branch with the approved
-  name already exists, ask, or name another. Then `git switch -c <branch>`, run
-  using-git-worktrees' Step 2 (project setup) and Step 3 (baseline tests)
-  here, and, once the ledger exists, ledger `Setup: branch <branch> in this
-  checkout; untracked before start: <paths | none>`.
+The ledger's first line is `# SDD ledger — plan: <plan file path>`.
+Validate plan/repository identity before using it. A foreign first line or old
+flat `.superpowers/sdd/progress.md` belongs to another plan: leave it untouched,
+start this plan fresh subject to capability guards. Store `SDD scripts: <dir>`
+after the identity; find script lines by prefix, not position, and add only missing
+executor lines. Trust ledger plus git history over memory after compaction;
+`git clean -fdx` destroys ignored artifacts, so recover from git log if lost.
 
-Otherwise use superpowers:using-git-worktrees to create a worktree or
-verify the existing one. Never start implementation on a main/master branch
-without your human partner's explicit consent. Apply the same guard to the
-repository's configured default branch, whatever its name.
+### Recovery before new work
 
-**On omp, a session worktree needs `/move` before you dispatch.** A
-subagent starts in the session's cwd (the `task` tool has no `cwd`
-argument), so after `omp worktree add` every SDD subagent still works in the
-ORIGINAL checkout until your human partner runs `/move <path>`. Get `/move`
-first. If you cannot, put the worktree's absolute path in every dispatch and
-tell the subagent to use absolute file paths and start each shell call with
-`cd "<absolute worktree path>" && …`.
+1. Any `Final: not accepted` or `Task <N>: not accepted` is terminal, even with
+   complete tasks or a favorable review: preserve evidence, report unmet accepted
+   requirements/checks, stop. Only explicit human reopening, ledgered first,
+   permits resuming; executor switches add no rounds. Honor `merge stuck` and
+   `Wave <K>: suite fail (after fix: ...)` stops before starting new work too.
+2. Find wave merges not yet ledgered: for every surviving task branch lacking a
+   `merged` line, require BOTH `git rev-list --count <BASE>..<branch>` ≥1 and
+   `git merge-base --is-ancestor <branch> HEAD` in the plan checkout. Then ledger
+   `merged`. Zero commits past BASE is unstarted/lost, not a merged task.
+3. Recover each task from its last line:
 
-Conversation memory does not survive compaction. In real sessions,
-controllers that lost their place have re-dispatched entire completed task
-sequences — the single most expensive failure observed. Track progress in
-a ledger file, not only in todos.
+   | Last state | Action |
+   |---|---|
+   | `complete` | Do not re-dispatch; continue remaining recovery gates. |
+   | `merged` | Apply step 5 receipt/cleanup gates, preserve refused/changed/unknown copy and branch, then write `complete`. Recovery grants no ownership. |
+   | `dispatched` / `re-dispatched` | Inspect commits since BASE in the recorded task checkout and `agent://<id>` before any dispatch. |
+   | `fix round` / `rebased` | Read the recorded agent; wait if running. Reported rebase returns to merge; open fix findings go to the next round, none to completion. Both states spend the same three rounds. |
+   | `review per-task — ...` | Without an earlier dispatch it is unstarted; after a dispatch it awaits review. |
+   | `merge stuck` / `not accepted` | Stop and preserve evidence, never treat as complete. |
 
-- Each plan owns a workspace: at skill start, run this skill's
-  `bash scripts/sdd-workspace PLAN_FILE` by its absolute path, from the
-  working tree you're executing in — it prints the plan's git-ignored
-  directory (under `<repo-root>/.superpowers/sdd/`), home to
-  every artifact for THIS plan: ledger, briefs, reports, review packages.
-  Another plan's directory is never yours to read or write.
-- **On omp, resolve the scripts directory first.** `bash scripts/<name>`
-  fails from the repo root ("No such file or directory"), and `omp read
-  skill://…` lists the files but gives no filesystem path. Once, before the
-  first script, run `realpath skill://subagent-driven-development/scripts` in
-  the `bash` tool and add the printed path to the ledger, after the identity
-  line, as `SDD scripts: <dir>`. omp's shell resolves `skill://` paths itself
-  (its builtins and in-process coreutils, `realpath` and `ls` among them),
-  but an external program gets the literal URL, and an extension can turn a
-  command into one: RTK rewrites `ls` into `rtk ls`. Use the printed path
-  everywhere else.
-  Ledger lines are found by their prefix, never by position: another
-  executor sharing this ledger (executing-plans) adds its own `… scripts:`
-  line, and each executor adds the one it lacks. Then run every
-  `bash scripts/<name>` in this skill as `bash <dir>/<name>`, with the
-  working directory at the repo root — the scripts call `git rev-parse`.
-  The invocation lines in this skill stay as upstream wrote them.
-- Check for this plan's ledger at `<workspace>/progress.md`. If its first
-  line names your plan file, check for `Final: not accepted` or any
-  `Task <N>: not accepted` before any task recovery or dispatch. Either
-  entry is terminal even when every other task is `complete`: preserve the
-  workspace/evidence, report the unmet requirements/checks, and stop without
-  another task, final reviewer or fix cycle. Only your human partner's
-  explicit reopening of the run permits resuming; record that approval in
-  the ledger first. Switching executors is not reopening the run and does
-  not reset spent review/fix rounds.
-  Before recovery can start new work, also honor any `merge stuck` or
-  `Wave <K>: suite fail (after fix: ...)` stop under the rules below.
-  First find wave tasks that merged before the ledger caught up:
-  for every wave task whose branch still exists and that
-  has no `merged` line, whatever its last line, the merge happened when the
-  branch has commits past its BASE (`git rev-list --count <BASE>..<branch>`
-  is 1 or more) AND its tip is an ancestor of the plan branch (`git
-  merge-base --is-ancestor <branch> HEAD`); ledger `merged` for it. A
-  branch with no commits past BASE also passes the ancestor test; it is an
-  unstarted or lost task, never a merged one. Then take each task by its
-  last ledger line:
-  - `complete`: DONE — do not re-dispatch it; continue recovery below
-    before selecting the first unfinished task or Final Review.
-  - `merged`: apply Complete the task's creation-receipt cleanup gates;
-    preserve and ledger any unknown/changed/refused copy and branch, then
-    write its `complete` line. Merge recovery never grants ownership.
-  - `dispatched` or `re-dispatched`: mid-implementation. Check `git log`
-    from its BASE (on its task branch, for a wave task whose line names a
-    worktree) and read `agent://<id>` before you dispatch anything.
-  - `fix round` or `rebased`: read `agent://<id>` first, and wait for a
-    round still running. A `rebased` round that reported goes back to its
-    merge; a `fix round` line with findings open goes to the next round,
-    and one with none open completes the task. The two kinds of line
-    together count toward the task's three rounds.
-  - `review per-task — <class or reason>`: with no `dispatched` line before
-    it, the task has not started; after one, the task reported and awaits
-    that review.
-  - `merge stuck`: the run is stopped; wait for your human partner.
-  - `not accepted`: the run is stopped; preserve artifacts and report the
-    unmet requirements/checks, never resume it as complete or add a round.
-  - A worktree that exists for a task with no `dispatched` line is reused
-    only after verifying its path, repository and branch. Preserve an unknown
-    or changed copy and branch; stop for an approved workspace. Reuse is not
-    a creation receipt. A verified copy gets setup and its check again.
+   An existing undispatched task copy must match path, repository and branch;
+   preserve unknown/changed copies and branches, stop for an approved workspace.
+   Verified reuse gets setup/checks again, never a creation receipt.
+4. In the plan checkout, `git rev-parse -q --verify MERGE_HEAD` printing a commit
+   means interrupted merge: `git merge --abort`, then redo step 5's merge.
+5. For EVERY wave of two or more, step 5's suite gate precedes the next wave,
+   new final review or recovered acceptance. Complete task lines do not prove
+   `suite pass`: run missing evidence, apply the one-fix policy on failure,
+   recover a live/dispatched fix without duplication, stop after failed fix.
+   Sequential/inline work needs no wave record. If a required action cannot run,
+   preserve evidence and stop there. After these gates, resume first unfinished
+   task or Final Review (including old author self-review without an independent
+   verdict). Apply the shared new-work capability guard before implementation/dispatch.
 
-  Then check the plan checkout. A merge in progress (`git rev-parse -q
-  --verify MERGE_HEAD` prints a commit) was interrupted: run `git merge
-  --abort` and redo that task's merge (Complete the task). For each wave
-  of two or more, apply Complete the task's suite gate before the next
-  wave, a new final review, or acceptance of a recovered verdict. Completed
-  task lines do not prove `suite pass`: run a missing check, handle an
-  ordinary failure with its one fix, recover a dispatched fix without
-  duplicating it, and stop on `suite fail (after fix: ...)`. Preserve
-  evidence and stop at any required action that cannot run. Purely
-  sequential work needs no wave record.
+### First-run workspace and preflight
 
-  Only after task/merge recovery and these checks, if all tasks are
-  complete, go to Final Review (including a prior self-review without an
-  independent omp verdict); otherwise resume the first unfinished task.
-  Apply the new-work guard before new implementation or dispatch.
+An approved new branch in this checkout is worktree consent: no extra copy or
+`/move`. First run `git status --porcelain`, record existing changes, preserve
+shared index and untracked files (outside all commits), and report baseline
+failures as baseline. Read `help://eval/commit`; commit only task-owned changes
+with native selective drafts, never shared staging. If the approved branch
+already exists ask or choose another; `git switch -c <branch>`, run
+superpowers:using-git-worktrees Steps 2–3 (setup and baseline tests), ledger
+`Setup: branch <branch> in this checkout; untracked before start: <paths | none>`.
+Otherwise use that skill to create/verify the workspace. Never implement on
+main/master or the configured default branch without explicit consent. A reused
+worktree is not cleanup-owned. For a session worktree get `/move <path>` before
+dispatch, or give every worker the absolute target and require absolute file
+paths plus `cd "<target>" && …` on EVERY shell call (`task` has no cwd).
 
-  A ledger whose first line names a different plan file — or a stray
-  ledger at the old flat path `.superpowers/sdd/progress.md` — is another
-  plan's progress: leave it untouched; start this plan fresh subject to
-  the new-work guard, never overwrite or import the foreign ledger.
-- Create the ledger with its identity as the first line:
-  `# SDD ledger — plan: <plan file path>`.
-- The ledger is your recovery map: the commits it names exist in git even
-  when your context no longer remembers creating them. After compaction,
-  trust the ledger and `git log` over your own recollection.
-- `git clean -fdx` will destroy the workspace (it's git-ignored scratch); if
-  that happens, recover from `git log`.
+Read the plan once, Global Constraints and named spec; create a todo per task.
+Before Task 1 ledger a scan TABLE: one row per shared-file/interface task pair
+(produces vs consumes and finding), plus one row per task for its internal
+agreement (tests/code/files). Check contradictions with Global Constraints and
+mandates the review rubric considers defective. Rule on each conflict against
+the spec before execution, beside its row. A clean assertion without rows is not
+a scan. From that table ledger both:
 
-Read the plan once, note its context and Global Constraints, and create a
-todo per task. If the plan names a Spec, read that too: the spec is the
-authority the plan argues from, and conflicts inside the plan resolve
-against it. A plan with no reachable spec gets a ledger note saying so —
-rulings made without one are provisional.
-
-Before dispatching Task 1, scan the plan once for conflicts, writing down
-what you checked as you check it:
-
-- tasks that contradict each other or the plan's Global Constraints
-- anything the plan explicitly mandates that the review rubric treats as a
-  defect (a test that asserts nothing, verbatim duplication of a logic block)
-
-The scan's output is a table, not a verdict. One row for every pair of tasks
-that share a file or an interface: the two tasks, what one produces against
-what the other consumes, and what you found. One row for every task: whether
-its own text agrees with itself — the tests it specifies against the code it
-specifies, the files it creates against the files it later touches. "The scan
-is clean" without those rows is not a scan you ran.
-
-Write the table to the ledger. Rule on everything you find before execution
-begins — each finding against the plan text that mandates it — and record
-each ruling in the ledger. If the scan is clean, proceed without comment.
-Rule on each conflict it surfaces — the spec is the binding authority, the
-plan is its argument — and record the ruling beside its row. Clean or not,
-the same table then gives you the two ledger blocks below; write both before
-the first dispatch. The review loop remains the net for conflicts that only
-emerge from implementation.
-
-**The review list.** A task gets its own task review when the plan marks it
-`**Review:** per-task`, or when you rule it high-risk: security or
-authentication, concurrency, a data migration or persisted format, money, a
-destructive operation, or an interface two or more later tasks consume. A
-batch (below) counts as one task. Ledger one line per task, `Task <N>:
-review per-task — <class>` or `Task <N>: review at final`. The final
-whole-branch review does the task review's work for every `review at final`
-task. A task joins the list mid-run, ledgered as `Task <N>: review per-task
-— <reason>`, when its report is DONE_WITH_CONCERNS about correctness or
-scope, it went BLOCKED, or its implementer needed 100+ turns.
-
-**The waves.** Tasks with no row between them in the scan table (no shared
-file, no shared interface), whose `Consumes` all come from earlier waves,
-form one wave: take them in plan order, at most three to a wave. A task that
-consumes another's interface waits for the wave that produces it. Files
-every task tends to touch (a lockfile, a manifest, a CHANGELOG, an index or
-barrel file) count as shared, and so does anything the tests hold at run
-time (a fixed port, a database, a cache directory). Ledger
-`Wave <K>: tasks <N>, <N>, <N>` for each wave, then start Wave 1. A plan that
-is one long chain gets one task per wave and runs in sequence, and so does
-every plan whose checkout has uncommitted changes to tracked files
-(`git status --porcelain --untracked-files=no` not empty): a merge needs
-them committed or stashed. Untracked files keep waves on, but git refuses
-to start a merge that would overwrite one (Complete the task).
+- **Review list:** `Task <N>: review per-task — <class>` when explicitly marked
+  per-task or high-risk: security/auth, concurrency, persisted format/migration,
+  money, destructive operation, or interface consumed by ≥2 later tasks.
+  Otherwise `Task <N>: review at final`. Add per-task review mid-run for
+  correctness/scope concerns, BLOCKED, or 100+ implementer turns.
+- **Waves:** `Wave <K>: tasks <N>, ...`, plan order, maximum three independent
+  tasks, all Consumes produced in earlier waves. Shared files (including
+  manifests/lockfiles/changelogs/barrels) and runtime resources (port/DB/cache)
+  mean separate waves. Tracked uncommitted changes force sequential execution;
+  untracked files do not, but can block a merge. Batch small same-shape edits
+  into one brief/implementer/review; retain distinct tasks needing judgment/tests.
 
 ## Agent Selection
 
-This installation routes models through named agents with
-`task.perCallModel=off`: do not send ordinary per-call model overrides.
-The API may expose a model field under other configurations; it is not the
-routing mechanism here. The agent type carries the model, thinking level,
-and tool set. This fork ships five SDD
-agents (`agents/sdd-*.md`); they appear in the `task` tool's own roster.
-**Always dispatch SDD work with one of them.** The bundled `task` and
-`reviewer` agents are the wrong seats, and not because of their model — the
-SDD seats fall back to `@task` / `@slow` themselves. The SDD agents carry
-what the loop depends on: a `tools:` list sized to the seat (no `task` tool,
-so they cannot dispatch subagents at all), an `output:` schema the
-controller reads field by field, and the report-file and status contract in
-the agent's own definition. The bundled `task` agent has no tool limit,
-may spawn subagents (`spawns: "*"`), has no output schema, and knows
-nothing of the report file or the status line. The bundled `reviewer` has
-`bash`, may spawn `scout`, and yields its own schema (`overall_correctness`,
-P0-P3 `findings`) that the fix loop cannot read. (History: in a real
-157-subagent session both ran on the slowest tier over the widest tool set,
-which is where most of the wall-clock went.)
-
-| Role | `agent:` | Shipped default · thinking | Falls back to | Tools |
-|---|---|---|---|---|
-| Implementer (every task, fix rounds 1-2) | `sdd-implementer` | sonnet-5-5 · medium | `@task` | edit/test set, no subagents |
-| Fix round 3, a BLOCKED takeover, or a ruled strongest-seat first implementation | `sdd-escalation-implementer` | opus-5-5 · **max** | `@slow` | same as implementer |
-| Task reviewer | `sdd-reviewer` | sonnet-5-5 · high | `@task` | `read`, `grep`, `glob` — no edit, bash, or file-write tool (see note) |
-| Scoped re-review | `sdd-rereviewer` | sonnet-5-5 · low | `@task` | `read`, `grep`; ≤4 working calls plus `yield` (a justified fifth working call is allowed) |
-| Final whole-branch review | `sdd-final-reviewer` | opus-5-5 · **max** | `@slow` | read-only + focused bash |
-
-The shipped defaults are Anthropic (sonnet for the per-task seats, opus for
-the two seats that run once per plan or once per stuck task). The tiers are
-a **thinking ladder** as much as a model ladder: escalation and the final
-review run at `max`, re-reviews drop to `low`. This table is the one place
-the shipped defaults are written down — an agent's `description:` says what
-the seat does and never names a model or level, because hosts override them
-and such a claim goes stale.
-
-Every `task` item also carries a one-line `solutionSpace`: omp's wire schema
-requires it (a missing one is tolerated, but the item is malformed). It says
-how open the seat's problem is; each template shows one for its seat — adjust
-it to the task instead of copying it blindly.
-
-**The fallback entry.** Each agent's `model:` is an ordered list — the pin,
-then a role alias — and omp takes the first entry whose provider has
-credentials. Measured on omp 18.4.10 with a seat pinned to a provider that
-has none: a single-entry list silently ran the seat on the *controller's*
-model, while the two-entry list ran it on the host's `modelRoles.task` model
-at that role's own level. So the pin wins wherever you have its credentials,
-and `@task` / `@slow` (your `modelRoles.task` / `modelRoles.slow`) catch a host
-that lacks them. An unset `@task` drops out of the list and the seat behaves
-as a single pin; an unset `@slow` expands to omp's built-in strong-model
-ranking. The list is also the seat's runtime retry chain: on a retryable
-error (a rate or usage limit) omp moves to the next entry, gated by
-`retry.modelFallback` (default on); it does not switch on a context overflow.
-To see which model a seat actually ran on, read `resolvedModel` in its
-transcript (`session_init`) or turn on `task.showResolvedModelBadge` (off by
-default).
-
-**Per-host override, no file edits:** `task.agentModelOverrides` in
-`~/.omp/agent/config.yml` (or the `/agents` dashboard) beats the agent file's
-`model:` line and applies on the next dispatch. A bare model keeps the
-agent's `thinkingLevel:`; an explicit `:level` on the override replaces it.
-Example — every seat on a flat-rate model, mapped onto that model's own
-ladder:
-
-```yaml
-task:
-  agentModelOverrides:
-    sdd-implementer: opencode-go/deepseek-v4.1-flash:high
-    sdd-reviewer: opencode-go/deepseek-v4.1-flash:high
-    sdd-rereviewer: opencode-go/deepseek-v4.1-flash:low
-    sdd-escalation-implementer: opencode-go/deepseek-v4.1-flash:max
-    sdd-final-reviewer: opencode-go/deepseek-v4.1-flash:max
-```
-
-An override replaces the agent's whole `model:` list, fallback included. To
-keep a fallback, append it to the override (comma-separated):
-`opencode-go/deepseek-v4.1-flash:high,@task`.
-
-Use the exact catalog id and only levels that model offers (`omp models ls
-<provider>`): an unsupported level is silently clamped to the nearest valid
-one, which collapses the ladder without an error. Ids get renamed across
-catalog refreshes; when a seat's speed or quality shifts overnight, read
-`session_init.resolvedModel` in its transcript before blaming the plan.
-(Discovery-only ids accept `:level` in config and overrides but not on the
-`--model` CLI flag.)
-
-**What the reviewers' `tools:` list enforces.** The task and scoped review
-seats have no built-in `bash`, `edit`, or file-writing tool, but omp can
-expose extension and MCP tools outside the list. In omp 19.1.0, tools
-exposed as commands run through `bash` when it is active; otherwise they
-are ordinary callable tools, including in seats without `bash`.
-
-On omp 19.4.5, `sdd-reviewer`, `sdd-rereviewer` and `sdd-final-reviewer`
-set YAML boolean `memory: false`: built-in memory auto-recall, native
-memory tools and auto-learn are disabled. Both implementer seats leave
-the field absent and inherit the parent's memory settings; global
-settings are unchanged. Reviewers use explicit spec, plan, diff and
-assigned evidence. This does not block files, dispatch context, MCP or
-extensions and is not a sandbox.
-
-Read-only is enforced by the prompt: all three reviewer agents must not
-invoke extension or MCP tools that execute code, write files, or change
-external state, whether directly or through `bash`, nor any memory tool
-that writes (`retain`, `memory_edit`) if present. If a reviewer's
-transcript shows a prohibited call, say so in the ledger and re-dispatch
-that review.
-
-**Turn count beats token price.** Wall-clock and context cost scale with how
-many turns a subagent takes, and the cheapest models routinely take 2-3× the
-turns on multi-step work — costing more overall. Keep a mid-tier model as the
-floor for the reviewers and for implementers working from prose descriptions.
-When a task's plan text contains the complete code to write, the
-implementation is transcription plus testing, and a cheaper tier does it; so
-does a single-file mechanical fix. Express any of that through
-`task.agentModelOverrides`, per seat, onto the model's own ladder (above) —
-never by editing an agent file. Watch the ledger: a task whose implementer
-needs 100+ turns, or a re-review that wanders, is the signal to rule that
-task onto the escalation seat. Re-reviews are verdict-only work over a small
-diff — `low` reasoning is correct for them, not a compromise.
-
-**Scale the task review to the diff's risk.** Every task on the review list
-is there for its risk class or a trouble signal (Setup), so its reviewer needs the deepest
-reasoning the seat has. When `task.enableEffort` is on (it is off by
-default — `omp config get task.enableEffort`), dispatch that reviewer with
-`effort: "hi"`: that selects the resolved model's top thinking level,
-capped by `task.maxEffort`. Either way, name each listed task's class in the
-final review dispatch.
-
-**Escalation (fix round 3):** the implementer that got stuck cannot see its
-own problem. Dispatch a FRESH `sdd-escalation-implementer` with the
-framing below. The shipped seat already runs at its model's top level, so
-`effort` adds nothing to it; if a host override lowers the seat,
-`effort: "hi"` (only when `task.enableEffort` is on; the accepted values are
-`"lo"`, `"med"`, `"hi"`) raises it again.
-
-**Override, never omit.** If a task genuinely needs the strongest tier for
-its first implementation (design judgment across many files), say so in
-the ledger as a ruling and dispatch `sdd-escalation-implementer` for it,
-telling it in the dispatch that this is a first implementation: there is no
-report file yet and there are no findings, so it starts from the brief. The
-default remains `sdd-implementer`. Never reach for the bundled `task`
-agent for an SDD seat — it has none of the seat's tool limits, output
-contract, or no-subagent rule.
+Use the shared named-seat table and routing policy above. Default implementer:
+`sdd-implementer`; rounds 1–2 resume it, round 3/BLOCKED takeover uses a fresh
+`sdd-escalation-implementer`. A strongest-seat first implementation needs a
+ledger ruling and explicit “first implementation, no report/findings; start
+from brief”. Never omit seat contracts by using bundled `task`/`reviewer`.
+Every task item needs task-specific one-line `solutionSpace`. For listed task
+reviews use `effort: "hi"` only if `task.enableEffort` is on (bounded by
+`task.maxEffort`); name the risk class. Host model configuration is operator-owned.
 
 ## The Task Loop
 
-**Batch small same-shape work.** When the plan lists several tasks that are
-each a small, independent edit of the same kind — the same one-line fix,
-constant change, or field addition repeated across files — do not dispatch
-one subagent per task. Compose ONE dispatch brief listing every file and
-its change, send the whole batch to a single subagent, and review its diff
-as one unit. Reserve one-dispatch-per-task for work that needs its own
-judgment, its own tests, or its own review surface.
-
-Everything you paste into a dispatch prompt — and everything a subagent
-prints back — stays resident in your context for the rest of the session
-and is re-read on every later turn. Hand artifacts over as files.
-
-**Waiting on omp:** follow
-[Subagents](../using-superpowers/references/omp-tools.md#subagents).
-Keep default `each` for implementation and review: each result can trigger
-review, a fix, a blocker response or a permitted merge immediately. Track
-actual IDs and process all delivered results, including errors. Partial
-delivery or cancellation does not close the wave. Continue useful work;
-otherwise call argument-free `wait` for an outstanding result, without
-polling, intervals or waiting for a nonexistent reply. Existing recovery
-and wave-check gates still apply.
-
-**Reading results:** on omp, a `<preview full-output="agent://<id>">`
-pointer, not a character threshold, identifies truncation. Before acting,
-read the full result or the needed structured fields at
-`agent://<id>/<field>` (nested: `agent://<id>/findings/0/body`).
-For final review always read the entire result, including Ledger triage,
-Declined to judge and **Mergeable:**, even when a summary or field is available.
-
 ### 1. Dispatch the implementer
 
-Record BASE (`git rev-parse HEAD` in the plan checkout) before dispatching —
-the review package and fix-round diffs need it. Every task in a wave shares
-the wave's BASE.
-Freeze that full SHA before creating any wave copy, including unpushed local
-commits. Create every task copy explicitly from it and verify exact HEAD,
-repository and branch before setup or dispatch; apply using-git-worktrees'
-checkout-base stop on stale, diverged or uncertain copies. Never repair a
-found copy automatically. For multiple repositories, keep a separate agreed
-branch and recorded BASE for each repository.
+Record full BASE (`git rev-parse HEAD` in plan checkout) before dispatch/copy
+creation; all tasks in a wave share it, including local unpushed commits.
+For each repository record its own agreed branch/BASE. Before setup/dispatch,
+verify every task copy's exact HEAD, repository and branch against BASE;
+stale/diverged/uncertain copies hit using-git-worktrees' checkout-base stop,
+never automatic repair.
 
-- **Task brief:** before dispatching an implementer, run this skill's
-  `bash scripts/task-brief PLAN_FILE N` by its absolute path, from the
-  working tree you're executing in — it extracts the task's full text to a
-  uniquely named file and prints the path. Compose the dispatch so the
-  brief stays the single source of
-  requirements. Your dispatch should contain: (1) one line on where this
-  task fits in the project; (2) the brief path, introduced as "read this
-  first — it is your requirements, with the exact values to use verbatim";
-  (3) interfaces and decisions from earlier tasks that the brief cannot
-  know; (4) your resolution of any ambiguity you noticed in the brief;
-  (5) the report-file path and report contract. Exact values (numbers,
-  magic strings, signatures, test cases) appear only in the brief. Never
-  make a subagent read the whole plan file.
-- **Report file:** name the implementer's report file after the brief
-  (brief `…/task-N-brief.md` → report `…/task-N-report.md`) and put it in
-  the dispatch prompt. The implementer writes the full report there and
-  returns only status, commits, a one-line test summary, and concerns.
-- A dispatch prompt describes one task, not the session's history. Do not
-  paste accumulated prior-task summaries ("state after Tasks 1-3") into
-  later dispatches — a real session's dispatch hit 42k chars of which 99%
-  was pasted history. A fresh subagent needs its task, the interfaces it
-  touches, and the global constraints. Nothing else.
-- The dispatch carries the no-subagents contract (it is in the
-  implementer template): the implementer never dispatches subagents —
-  not helpers, and never a reviewer. Review arrives from you, after the
-  report. In real sessions, every reviewer a worker spawned duplicated
-  the task review the controller dispatched anyway — a full extra
-  review seat per task.
-- If an earlier task parked a finding in the area this task touches, carry
-  a pointer to that ledger entry in the dispatch.
-- Record the implementer's agent identity from the dispatch result —
-  fix-loop rounds 1-2 resume this agent.
-- Dispatch a wave's implementers together: ONE `task` call with one item per
-  task. A task runs only in the wave the ledger gave it.
-- **On omp, the agent id is the handle and resume is a message.** The
-  `<task-result id="X" …>` envelope (inline, or delivered as a notice)
-  reports the agent id and says the agent is now idle. Use that id exactly
-  as reported: omp qualifies a nested agent (`Parent.Child`), suffixes a name
-  that was already taken (`Name-2`), and calls a follow-up turn's job
-  `<id>-2` — the job id is not the agent id. Ledger the dispatch the moment
-  you have the id, together with BASE, so both survive compaction:
-  `Task <N>: dispatched (BASE <base7>, implementer <id>[, worktree <absolute path>])`,
-  the worktree part for a wave task only. Fix rounds 1-2
-  and the answer to a NEEDS_CONTEXT then go to that agent with
-  `write agent://<id>`.
-- **The write has two success answers; only an error means "dispatch
-  fresh".** An idle agent is parked after `task.agentIdleTtlMs` (default
-  420000 ms, 7 minutes), and a long review outlasts that. A write to a live
-  agent answers `Delivered to <id>.`; a write to a parked one answers
-  `Queued for <id> (was parked; revived).` Both are success: the parked agent
-  is rebuilt from its saved transcript (its live session was disposed), so its
-  context is back, nothing held only in the live session carries over, and its
-  next result arrives as a notice either way. Only an error answer (`Failed:
-  …`, or a write error) means dispatch a fresh `sdd-implementer`. That
-  dispatch gets a new id, which omp may suffix (`Name-2`) because the old id is
-  taken: ledger it — `Task <N>: re-dispatched (implementer <new id>[, worktree <absolute path>])` — and use
-  it from then on.
-- **A wave of two or more: one git worktree per task, not omp isolation.**
-  Implementers sharing one checkout overwrite each other, and
-  `task.isolation.enabled` does not fit SDD. Under the default
-  `task.isolation.merge: patch` an isolated run's work lands as an applied
-  but uncommitted diff, so a review package has no commit range to cut.
-  `merge: branch` keeps the commits, but omp cherry-picks them onto the plan
-  branch the moment the task ends, before any review, under new commit ids,
-  and deletes the task branch. And fix rounds 1-2 resume the implementer,
-  which an isolated agent cannot take. Measured on omp 18.11.0: a `write
-  agent://<id>` to an isolated agent answers `Delivered`, the agent commits
-  its fix in its own copy, and the fix never reaches the plan branch while
-  the session runs; after the session ended it sat on a leftover
-  `omp/task/<id>` branch that also repeats the already-merged commit.
-  Before dispatching the wave, from the plan checkout, add one
-  worktree per task at the plan branch's head:
+`bash scripts/task-brief PLAN_FILE N` by its absolute path, from the plan
+working tree, prints a unique brief. Dispatch with [implementer-prompt.md](implementer-prompt.md):
+project fit; brief (“read first — requirements, exact values verbatim”); only
+needed earlier interfaces/rulings and ambiguity resolutions; report path
+(`task-N-brief.md` → `task-N-report.md`); scoped commands/timing/evidence and
+shared assignment contract. Never paste session history, duplicate exact
+brief values, or tell workers to read the whole plan. Include pointers to
+parked findings in touched areas. Workers do not dispatch helpers or reviewers.
 
-  ```bash
-  repo=$(basename "$(git rev-parse --show-toplevel)")
-  omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"$repo-<plan>-task-<N>" "$BASE"
-  ```
+Dispatch a wave together in ONE task call, default actionable `each` delivery.
+Ledger actual returned agent ID immediately, not a follow-up job ID:
+`Task <N>: dispatched (BASE <base7>, implementer <id>[, worktree <absolute path>])`.
+Rounds 1–2/context answers use `write agent://<id>`; both `Delivered` and
+`Queued ... (was parked; revived)` are success. Only a write error permits a
+fresh implementer: ledger `re-dispatched (implementer <new id>[, worktree ...])`.
 
-  After successful creation, immediately ledger `Task <N>: created worktree
-  (path <canonical absolute path>, repository <canonical git common dir>,
-  branch <branch>, command/result <successful creation>)`. Failed creation
-  and existing copies never get this receipt. On recovery revalidate it;
-  never recreate ownership from a task name or `dispatched` line.
+**Waves of ≥2:** one native git worktree/task; never task isolation. From plan
+checkout, with frozen BASE, create each via
+`omp worktree add -b "sdd/<plan>/task-<N>" ~/.omp/wt/"<repo>-<plan>-task-<N>" "$BASE"`.
+`<plan>` is the plan basename without `.md`. Immediately ledger successful
+creation: `Task <N>: created worktree (path <canonical absolute path>, repository
+<canonical git common dir>, branch <branch>, command/result <successful creation>)`.
+Failed/preexisting copies get no receipt; recovery revalidates, never invents it.
+Even with ovnfs on PATH use native worktrees in the plan repository. If a task
+used ovnfs anyway, `git fetch <its path> sdd/<plan>/task-<N>:sdd/<plan>/task-<N>`
+before EVERY review package and merge; never ovnfs apply. Removal uses finishing's
+ovnfs ownership, clean-state and session-cwd gates or preserves copy and branch.
 
-  **With ovnfs on PATH, wave tasks still use `omp worktree add`,** though
-  omp's system prompt then asks for ovnfs checkouts as second copies. A
-  wave task's branch must be in the plan checkout's repository, where the
-  review packages and the merge read it. `omp worktree add` puts it there,
-  inside an ovnfs checkout too. An ovnfs checkout keeps its commits in its
-  own private git directory, and its `ovnfs apply --branch` writes them to
-  the folder ovnfs copied, which is not the plan checkout when the plan
-  checkout is an ovnfs checkout itself. If a wave task's copy is an ovnfs
-  checkout anyway, bring its branch into the plan checkout with
-  `git fetch <its path> sdd/<plan>/task-<N>:sdd/<plan>/task-<N>` before
-  each review package and before the merge, never with `ovnfs apply`, and
-  remove it with `ovnfs rm <name>` only under finishing's ovnfs ownership,
-  clean-state and session-cwd gates; otherwise preserve it and its branch.
-
-  `<plan>` is the plan file's name without `.md`;
-  superpowers:using-git-worktrees says why `omp worktree add` and
-  `~/.omp/wt/`. Then, in each new worktree and before dispatching, run the
-  project's install step there (`npm ci`, `uv sync`, the plan's setup
-  command), even when the clone succeeded. A clone that fell back to a
-  plain checkout has no `node_modules` or other build output at all, and a
-  successful clone copies an in-project virtualenv (`.venv`) that keeps
-  absolute paths into the plan checkout — its scripts' interpreter, any
-  editable install — so tests run with it would run the plan checkout's
-  code. Remove a cloned in-project virtualenv before the install step
-  recreates it (`uv sync`, or `python3 -m venv .venv` and `.venv/bin/python
-  -m pip install -e .` — the venv's own pip, not the one on `PATH`). Then
-  check that the code resolves in the worktree, with `cwd` outside it (`/`)
-  so the current directory is not on the import path: for Python,
-  `<worktree>/.venv/bin/python -c 'import <package>;
-  print(<package>.__file__)'` must print a path under the worktree. Record
-  `git -C <worktree> status --porcelain` after the install: files the
-  install wrote are not the implementer's (DONE compares against this). A
-  wave of one runs in the plan checkout, with no extra worktree.
-
-  **Until it merges, a wave task lives in its worktree, not in yours.** The
-  `task` tool has no `cwd`, so every subagent starts in your checkout, which
-  does not have the task's commits yet. So every dispatch for the task —
-  implementer, re-dispatch, escalation, reviewer, re-reviewer — carries its
-  worktree's absolute path: the implementer template's `Work from:` line
-  and its wave line (in a wave of two or more, the implementer runs only
-  the covering tests before committing; you run the full suite after the
-  wave merges), and for a reviewer a `Checkout: <path>` line saying to
-  read the changed files and their call sites there. Prefix each shell call
-  for the task with `cd "<task worktree>" && …` and target that checkout
-  in native selective commits. Its branch `sdd/<plan>/task-<N>` stands
-  in for HEAD in every review-package command for it. The skill's scripts
-  (`task-brief`, `review-package`) still run from the plan checkout, never
-  from a task worktree: they write into the workspace of the checkout they
-  run in, and a task worktree's copy is deleted with it. If the session
-  never got `/move`d into the plan's worktree (Setup), prefix calls that
-  touch the plan branch with `cd "<plan checkout>" && …` instead.
-
-Template: [implementer-prompt.md](implementer-prompt.md)
+Run install/setup in every new copy even after cloning. Recreate cloned
+in-project virtualenvs: their absolute paths can run the plan checkout's code.
+Use the new venv's interpreter/pip, verify package resolution from outside cwd
+(e.g. `/`), require paths inside the task copy. Record post-install
+`git -C <worktree> status --porcelain` as baseline, not worker changes.
+One-task waves run in plan checkout. Until merged, every implementer/replacement/
+escalation/reviewer/re-review dispatch names the absolute task checkout and
+shell prefix above; reviewers get `Checkout:`. Workers run covering tests;
+controller runs integrated suites. Task branch stands for HEAD in packages.
+Helpers always run from plan checkout so artifacts survive task-copy removal.
 
 ### 2. Handle the report
 
-Before handling any status, inspect omp `<handed-off-jobs>` under the shared
-[Checks](../using-superpowers/references/omp-tools.md#checks) rule. A mandatory
-check needs its command, successful status and output for the reported version
-before acceptance; DONE is not that evidence. Await a pending mandatory check,
-do not accept failed/cancelled/missing evidence, and do not gate on an unrelated
-service. Apply this again to every fix, takeover, merge/wave fix and final fix;
-preserve the controller's own checks and all review/recovery gates.
+Apply shared Checks to every result and fix, including handed-off jobs; DONE
+alone never proves a required check. Read truncated results before acting.
 
-Implementer subagents report one of four statuses. Handle each appropriately:
+| Status | Controller action |
+|---|---|
+| DONE | For wave task require commits past BASE, clean versus install baseline (other leftovers go back), and no changes in controller checkout; wrong-checkout writes go back with paths. Then follow review list. |
+| DONE_WITH_CONCERNS | Resolve correctness/scope concerns before review, adding per-task review; observations can be noted. Out-of-Files wave edits destroy independence: merge after siblings and run their covering tests too. |
+| NEEDS_CONTEXT | Supply context to recorded agent; only write error permits replacement. |
+| BLOCKED | Change context/scope/ruling or seat, never identical blind retry. Context → resume; reasoning → fresh escalation; excessive task → split; wrong plan → ledger ruling. Takeover gets prior report path; absent report means explicit first implementation. |
 
-**DONE:** For a wave task, first check it worked where it should: its
-worktree has commits past BASE (`git -C <worktree> rev-list --count
-BASE..HEAD` is 1 or more), its worktree is clean (`git -C <worktree> status
---porcelain` lists nothing beyond what it listed after the install; other
-untracked leftovers go back to the implementer), and
-your own checkout gained no changes. A task that wrote into your checkout
-goes back to its implementer with the paths. Then check the task's line in
-the review list.
-
-- **`review per-task`:** generate the review package (`bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path, from the working tree you're executing in — it prints the unique file path it wrote; BASE is the commit you recorded before dispatching the implementer — never `HEAD~1`, which silently drops all but the last commit of a multi-commit task; for a wave task, its branch `sdd/<plan>/task-<N>` stands in for HEAD), then dispatch `sdd-reviewer` with the printed path.
-- **`review at final`:** run the covering test command from the brief yourself, once, in the task's checkout, with its output redirected to a file in the plan's workspace; read the tail. A brief that names no test (docs, configuration) gets the cheapest check that can fail instead (a build, a lint, a parse), or goes on the review list. That run is the only check this task gets before the final review, so never take the implementer's report in its place. A pass completes the task (step 5). A failure goes back to the implementer with the output file's path: rounds 1-2 resume it, round 3 is a fresh `sdd-escalation-implementer`, as in the fix loop, and each round ends when your rerun passes, with no re-review. A failure after round 3 is a plan the tests disagree with: stop and ask.
-
-**DONE_WITH_CONCERNS:** The implementer completed the work but flagged doubts. Read the concerns before proceeding. If the concerns are about correctness or scope, address them before review, and put a `review at final` task on the review list (`Task <N>: review per-task — <concern>`). A wave task that changed a file outside its brief's Files list broke its wave's independence: merge it after its wave's other tasks, and run their covering tests too on the merged tree. If the concerns are observations (e.g., "this file is getting large"), note them and proceed.
-
-**NEEDS_CONTEXT:** The implementer needs information that wasn't provided. Provide the missing context and re-dispatch. On omp, message the idle agent instead (`write agent://<id>`, the id from the ledger's `dispatched` line): it keeps its context and yields again. Only a write error means re-dispatch, with the context carried in the brief.
-
-**BLOCKED:** The implementer cannot complete the task. Assess the blocker:
-1. If it's a context problem, provide more context and re-dispatch with the same model
-2. If the task requires more reasoning, re-dispatch with a more capable model
-3. If the task is too large, break it into smaller pieces
-4. If the plan itself is wrong, rule on the correction, ledger it, and re-dispatch with the ruling carried in the dispatch
-
-With ordinary per-call model overrides disabled here, map items 1 and 2
-onto named seats. "The same model" is `sdd-implementer`, messaged as under
-NEEDS_CONTEXT, or dispatched fresh if that write errors. "A more capable
-model" is `sdd-escalation-implementer`, dispatched fresh with the brief path
-and the blocker. If the blocked implementer wrote a report, the report file
-records what it tried, so this is a takeover: pass its path. If it wrote
-none, this is a first implementation: say so in the dispatch (no report file,
-no findings, start from the brief).
-
-**Never** ignore an escalation or force the same model to retry without changes. If the implementer said it's stuck, something needs to change.
-
-If the implementer asks questions — before starting or mid-task — answer
-clearly and completely, provide additional context if needed, and don't
-rush it into implementation.
+For `review at final`, run the brief's covering check yourself in task checkout,
+log to plan workspace, read tail. No named check → cheapest check that can fail
+(build/lint/parse), or per-task review. Pass → step 5. Fail → rounds 1–2 resume,
+3 fresh escalation, rerun each round; no re-review. Failure after 3 stops/asks.
+For `review per-task`, create package then step 3. Answer worker questions fully.
 
 ### 3. Review the task
 
-Task reviews run for the tasks on the review list (Setup); every other task
-gets its review from the final whole-branch review. Per-task reviews are
-task-scoped gates; the broad review happens once, at the end. For a task on
-the list, never skip the review, and never accept a report missing either
-verdict — spec compliance AND task quality are both required. Implementer
-self-review never replaces a review: for a listed task the task review is
-it, for any other the final review is.
+Use `bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path,
+from plan working tree (task branch for HEAD), never HEAD~1: include all commits.
+Without bash, redirect commit log/stat/full `git diff -U10` range to one unique
+file. Never dispatch without a diff package. Template:
+[task-reviewer-prompt.md](task-reviewer-prompt.md). Supply brief/report/package,
+verbatim binding Global Constraints/spec values and relationships, risk class,
+and task Checkout. Keep process rules in template; no speculative open-ended
+work, duplicate test runs on unchanged code, or instructions prejudging findings.
+Require full package reading: explicit `:1-3000`, then `:3001-6000`, etc.; bare
+read and open-ended `:1-` stop at 300 lines. Raw line ranges recover cut lines.
 
-- Hand the reviewer its diff as a file: run this skill's
-  `bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path, from
-  the working tree you're executing in, and pass the reviewer the file path
-  it prints (or, without bash: `git log --oneline`, `git diff --stat`,
-  and `git diff -U10` for the range, redirected to one uniquely named
-  file). The output never enters your own context, and the reviewer sees
-  the commit list, stat summary, and full diff with context in one file.
-  On omp a bare `read` returns only the first 300 lines, so the reviewer
-  must read it with an explicit range: `<path>:1-3000` returns up to 3,000
-  lines in one call, and a longer package continues with `:3001-6000`
-  (the open-ended `:1-` still stops at 300). The templates carry that
-  instruction; keep it in any dispatch you write by hand. Use the BASE you
-  recorded before dispatching the implementer —
-  never `HEAD~1`, which silently truncates multi-commit tasks. Never
-  dispatch a task reviewer without a diff file.
-- **Reviewer inputs:** the task reviewer gets three paths — the same brief
-  file, the report file, and the review package — plus the global
-  constraints that bind the task, and for a wave task a `Checkout:` line with
-  its worktree's absolute path (the re-reviewer gets the same line).
-- The global-constraints block you hand the reviewer is its attention
-  lens. Copy the binding requirements verbatim from the plan's Global
-  Constraints section or the spec: exact values, exact formats, and the
-  stated relationships between components ("same layout as X", "matches
-  Y"). The reviewer's template already carries the process rules (YAGNI,
-  test hygiene, review method) — the constraints block is for what THIS
-  project's spec demands.
-- Do not add open-ended directives like "check all uses" or "run race tests
-  if useful" without a concrete, task-specific reason
-- Do not ask a reviewer to re-run tests the implementer already ran on the
-  same code — the implementer's report carries the test evidence
-- Do not pre-judge findings for the reviewer — never instruct a reviewer to
-  ignore or not flag a specific issue. If you believe a finding would be a
-  false positive, let the reviewer raise it and adjudicate it in the review
-  loop. If the prompt you are writing contains "do not flag," "don't treat X
-  as a defect," "at most Minor," or "the plan chose" — stop: you are
-  pre-judging, usually to spare yourself a review loop.
-Both SDD reviewers yield a structured result (their `output:` schema), so
-read fields, not prose: `spec_compliance` / `task_quality` are the two
-verdicts; `findings[].severity` drives the loop; `cannot_verify[]` lists
-requirements that live in unchanged code or span tasks. Those `cannot_verify`
-items — the old "⚠️ Cannot verify from diff" — do not block the rest of the
-review, but you must resolve each one yourself before marking the task
-complete: you hold the plan and cross-task context the reviewer
-lacks. If you confirm an item is a real gap, treat it as a failed spec
-review — it enters the fix loop with the other findings.
-
-**Check the result before you act on it.** omp 18.4.10 does not enforce
-the rules between fields in a reviewer's schema — the `metadata.description`
-text in an `output:` schema never reaches the model, and permissive mode
-accepts an invalid result after its retries — so you do, for a task review
-and a re-review alike:
-
-- `finding_verdicts` (re-review) holds one entry per finding you
-  dispatched, in order.
-- `all_addressed` holds no NOT_ADDRESSED entry and no new Critical/Important
-  entry in `new_breakage`.
-- A `package_gap` is never mixed with real verdicts. A task review's two
-  verdicts are both `package_gap` with nothing else filled; a re-review's
-  `finding_verdicts` is `[]`. A result that mixes them is a malformed gap:
-  regenerate the package and re-dispatch — never read half of it as a
-  verdict.
-- A result the harness reports as schema-invalid is re-dispatched, not read.
-
-Template: [task-reviewer-prompt.md](task-reviewer-prompt.md)
+Read structured `spec_compliance` AND `task_quality`, `findings[].severity`,
+`cannot_verify[]`. Resolve every cannot-verify item yourself before completion;
+a confirmed gap enters fix loop. Author self-review never replaces independent
+review. Validate schema relations: re-review `finding_verdicts` one per dispatched
+finding in order; `all_addressed` has no NOT_ADDRESSED or new Critical/Important.
+Task `package_gap` needs both verdicts gap with nothing else filled; re-review
+gap needs empty finding_verdicts. Mixed gap/verdict or schema-invalid result:
+regenerate/check package, re-dispatch, ledger retry; never accept partial verdict.
 
 ### 4. The fix loop
 
-The loop triggers when the review reports `spec_compliance: issues`, any
-Critical or Important finding, or a `cannot_verify` item you confirmed as a
-real gap.
+Trigger: spec issues, Critical/Important findings, confirmed cannot-verify gaps.
+Minor findings → `Task <N>: minor (deferred): <one-liner>` for final triage, not
+fix rounds. Rule on plan-mandated/conflicting findings against the spec before
+acting; never dismiss because plan says so. Exact reviewer replacement with a
+property provable in ONE command may be applied by controller: run proof,
+commit, ledger `Task <N>: applied <finding> — proof: <command/result>` instead
+of re-review. All other fixes use workers, not controller edits.
 
-A review whose verdict is `package_gap` (`spec_compliance`/`task_quality`
-on a task review, `round_verdict` on a re-review — the reviewer could not
-read the package you named; the `package_gap` field says what it tried) is
-not a verdict on the code: regenerate the package, check the path,
-re-dispatch, and ledger the retry. Never treat a gap as "clean" or as a
-finding. The schema admits the gap outright so a reviewer is never pushed
-to invent verdicts for a package it did not read.
+Maximum THREE shared review/merge fix rounds/task. Rounds 1–2 message original
+implementer with verbatim open findings; round 3 fresh escalation gets brief,
+report and findings: “Prior implementer attempted this task [N] times; you own
+it now. Read report for attempts.” Every message carries shared assignment
+contract, named covering tests/timing/evidence. Worker fixes, reruns amended-code
+tests, appends command/status/output and applicable RED/GREEN to SAME report,
+yields short status. Require this evidence before re-review.
 
-Before the loop starts, three routes leave it immediately:
+Freeze previous reviewed HEAD as full FIX_BASE SHA (never moving branch name).
+`bash scripts/review-package PLAN_FILE FIX_BASE HEAD` by its absolute path,
+from plan working tree, yields scoped package. Dispatch `sdd-rereviewer` using
+[re-review-prompt.md](re-review-prompt.md), findings/brief/report/package/Checkout.
+Its four-call working budget plus yield (justified fifth allowed) and schema
+remain binding. New fix-diff Critical/Important → open list; out_of_scope →
+deferred minors, never expands loop. Validate result as step 3. Run any focused
+test its evidence says it would run before accepting all_addressed; failure
+reopens that finding in this round. Ledger `Task <N>: fix round <R>/3 (<X>
+addressed, <Y> open — <one-liners>; commits <a7>..<b7>)`.
 
-- Record Minor findings in the progress ledger as you go
-  (`Task <N>: minor (deferred): <one-liner>`), and point the final
-  whole-branch review at that list so it can triage which must be fixed
-  before merge. A roll-up nobody reads is a silent discard. Minor findings
-  never enter the loop.
-- A finding labeled plan-mandated — or any finding that conflicts with
-  what the plan's text requires — is yours to rule on: weigh the finding
-  against the plan text, decide with the spec as the binding authority, and
-  ledger the ruling before you act on it. Do not dismiss the finding because
-  the plan mandates it, and do not dispatch a fix that contradicts the plan
-  without a recorded ruling.
-- **A proven trivial fix.** When the reviewer supplied the exact
-  replacement (a JSON tag, a regex, a struct field, a constant) AND you can
-  prove the property directly — a throwaway script, `cat -A`, a marshal
-  check, the one covering test — apply it yourself, run that proof, commit,
-  and ledger `Task <N>: applied <finding> — proof: <what you ran>`. The
-  proof replaces the re-review round; a re-read of a one-line change is
-  weaker evidence than executing it. Anything you cannot prove in one
-  command enters the loop.
-
-Everything else enters the loop. A fix round is one fix dispatch plus one
-scoped re-review. **Three rounds maximum per task** — a real session's
-worst task spent four re-reviews and a fourth round on one task, ~100
-minutes, and converged on adjudication anyway.
-
-**Rounds 1-2 — resume the original implementer.** Send it the open findings
-verbatim. Its context is intact: it knows the task, the code, and its own
-choices. On omp, that is a message to the idle agent — `write agent://<id>`
-with the findings, using the id from the ledger's `dispatched` line exactly as
-the task result reported it. `Delivered to <id>.` and `Queued for <id> (was
-parked; revived).` are both resumes (see Dispatch); the agent's next result
-arrives later, as a notice, like the first.
-If your harness cannot send another message to a live subagent —
-on omp, only if that write returns an error — dispatch a fresh
-`sdd-implementer` carrying the brief path, the report-file path, and the
-findings — the report file is the persistent memory either way.
-
-**Round 3 — escalate:** dispatch a fresh `sdd-escalation-implementer` with
-the brief path, the report-file path, the open findings, and this framing: "A
-prior implementer attempted this task [N] times; you own it now. Read the
-report file for what was tried." A loop that survives two resumes usually
-means the implementer cannot see its own problem — fresh eyes and a
-capability bump in one move. The bump is whatever this host maps the
-escalation seat to: with the shipped defaults, a stronger model at deeper
-reasoning (opus-5-5 at `max` over sonnet-5-5 at `medium`); a host that maps
-both seats to one model gets deeper reasoning only, and the fresh context
-does the rest.
-
-**Every round, either way:** the implementer fixes, re-runs the tests
-covering the amended code, appends its fix report to the same report file,
-and returns the short contract. Before re-dispatching the reviewer, confirm
-the fix report contains the covering tests, the command run, and the
-output; dispatch the re-review once all three are present. Name the
-covering test files in the fix message — a one-line fix does not need the
-whole suite.
-
-**The re-review is scoped.** Run `bash scripts/review-package PLAN_FILE FIX_BASE HEAD`
-by its absolute path, from the working tree you're executing in, where
-FIX_BASE is the head the previous review saw, as a commit SHA (for a
-wave task, its branch tip then: `git rev-parse sdd/<plan>/task-<N>`; never
-the branch name, which moves with the fix), and dispatch
-`sdd-rereviewer` with [re-review-prompt.md](re-review-prompt.md): the
-findings list, the brief, the report file, and the printed diff path. It
-has no bash, edit, or file-write tool and a four-call working budget plus its
-`yield`. It yields
-`finding_verdicts[]` (ADDRESSED / NOT_ADDRESSED with file:line),
-`new_breakage[]` for the fix diff only, `out_of_scope[]`, and
-`round_verdict`. New Critical/Important entries in `new_breakage` join the
-open findings list. `out_of_scope` goes to the ledger as deferred minors —
-it never extends the loop. Check the result as described under Review the
-task before you act on it.
-
-The re-reviewer cannot run tests. Where its evidence names a focused test it
-would run, run that test yourself before you accept `all_addressed`; a
-failing run reopens that finding as NOT_ADDRESSED and counts as an open
-finding of this round.
-
-**After each round,** append to the ledger:
-`Task <N>: fix round <R>/3 (<X> addressed, <Y> open — <finding one-liners>; commits <a7>..<b7>)`
-
-Outside the proven-trivial route above, never fix findings yourself in the
-controller session — your context stays clean for coordination, and an
-unproven controller fix skips review.
-
-**The breaker.** When round 3 leaves findings or mandatory checks open,
-stop dispatching. First compare each against accepted scope:
-
-- **Actual unmet accepted requirement or mandatory check:** ledger
-  `Task <N>: not accepted — <requirement/check and evidence>`, stop the run,
-  and preserve the workspace. No completion, merge, dependent task,
-  fourth round, extra reviewer, or parking can substitute for acceptance.
-- **The reviewer is wrong, or the point is genuinely contestable:** adjudicate
-  with evidence and ledger `Task <N>: parked — <finding> — Ruling:
-  <why the code satisfies accepted scope>`. The final review sees both sides.
-- **Real but nonmandatory:** park with an explicit ruling explaining why it
-  is outside accepted requirements and mandatory checks. Having no downstream
-  consumer alone is not a reason to classify a requirement as nonmandatory.
-
-Adjudicate only at the cap. Adjudicating earlier to end a loop is
-pre-judging with a different name. Every adjudication is a ledger entry —
-a silent discard is forbidden.
+Only at cap adjudicate residuals: actual unmet accepted requirement OR mandatory
+check → `Task <N>: not accepted — <requirement/check and evidence>`, stop/preserve;
+no completion, merge, dependent task, parking, fourth round or extra reviewer.
+Wrong/genuinely contested or real nonmandatory findings may be parked with
+`Ruling: <evidence scope is satisfied or finding is nonmandatory> — <cost if wrong>`.
+No downstream consumer is not grounds to waive accepted scope. No silent discard.
 
 ### 5. Complete the task
 
-A task is done only when all accepted requirements and mandatory checks
-are satisfied, and its review is clean or only eligible adjudicated findings
-remain; for `review at final`, your own covering-check run must pass.
+Require all accepted requirements/checks and clean review or eligible adjudication;
+review-at-final requires controller covering pass. Wave tasks merge first in plan
+checkout: `git merge --no-ff --no-commit "sdd/<plan>/task-<N>"`, run covering tests
+on merged tree into workspace log, then `git commit --no-edit` (merge commit).
+A refusal before merge starts costs no task round: preserve foreign files, move
+only owned obstructing untracked files (ask for foreign ones), selectively commit
+or stash only owned tracked changes, retry; no MERGE_HEAD means nothing to abort.
 
-**A wave task merges first, and its tests run before the merge commits.**
-From the plan checkout, as soon as the task is done (wave tasks are
-independent, so their order does not matter):
+Conflict/merged-check failure → abort merge, ask worker to rebase onto plan
+branch, fix, rerun/report with output path. Review and rebase rounds share cap;
+ledger `Task <N>: rebased (<conflict | failing test>)`. Round 3 uses fresh
+escalation with plan branch/task checkout/conflict or failure. Still stuck at cap:
+`Task <N>: merge stuck (...)`, merge other wave tasks, no new wave, stop/ask.
+A code-changing rebase of a per-task-reviewed task gets FULL task review again:
+package from `git merge-base <plan-branch> sdd/<plan>/task-<N>` SHA to task branch,
+not scoped review; use hi effort only when enabled. Failure owned by an already
+merged sibling → abort, fix plan checkout first, then retry this task.
 
-```bash
-git merge --no-ff --no-commit "sdd/<plan>/task-<N>"
-# run the task's covering tests on the merged tree, output to a workspace file
-git commit --no-edit
-```
-
-If git refuses to start the merge (`untracked working tree files would be
-overwritten`, or local changes to a file the merge touches), no merge is
-in progress, so `git merge --abort` has nothing to abort, and the fault is
-in your checkout, not the task: move the named untracked file out of the
-way (it is yours if setup or a script made it; otherwise ask), or commit or
-stash a tracked change of yours, then merge again. That costs the task no
-round.
-
-If the merge stops on a conflict, or the covering tests fail on the merged
-tree, run `git merge --abort` and send the task back to its implementer
-(`write agent://<id>`) with the plan branch's name and, for a failure, the
-output file's path: rebase onto the plan branch, fix what the merge
-exposed, re-run its covering tests, report again. Each such round counts
-toward the task's three rounds, with the fix loop's seats: round 3 is a
-fresh `sdd-escalation-implementer` whose dispatch names the plan branch,
-the worktree, and the conflict or the failing output file, framed as
-"rebase this task's branch onto the plan branch and make its covering
-tests pass on the result". Review and merge rounds share the same
-three-round cap; a task that spent all three gets no extra merge round.
-Ledger each round as `Task <N>: rebased (<conflict | failing test>)`.
-A task that still conflicts or fails after its last round is never parked and never merged:
-ledger `Task <N>: merge stuck (<conflict | failing test>)`, merge the wave's
-other tasks, start no new wave, and stop and ask. A `review per-task` task
-whose rebase changed code gets its task review again, not a scoped
-re-review (there are no open findings to check, and the rebase may have
-changed anything): `review-package PLAN_FILE "$(git merge-base
-<plan-branch> sdd/<plan>/task-<N>)" sdd/<plan>/task-<N>` — a SHA, since the
-plan branch moves when a sibling merges — then `sdd-reviewer`, at `effort:
-"hi"` when `task.enableEffort` is on. A failure that belongs to a task
-already merged, not to this one: abort this merge, get a fix on the plan
-checkout (below), then merge this one.
-
-Right after the merge commit, ledger `Task <N>: merged (<sha7>)`, then apply
+Immediately ledger `Task <N>: merged (<sha7>)`. Apply
 [finishing Step 6](../finishing-a-development-branch/SKILL.md#step-6-cleanup-workspace)
-to its worktree and branch using this plan's successful creation receipt.
-Recheck path/repository/branch, registration, clean state and foreign files;
-run each removal call from a verified surviving absolute checkout, never the
-session cwd being removed. Delete the branch only after successful removal
-and checking it is unused elsewhere. Missing/mismatched receipt, refusal,
-remaining changes or foreign files: preserve both, ledger why and report at
-Finish. Never force or prune, even if every listed file appears in the merge.
-Recovery and inline execution use these same gates, not a weaker cleanup.
+using successful creation receipt: revalidate canonical path/repository/branch,
+registration, clean state and foreign files. Remove only from verified surviving
+absolute checkout, never active session cwd; branch only after successful copy
+removal and verified unused elsewhere. Missing/mismatched receipt, refusal,
+changes or foreign files → preserve BOTH copy/branch, ledger reason, report at
+Finish. Never force/prune; merged file content is not cleanup permission.
 
-After the last task of a wave of two or more merges, run the full suite once
-in the plan checkout, output to a workspace file, and ledger `Wave <K>:
-suite pass` or `Wave <K>: suite fail (<failing tests>)`. Implementers ran
-only their covering tests, in worktrees without their siblings, so this is
-the first full run on the combined tree. Any failure here gets a fix on the
-plan checkout before the next wave or the final review — the last wave's
-suite runs too.
+After EVERY ≥2-task wave's last merge, full suite once on integrated checkout,
+workspace log, `Wave <K>: suite pass` or `suite fail (<tests>)`. Failure → ONE
+fresh implementer on plan checkout, no other merges while it works. Create
+`wave-<K>-fix-brief.md` (failing tests/log/focused command/merge commits, owning
+task brief/report if known); use implementer template, `Work from:` plan checkout,
+report `wave-<K>-fix-report.md`, shared assignment contract. Ledger `Wave <K>:
+fix dispatched (implementer <id>)`. Recovery first recovers that ID/brief/report:
+wait if live, answer missing context, process result. Unobservable assignment
+blocks, never duplicate; existing fix report/commit with missing suite → run suite.
+Controller reruns full suite, ledger `Wave <K>: fix (<tests>; commits <a7>..<b7>)`
+and pass or `suite fail (after fix: <tests>)`; latter stops before any new fix,
+review, wave or Finish. Preserve evidence if required action cannot run.
 
-**A fix on the plan checkout:** write a brief,
-`<workspace>/wave-<K>-fix-brief.md`: the failing tests, the output file,
-the focused command reproducing the failure, and the wave's merge commits; when one merged
-task owns the failure, that task's brief and report paths. Dispatch a fresh
-`sdd-implementer` with the implementer template, task `Wave <K> fix`,
-`Work from:` the plan checkout, that brief, and
-`<workspace>/wave-<K>-fix-report.md` as its report file, and ledger `Wave
-<K>: fix dispatched (implementer <id>)`. Merge nothing else while it works.
-On resume, recover that recorded implementer ID, brief and report first:
-wait if observable and live, continue the same assignment if it needs
-context, or process its delivered report. An unobservable assignment
-blocks recovery; preserve its evidence and stop, never dispatch a duplicate
-fix. If a fix report/commit exists but the rerun is missing, run that
-outstanding suite, not another fix. A recorded `suite fail (after fix: ...)`
-stops immediately, before another fix, review, next wave or Finish.
-When it reports, run the full suite yourself and ledger `Wave <K>: fix
-(<failing tests>; commits <a7>..<b7>)`, then `Wave <K>: suite pass`, or
-`Wave <K>: suite fail (after fix: <failing tests>)` and stop and ask.
-
-Then append the completion line to the ledger in the same message as your
-other bookkeeping:
-
-- `Task <N>: complete (commits <base7>..<head7>, review clean)`
-- `Task <N>: complete (commits <base7>..<head7>, <K> nonmandatory/contested findings adjudicated; accepted requirements and mandatory checks satisfied)`
-- `Task <N>: complete (commits <base7>..<head7>, review at final — tests: <command>, pass)`
-
-Then mark the todo complete. Start the next wave only when every task of
-this one is complete and merged; never start it while a task has open
-Critical/Important issues that are neither fixed nor parked-with-ruling at
-the cap.
+Append `Task <N>: complete (commits <base7>..<head7>, <review clean | K
+nonmandatory/contested findings adjudicated; accepted requirements and mandatory
+checks satisfied | review at final — tests: command, pass>)`, mark todo complete
+with other bookkeeping. Next wave waits for all tasks complete/merged; no open
+Critical/Important except eligible parked-with-ruling findings at cap.
 
 ## Final Review
 
-Before requesting a review or accepting an existing verdict, reapply
-Setup's own-ledger terminal check, task/interrupted-merge recovery and
-every applicable wave suite gate, in that order. These take precedence
-over all tasks being complete and over a favorable prior verdict.
-If a required action cannot run, preserve evidence and stop at that action.
+Reapply Setup's terminal → task/interrupted-merge recovery → applicable wave
+suite gates before requesting OR accepting review. Then apply shared
+[Closing and pending review](../using-superpowers/references/omp-tools.md#closing-and-pending-review):
+current closing evidence, current independent verdict/live dispatch recovery,
+no duplicates or fallback. Process even negative recovered verdicts normally;
+recover an existing fix before any new dispatch. Missing capability blocks new
+fixes/reviews, not passive verdict recovery. Preserve pending evidence, not Finish.
 
-**Closing-check gate (also on recovery):** Before dispatching final review
-or accepting a recovered verdict, read the plan's sections after the last
-task. Run every mandatory closing verification there on the integrated
-checkout; author self-review notes and execution handoff are not commands
-to execute. Record each command, exit status, relevant output, log path,
-current HEAD and plan identity/content revision in the ledger. Keep full
-logs private in this plan's workspace and print only bounded excerpts.
-A failed, missing, interrupted or stale result blocks final acceptance:
-task completion and a favorable review do not supply it. Re-run after
-implementation/final fixes or a changed plan/check command. Recovery must
-obtain missing current evidence before proceeding, without duplicating an
-existing live check or review. These are controller checks, not a replacement
-for the reviewer's independent verification.
-If the plan disappeared, keep the claimed workspace, reports and review
-package accessible. Use only previously recorded authoritative requirements
-and closing commands; if they cannot establish the required checks and
-current results, preserve evidence and stop with NEEDS_CONTEXT. A cached
-task brief is not the missing plan/spec or proof that no closing checks exist.
-
-On omp, follow the shared
-[pending/recovery rule](../executing-plans/SKILL.md#final-review) first:
-recover a usable current independent verdict (including a negative one)
-or wait on its observable live dispatch without requiring new-dispatch
-capability. Process recovered findings under the policy below, never as
-automatic acceptance. If no usable verdict can be obtained, preserve
-pending review, not self-review or Finish. Apply the Subagents guard
-before any new dispatch, including fixes/re-reviews, and recover any
-existing fix before dispatching another.
-
-Only when a new review is needed and dispatch is available, create the
-final whole-branch package: run
+When a new review is needed and available, run
 `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,
-from the working tree you're executing in (MERGE_BASE = the commit the
-branch started from, e.g. `git merge-base main HEAD`) and include the
-printed path in the final review dispatch, so the final reviewer reads
-one file instead of re-deriving the branch diff with git commands. Dispatch
-`sdd-final-reviewer` (the deepest seat, once per plan — see Agent
-Selection) with a `task` that says the plan ran subagent-driven and names:
-the package path; the plan/spec paths; every `review per-task` task with its
-class, which had its own task review (so the last review spends its depth
-on the seams around them); every `review at final` task, which had none, so
-the final reviewer does the task review's work on it first; the ledger's
-deferred-minor and parked-with-ruling lines verbatim; every `rebased` and
-`Wave <K>: fix` line (code no task review saw); and every `Task <N>:
-applied … proof:` line, a fix you applied yourself on the proven-trivial
-route without a re-review (the reviewer checks those as if unreviewed). Do not
-paste requesting-code-review's `code-reviewer.md` into the dispatch — that
-template asks a prose "Ready to merge?" and has no slot for the package or
-the ledger; the agent reads that file's review rubric itself. The agent
-file's `<output>` governs: findings with file:line, a `### Ledger triage`
-section (each line → fix-before-merge | accept, with reason), a `### Declined
-to judge` section, and a closing **Mergeable:** yes | no. Those sections come
-last, so read the whole result at `agent://<id>` before you act (see Reading
-results). Every "Declined to judge" line is a ruling you
-make and ledger, exactly like a plan conflict — `Final: Ruling: <behavior
-the reviewer set aside> — <what a reasonable person using this software
-gets, and why that stands or why it is now a finding> — <cost if wrong>`;
-one that becomes a finding joins the findings below.
+from plan checkout; MERGE_BASE is branch start (e.g. git merge-base main HEAD).
+Dispatch `sdd-final-reviewer`: subagent-driven run, package/spec/plan; every
+per-task-reviewed task/class (review seams), every review-at-final task (review
+whole task); verbatim deferred-minor/parked, rebased, wave-fix and controller
+`applied ... proof:` ledger lines. Carry shared assignment contract; do not paste
+code-reviewer.md, seat reads rubric (supply it if unavailable). Read ENTIRE result,
+including Ledger triage, Declined to judge and Mergeable. Each declined judgment
+requires `Final: Ruling: <behavior> — <what users get and why it stands or becomes
+finding> — <cost if wrong>`; findings join complete list.
 
-If the final whole-branch review returns findings, dispatch ONE fix subagent
-with the complete findings list — not one fixer per finding.
-Use `sdd-implementer` for this omnibus fix, with the implementer template,
-the complete findings, a dedicated report path, the literal Russian invariant,
-explicit Spec/Plan paths, and covering command/timing/evidence slots filled
-in. The final reviewer and scoped re-review dispatches carry the same
-invariant and paths; their role-specific output contracts remain binding.
-Per-finding fixers each rebuild context and re-run suites; a real
-session's final-review fix wave cost more than all its tasks combined.
-Then run exactly one scoped re-review of the fix wave
-(`bash scripts/review-package PLAN_FILE FIX_BASE HEAD` by its absolute path,
-from the working tree you're executing in, over the fix range,
-[re-review-prompt.md](re-review-prompt.md)).
-Adjudicate residuals using the breaker's acceptance distinction. Any actual
-unmet accepted requirement or mandatory check means `Final: not accepted`:
-stop, preserve evidence, and do not offer the branch as ready. Only
-nonmandatory/contested findings may be parked with evidence and rulings.
-There is no second fix wave and no extra reviewer.
+Final findings → ONE omnibus `sdd-implementer` fix, implementer template,
+complete findings/dedicated report/shared assignment contract/covering commands.
+Then exactly ONE scoped re-review over frozen FIX_BASE..HEAD via same package
+helper and re-review template. Adjudicate residuals with breaker's scope rule:
+actual unmet requirement/check → `Final: not accepted`, preserve/stop; only
+nonmandatory/contested points may be parked with evidence/rulings. No second
+fix wave, extra reviewer, or presenting non-acceptance as ready.
 
 ## Finish
 
-Before you delete anything, collect every ledger line containing `Ruling:` —
-preflight rulings, parked findings, breaker adjudications, all of them — into
-your final message under "Rulings I made", in the order you made them, each
-with what it costs if wrong. The list is exhaustive: if the ledger holds a
-ruling, the list holds it. That list is the only place the decisions you
-took on your human partner's behalf reach them — they read it and rework
-whatever you got wrong. A ruling that dies with the workspace was a decision
-made in secret.
+Reapply shared closing-check gate after final fixes. Before deleting anything,
+collect EVERY ledger `Ruling:` in order under “Rulings I made”, with cost if wrong.
+Check `git worktree list` and `git branch --list 'sdd/<plan>/*'`: remove leftovers
+only by step 5 gates, otherwise report copy/branch and reason, never force.
+Carry deferred findings into PR as sanitized symptom/impact/deferral reason;
+review complete PR text for private names/IDs/paths/logs before showing or
+requesting separate publication approval, never paste raw private ledger.
 
-Check that no wave left anything behind: `git worktree list` shows none of
-this plan's task worktrees, and `git branch --list 'sdd/<plan>/*'` is empty.
-Remove a leftover as in Complete the task, or name it in your final message
-whenever any cleanup gate prevents removal. A leftover is not permission
-to force cleanup or delete its branch.
-
-Reapply the closing-check gate after final fixes and before Finish.
-Carry any genuinely deferred findings into the PR as a sanitized summary;
-include the safe symptom, impact and reason for deferral, not internal
-repository names, session IDs, transcript or workspace paths, private logs or
-raw ledger excerpts. Review the complete PR text for sensitive data before
-showing it or requesting separate approval to publish it.
-
-When the final whole-branch review is clean and its fixes are merged, use
-superpowers:finishing-a-development-branch **with this plan's workspace and
-ledger still available**. Before removing a checkout that contains them,
-copy this plan's ledger and creation receipts to a verified surviving
-checkout and verify they remain readable and complete there; record that
-absolute path and use it for finishing's ownership gates. Git history
-cannot replace ignored, uncommitted ownership proof.
-
-Only after finishing, when its receipts are no longer needed and cleanup
-is neither blocked nor deferred, delete this plan's workspace directory.
-If finishing preserves a checkout or branch, retain the workspace and
-surviving evidence for later cleanup and report their paths. Sibling
-directories belong to other plans; leave them alone.
-
-## Common Rationalizations
-
-| Excuse | Reality |
-|--------|---------|
-| "Close enough on spec compliance" | An actual accepted requirement or mandatory check still unmet at the cap means not accepted, never complete through parking. |
-| "I'll fix it myself, dispatching is overhead" | Only when the reviewer gave the exact replacement AND you can prove it in one command — then ledger the proof. Anything else: resume the implementer. |
-| "One more round will converge" | Past three rounds, rounds don't converge — the failure is structural. Adjudicate and route. |
-| "No downstream consumer; park it and complete" | Accepted scope is binding even without consumers. Administrative closure does not implement a requirement or pass a check. |
-| "The reviewer will just find something new anyway" | Scoped re-reviews verify fixes; they cannot wander. New findings on untouched code go to the ledger, not the loop. |
-| "This finding is obviously wrong, I'll drop it" | You adjudicate only at the cap, and every ruling is a ledger entry. Silent discards are forbidden. |
-| "The fix was small, skip the re-review" | Small is not the test — proven is. If you cannot run one command that proves the exact property (and ledger it), the round ends with a scoped re-review. |
-| "This auth change is one line — review it at final" | Risk class, not size, puts a task on the review list. One line of auth gets its own review. |
-| "The report says the tests pass, skip my run" | For a `review at final` task, your run is the only check before the merge. Run it. |
-| "These two tasks barely touch — same wave" | A shared file or a Consumes/Produces link means separate waves. A conflict costs a rebase round; a silent clash between them costs the final review. |
-| "Ledger bookkeeping is overhead" | The ledger is what survives compaction. Controllers without one have re-dispatched entire completed task sequences. |
-| "The implementer spawned its own reviewer — free extra assurance" | It's a duplicate seat reviewing the same diff; the task review is the gate. A worker-spawned reviewer is a defect to flag, not rigor. |
-
-## Example Workflow
-
-```
-You: I'm using Subagent-Driven Development to execute this plan.
-
-[Setup: the approval named a new branch feat/hooks in this checkout — git switch -c feat/hooks, project setup and baseline tests in place, no worktree, no /move]
-[Read plan file once: docs/plans/feature-plan.md]
-[Resolve workspace: bash scripts/sdd-workspace docs/plans/feature-plan.md — no ledger inside, fresh start]
-[On omp: scripts dir resolved with realpath skill://subagent-driven-development/scripts and added to the ledger as "SDD scripts: <dir>"; each script runs as bash <dir>/<name>]
-[Create todos for all tasks]
-[Pre-flight scan → ledger: Tasks 1, 3, 4: review at final · Task 2: review per-task — persisted data (repair rewrites stored records) · Wave 1: tasks 1, 3 · Wave 2: tasks 2, 4]
-
-Wave 1: Task 1 (hook installation script) and Task 3 (help text)
-
-[Two successfully created worktrees: omp worktree add -b sdd/feature-plan/task-1 …, and task-3; ledger canonical path/repository/branch and successful result for each; npm ci and resolution check in each]
-[Run task-brief for Tasks 1 and 3; ONE task call with two implementer items, each naming its worktree]
-[Ledger: Task 1: dispatched (BASE a1b2c3d, implementer Impl1, worktree /home/me/.omp/wt/app-feature-plan-task-1)]
-
-Implementer: "Before I begin - should the hook be installed at user or system level?"
-
-You: [write agent://Impl1] "User level (~/.config/superpowers/hooks/)"
-
-Implementer: [Later]
-  - Implemented install-hook command
-  - Added tests, 5/5 passing
-  - Self-review: Found a missing error check, added it
-  - Committed
-
-[Task 1 is review at final: run the brief's covering test in its worktree — npm test test/install.test.js: 5/5 passing]
-[git merge --no-ff --no-commit sdd/feature-plan/task-1; covering test on the merged tree passes; git commit --no-edit]
-[Ledger: Task 1: merged (9a8b7c6); Step 6 rechecks pass; remove owned worktree from a surviving checkout, then its unused branch; otherwise preserve both and ledger why]
-[Ledger: Task 1: complete (commits a1b2c3d..d4e5f6a, review at final — tests: npm test test/install.test.js, pass)]
-[Task 3 likewise; its merge was the wave's last, so the full suite runs once in the plan checkout — Ledger: Wave 1: suite pass]
-
-Wave 2: Task 2 (recovery modes, review per-task) and Task 4
-
-[Run task-brief for Task 2; dispatch implementer with brief + report paths + context]
-[Ledger: Task 2: dispatched (BASE e5f6a7b, implementer Impl2, worktree /home/me/.omp/wt/app-feature-plan-task-2)]
-
-Implementer: [No questions]
-  - Added verify/repair modes
-  - 8/8 tests passing
-  - Committed
-
-[Run review-package PLAN_FILE BASE sdd/feature-plan/task-2; dispatch sdd-reviewer with the printed path]
-sdd-reviewer: spec_compliance: issues · task_quality: needs_fixes
-  spec_issues: ["Missing: progress reporting (spec says 'report every 100 items')"]
-  findings: [{severity: Important, location: src/recovery.js:7, body: "Magic number (100)"}]
-
-[Fix round 1: write agent://Impl2 with both findings]
-Implementer: Added progress reporting, extracted PROGRESS_INTERVAL constant.
-  Re-ran test/recovery.test.js — 10/10 passing. Fix report appended.
-
-[Run review-package PLAN_FILE FIX_BASE sdd/feature-plan/task-2; dispatch sdd-rereviewer]
-sdd-rereviewer: round_verdict: all_addressed
-  finding_verdicts: [{Missing progress reporting: ADDRESSED, src/recovery.js:41},
-                     {Magic number: ADDRESSED, src/recovery.js:7}]
-  new_breakage: [] · out_of_scope: []
-
-[Ledger: Task 2: fix round 1/3 (2 addressed, 0 open; commits e5f6a7b..b7c8d9e)]
-[Merge sdd/feature-plan/task-2 the same way; Ledger: Task 2: merged (c3d4e5f)]
-[Ledger: Task 2: complete (commits e5f6a7b..b7c8d9e, review clean)]
-
-...
-
-[After the last wave]
-[Run review-package PLAN_FILE MERGE_BASE HEAD; dispatch sdd-final-reviewer naming Task 2's class, and Tasks 1, 3, 4 as review at final]
-[Read the full result at agent://<id>]
-sdd-final-reviewer: Ledger triage: deferred minors — none block merge. **Mergeable:** yes
-
-[Delete this plan's workspace — the record now lives in git]
-
-Done! Using superpowers:finishing-a-development-branch.
-```
+Clean independent final review and merged fixes →
+superpowers:finishing-a-development-branch WITH workspace/ledger still available.
+Before removing their checkout copy ledger/creation receipts to verified surviving
+checkout, verify readable/complete, record absolute path for ownership gates.
+Git history is not ignored ownership evidence. Only AFTER finishing, receipts
+no longer needed and no cleanup block/deferral, delete THIS plan's workspace.
+If checkout/branch retained, retain workspace/surviving evidence and report paths;
+other plan directories remain untouched.

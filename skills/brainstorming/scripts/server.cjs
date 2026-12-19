@@ -193,7 +193,22 @@ location.replace('/');
 
 const frameTemplate = fs.readFileSync(path.join(__dirname, 'frame-template.html'), 'utf-8');
 const helperScript = fs.readFileSync(path.join(__dirname, 'helper.js'), 'utf-8');
-const helperInjection = '<script>\n' + helperScript + '\n</script>';
+const screenIds = new Map();
+const clearedScreens = new Set();
+
+function clearNewScreenEvents(filename) {
+  if (clearedScreens.has(filename)) return;
+  clearedScreens.add(filename);
+  const eventsFile = path.join(STATE_DIR, 'events');
+  if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
+}
+
+function currentScreen() {
+  const file = getNewestScreen();
+  if (file) clearNewScreenEvents(path.basename(file));
+  if (!screenIds.has(file)) screenIds.set(file, crypto.randomBytes(16).toString('hex'));
+  return { file, id: screenIds.get(file) };
+}
 
 // ========== Helper Functions ==========
 
@@ -374,13 +389,15 @@ function handleRequest(req, res) {
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(bootstrapPage(keyFromQuery));
   } else if (req.method === 'GET' && pathname === '/') {
-    const screenFile = getNewestScreen();
+    const screen = currentScreen();
+    const screenFile = screen.file;
+    const helperInjection = '<script data-screen="' + screen.id + '">\n' + helperScript + '\n</script>';
     let html = screenFile
       ? (raw => isFullDocument(raw) ? raw : wrapInFrame(raw))(fs.readFileSync(screenFile, 'utf-8'))
       : waitingPage();
 
     if (html.includes('</body>')) {
-      html = html.replace('</body>', helperInjection + '\n</body>');
+      html = html.replace('</body>', () => helperInjection + '\n</body>');
     } else {
       html += helperInjection;
     }
@@ -425,6 +442,13 @@ function handleUpgrade(req, socket) {
     'Sec-WebSocket-Accept: ' + accept + '\r\n\r\n'
   );
 
+  const params = new URLSearchParams(req.url.split('?')[1] || '');
+  const current = currentScreen().id;
+  // Старый протокол не получает новых сообщений, но сокет тоже привязан к экрану.
+  const screen = params.has('screen') ? params.get('screen') : current;
+  if (params.has('screen')) {
+    socket.write(encodeFrame(OPCODES.TEXT, Buffer.from(JSON.stringify({ type: 'screen', screen: current }))));
+  }
   let buffer = Buffer.alloc(0);
   clients.add(socket);
 
@@ -444,7 +468,7 @@ function handleUpgrade(req, socket) {
 
       switch (result.opcode) {
         case OPCODES.TEXT:
-          handleMessage(result.payload.toString());
+          if (screen === currentScreen().id) handleMessage(result.payload.toString());
           break;
         case OPCODES.CLOSE:
           socket.end(encodeFrame(OPCODES.CLOSE, Buffer.alloc(0)));
@@ -554,6 +578,8 @@ function startServer() {
     fs.readdirSync(CONTENT_DIR).filter(f => !f.startsWith('.') && f.endsWith('.html'))
   );
 
+  for (const filename of knownFiles) clearedScreens.add(filename);
+
   const server = http.createServer(handleRequest);
   server.on('upgrade', handleUpgrade);
 
@@ -570,8 +596,7 @@ function startServer() {
 
       if (!knownFiles.has(filename)) {
         knownFiles.add(filename);
-        const eventsFile = path.join(STATE_DIR, 'events');
-        if (fs.existsSync(eventsFile)) fs.unlinkSync(eventsFile);
+        clearNewScreenEvents(filename);
         console.log(JSON.stringify({ type: 'screen-added', file: filePath }));
         maybeOpenBrowser();
       } else {

@@ -115,6 +115,7 @@ The session key remains required for HTTP and WebSocket access.
    - Read `$STATE_DIR/events` if it exists — this contains the user's browser interactions (clicks, selections) as JSON lines
    - Merge with the user's terminal text to get the full picture
    - The terminal message is the primary feedback; `state_dir/events` provides structured interaction data
+   - Use the latest `selectedChoices` snapshot for the current screen, not the last clicked `choice`. Later events without a snapshot do not clear it. An empty snapshot means no current selection, not approval; explicit chat feedback takes precedence.
 
 4. **Iterate or advance** — if feedback changes current screen, write a new file (e.g., `layout-v2.html`). Only move to the next question when the current step is validated.
 
@@ -169,6 +170,16 @@ Native buttons and their nested labels keep browser keyboard behavior,
 without a second synthetic click. Do not add another key handler.
 Card previews stack their contents vertically and grow with them;
 avoid fixed heights that clip choices.
+
+Use nonempty, page-unique `data-choice` values. The nearest `.options` or
+`.cards` group selects one item or none: clicking the selected item clears
+it, and another item replaces it. A nearest container with `data-multiselect`
+works with any class and toggles items independently. Without an explicit
+group, choices are independent toggles (for example, a `.choicebar` wrapper).
+Separate and nested groups do not clear one another. `window.selectedChoices`
+contains all selected values in DOM order after each `toggleSelect`;
+`window.selectedChoice` is the last toggled-on value, or a remaining selected
+value/null after deselection.
 
 ## CSS Classes Available
 
@@ -263,12 +274,24 @@ The frame template provides these CSS classes for your content:
 When the user clicks options in the browser, their interactions are recorded to `$STATE_DIR/events` (one JSON object per line). The file is cleared automatically when you push a new screen.
 
 ```jsonl
-{"type":"click","choice":"a","text":"Option A - Simple Layout","timestamp":1706000101}
-{"type":"click","choice":"c","text":"Option C - Complex Grid","timestamp":1706000108}
-{"type":"click","choice":"b","text":"Option B - Hybrid","timestamp":1706000115}
+{"type":"click","choice":"a","text":"Option A - Simple Layout","id":null,"selected":true,"selectedChoices":["a"],"timestamp":1706000101}
+{"type":"click","choice":"b","text":"Option B - Hybrid","id":null,"selected":true,"selectedChoices":["b"],"timestamp":1706000108}
+{"type":"click","choice":"b","text":"Option B - Hybrid","id":null,"selected":false,"selectedChoices":[],"timestamp":1706000115}
 ```
 
-The full event stream shows the user's exploration path — they may click multiple options before settling. The last `choice` event is typically the final selection, but the pattern of clicks can reveal hesitation or preferences worth asking about.
+`choice` identifies the clicked control, not the final selection. Clicks using
+`toggleSelect` add `selected` for that control and `selectedChoices` for the
+whole screen, including `[]` after clearing the last item. Read the latest
+snapshot, even if later legacy clicks have no snapshot. Legacy click-only
+controls and explicit `brainstorm.choice(...)` events keep their existing
+format and do not implicitly clear or replace the snapshot.
+
+Snapshots describe the click time, including when queued offline and sent
+after reconnect. A new screen filename clears the event file and starts its
+own state. Reloading the same document does not restore highlighting or
+generate a user response; its last recorded snapshot still describes the
+last interaction, not the reloaded DOM. No click or empty selection grants
+implementation approval.
 
 If `$STATE_DIR/events` doesn't exist, the user didn't interact with the browser — use only their terminal text.
 
