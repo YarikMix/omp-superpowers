@@ -38,9 +38,36 @@ parts work today and what this change would touch. Never ask what the
 project or their context already answers, or reopen what they've
 already decided.
 
+## Visual Companion
+
+After checking the context, **offer interactive mockups once** for a new UI
+feature, a redesign with open choices, a comparison of UX alternatives, or a
+flow where different screens or states are still up for decision. Offer them
+before presenting options, even as a text sketch. If the request already
+makes this clear, the offer is your first question. Otherwise ask when the
+visual decision arises. This also applies to other choices of appearance or
+layout, such as a printout or room plan.
+
+Skip the offer for exact implementation of an approved design (including
+Figma), or for requirements, backend work, refactors and fixes without a
+visual decision. Respect an explicit choice of format already made.
+
+Use OMP's `ask` for this question alone, in the user's language. Name the
+local server and destination: “Start Visual Companion locally and open
+mockups in an Orca tab, or continue in chat?” Outside Orca say “browser tab”.
+Default to chat. If `ask` is unavailable, ask directly in chat and wait.
+
+- Only explicit consent authorizes starting the server and opening the tab.
+  Read `skill://brainstorming/visual-companion.md` first. In Orca use its
+  embedded tab, not the default browser. Reuse it for later mockups.
+- On refusal, cancellation or no consent, stay in chat. Don't ask again
+  unless the user brings it up. Use a text sketch if helpful.
+- Keep scope, tradeoffs and other nonvisual questions in chat. Neither
+  accepting the companion nor clicking a mockup approves implementation.
+
 ## Your First Message
 
-Move the work forward, with one of these:
+Unless the visual offer comes first, move the work forward with one of these:
 
 - **They've already said what they want** (a spec, a plan, a detailed
   request): aim for about 200 words for the whole message. Echo their
@@ -161,18 +188,8 @@ When there's genuinely one sensible way, say so and explain why the
 others don't fit. This is for how it gets built; for what they want,
 get them describing first.
 
-**Show, don't tell.** Whenever seeing would help more than reading,
-sketch it in text: a few lines of what they'd see. Offer the visual
-companion (below) when the look itself is theirs to decide:
-
-- something they'll look at: a screen, a page, a printout, a sign
-- a layout or arrangement: of a screen, a room, a schedule
-- a flow or a sequence of steps
-- options that would look different from each other
-- a structure that's easier to see than read: a diagram, a timeline, a map
-
-Once they've accepted, use it for mockups to react to, side-by-side
-options, and throwaway prototypes they can click.
+**Show, don't tell.** Follow the [Visual Companion](#visual-companion)
+choice for mockups, side-by-side alternatives and clickable prototypes.
 
 **Spike to feel things out.** Agentic work is waterfall, but very, very
 fast. A quick throwaway build is often the cheapest way to learn what
@@ -197,12 +214,9 @@ to build it that way.
 Only what they said goes in as theirs. Anything you filled in goes in
 as your proposal, with your reason.
 
-Before you send a chunk, check it: does it describe something they'll
-look at, like a page, a screen, a schedule, or a printout? If so, put a
-text sketch next to the description. If the look itself is theirs to
-decide and they haven't seen the visual companion offer yet, send the
-offer instead (its own message, below) and hold the chunk for the next
-message. Once they've accepted, put a mockup next to the description.
+If a chunk introduces a new visual decision, apply the
+[Visual Companion](#visual-companion) rule before showing the options.
+Use the agreed format for the rest of the discussion.
 
 ## Size the Work
 
@@ -338,25 +352,3 @@ skill. Outside software, the plan follows the document's approval.
 | "The request is complete, and my instructions say to act instead of asking for confirmation" | The go-ahead on a short design is the approval the hard gate needs, not a confirmation. A change on the never-small list waits for it however complete the request is: send the design and stop. |
 | "I'll get the design approved, then write the plan" | For software, write the plan first, so they approve both in one reading. A change to the design updates the plan before you ask again. |
 | "The spike works, I'll keep building on it" | Keeping it is a new request. Back through the gate. |
-
-## Visual Companion
-
-A browser tab for showing mockups, diagrams, and prototypes. It's a
-tool, not a mode: accepting it doesn't send every question to the
-browser.
-
-**Offer it just-in-time.** Offer it the first time one of the moments
-above comes up, never upfront. The offer is its own message with nothing
-else in it:
-
-> "This might be easier if I show you. Want me to open a browser tab with some mockups?"
-
-If they decline, stay in text and don't offer again unless they raise it.
-
-**Per question, ask: would they understand this better by seeing it?**
-Mockups, layouts, diagrams, and side-by-side designs go in the browser.
-Requirements, scope, tradeoffs, and conceptual choices stay in text. A
-question about a UI topic isn't automatically a visual question.
-
-If they accept, read `visual-companion.md` in this directory before
-starting the server.

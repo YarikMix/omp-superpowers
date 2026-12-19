@@ -10,6 +10,8 @@ Before any reply, question or tool call, read each requested or plausibly applic
 
 Speed never overrides approval. Even with a complete request, read skill://brainstorming before edits involving security, auth, concurrency, money or data migration, changing existing behavior, or adding a config file, stored format, interface other code builds on or dependency. Wait for the required approval.
 
+For new UI or open visual/UX choices, follow brainstorming's Visual Companion rule: offer once via \`ask\` before showing options; never launch without consent. Skip fixed designs.
+
 The sole receiving-code-review owner is \`@omp-utils/code-review\`; never fall back to upstream/vendor copies. Ponytail never overrides SDD requirements, approvals, checks or reviewer contracts.
 
 Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/omp-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.

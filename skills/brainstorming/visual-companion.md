@@ -4,7 +4,7 @@ Browser-based visual brainstorming companion for showing mockups, diagrams, and 
 
 ## When to Use
 
-Decide per-question, not per-session. The test: **would the user understand this better by seeing it than reading it?**
+Follow the [one-time offer and consent rule](SKILL.md#visual-companion) first. Once accepted, use the tab only for visual decisions. A selection is feedback, not approval to implement.
 
 **Use the browser** when the content itself is visual:
 
@@ -37,11 +37,22 @@ Use the absolute skill-file path returned by that reader to locate this
 directory's `scripts/`; do not guess a plugin cache or use the project's cwd.
 Set `COMPANION_SCRIPTS` below to that verified absolute scripts directory.
 
-Start only after approval of the visual companion and browser opening:
+Start only after explicit approval of the local server and browser tab.
+Set `PROJECT_DIR` to the project root. Choose **one** opening method:
+
+- **In an Orca workspace:** follow `skill://orca-cli` to resolve the CLI and
+  its browser instructions. Start the server **without `--open`**, as below.
+  After writing the first screen, open the exact returned URL once with
+  `orca tab create --url "$url" --focus --json` (substitute the resolved CLI).
+  Keep the returned `browserPageId` and verify the screen in that tab. New
+  files update the same tab automatically. If the CLI is unavailable or the
+  tab fails to open, give the user the link in chat. Don't launch an external
+  browser or retry an uncertain tab creation blindly.
+- **Outside Orca:** for an approved default browser, add `--open` to the
+  server command. The first screen opens the browser; do not open it again.
 
 ```bash
-# Абсолютный путь из ответа OMP; файлы остаются в проекте.
-bash "$COMPANION_SCRIPTS/start-server.sh" --project-dir /path/to/project --open --background
+bash "$COMPANION_SCRIPTS/start-server.sh" --project-dir "$PROJECT_DIR" --background
 
 # Returns: {"type":"server-started","port":52341,
 #           "url":"http://localhost:52341/?key=ab12…",
@@ -49,7 +60,9 @@ bash "$COMPANION_SCRIPTS/start-server.sh" --project-dir /path/to/project --open 
 #           "state_dir":"/path/to/project/.superpowers/brainstorm/12345-1706000000/state"}
 ```
 
-Save `screen_dir` and `state_dir` from the response. With `--open`, the browser opens itself when you push the first screen — you don't need to ask the user to open it, but still share the URL as a fallback (headless/remote setups won't auto-open).
+Save `url`, `screen_dir` and `state_dir` from the response. Use the parent
+of `state_dir` as `SESSION_DIR` for cleanup. Share the URL only with the
+user in this session, never in commits or public reports.
 
 **The URL contains a session key (`?key=…`).** The server rejects any request
 without it, so always give the user the **complete** URL from the `url` field —
@@ -91,7 +104,7 @@ The session key remains required for HTTP and WebSocket access.
    - Use semantic filenames: `platform.html`, `visual-style.html`, `layout.html`
    - **Never reuse filenames** — each screen gets a fresh file
    - Use your file-creation tool — **never use cat/heredoc** (dumps noise into terminal)
-   - Server automatically serves the newest file
+   - Server automatically serves the newest file. Open the approved tab once as described above. On restart, reuse the existing tab if it reconnects; if the URL changes, share the new link instead of opening another tab. Do not repeat `--open` for a tab that already exists.
 
 2. **Tell user what to expect and end your turn:**
    - Remind them of the URL (every step, not just first)

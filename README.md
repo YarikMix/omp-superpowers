@@ -36,6 +36,10 @@ The bootstrap belongs on every main-session request immediately after initial co
 
 Specs and plans use `docs/specs/` and `docs/plans/`; temporary briefs, reports and ledgers use ignored `.superpowers/sdd/`. Helpers run from the target git working tree by absolute path through Bash, including nested helpers; a missing executable bit is not an installation prerequisite. Outside a committed working tree they stop rather than select the repository holding the plan.
 
+### Visual Companion
+
+For a new UI feature or an open design choice, brainstorming offers interactive mockups through `ask` before showing alternatives. Choose chat to decline or accept a local preview. In Orca, revisions appear in the same embedded tab. Click an option and reply in chat; that feedback does not authorize implementation. An approved Figma layout or a nonvisual fix needs no offer.
+
 ### The five seats
 
 | Agent | Shipped model · thinking | Fallback |
