@@ -9,6 +9,7 @@
 # (named per range, so a re-review after fixes gets a distinct fresh file).
 # The repository is the one sdd-repo names; -C DIR runs as if started in DIR,
 # as in sdd-workspace.
+# Перенос upstream: безопасная запись и восстановление артефактов плана.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -26,14 +27,20 @@ fi
 plan=$1
 base=$2
 head=$3
-[ -f "$plan" ] || { echo "no such plan file: $plan" >&2; exit 2; }
 
 # Invoke via bash rather than direct exec: some extractors (Python zipfile)
 # strip Unix exec bits when unpacking marketplace packages (#2040).
 repo=$("${BASH:-bash}" "$here/sdd-repo" --with-commit)
 
-git -C "$repo" rev-parse --verify --quiet "$base" >/dev/null || { echo "bad BASE: $base" >&2; exit 2; }
-git -C "$repo" rev-parse --verify --quiet "$head" >/dev/null || { echo "bad HEAD: $head" >&2; exit 2; }
+dir=""
+if [ ! -f "$plan" ]; then
+  dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+fi
+
+base_commit=$(git -C "$repo" rev-parse --verify --quiet "${base}^{commit}") || { echo "bad BASE: $base" >&2; exit 2; }
+head_commit=$(git -C "$repo" rev-parse --verify --quiet "${head}^{commit}") || { echo "bad HEAD: $head" >&2; exit 2; }
+base=$base_commit
+head=$head_commit
 
 # Range guards (exit 3): a wrong-branch HEAD yields a range that is empty or
 # not rooted at BASE; either would silently produce a bogus review package.
@@ -51,7 +58,7 @@ fi
   echo "# Review package: ${base}..${head}"
   echo
   echo "## Commits"
-  git -C "$repo" log --oneline "${base}..${head}"
+  git -C "$repo" log --format=medium "${base}..${head}"
   echo
   echo "## Files changed"
   git -C "$repo" diff --stat "${base}..${head}"

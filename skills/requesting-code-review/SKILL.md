@@ -9,6 +9,15 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 
 **Core principle:** Review early, review often.
 
+In SDD or inline plan execution, the active controller owns review dispatch
+and recovery. Use its existing task/final review once; implementers report
+back without requesting a duplicate review. Before final review the
+controller supplies evidence for the plan's mandatory closing checks
+(command, exit status, relevant output, HEAD and plan revision), not just
+completed tasks. The reviewer independently verifies the change; these
+checks do not replace its judgment. Preserve private logs locally and
+carry only sanitized genuinely deferred findings into a PR.
+
 ## When to Request Review
 
 **Mandatory:**

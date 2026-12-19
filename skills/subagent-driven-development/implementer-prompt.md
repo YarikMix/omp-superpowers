@@ -21,7 +21,10 @@ Use this template when dispatching an implementer subagent.
     ## Task Description
 
     Read your task brief first: [BRIEF_FILE]
-    It contains the full task text from the plan.
+    It contains the plan header (context and binding Global Constraints),
+    then the full text of this task. Implement only that task: the header
+    is not a dispatch of the whole plan. Plan-level closing checks belong
+    to the controller and are excluded from the last task's brief.
 
     Spec: [SPEC_FILE]
     Plan: [PLAN_FILE] (task scope only; do not read the whole plan)

@@ -70,9 +70,7 @@ Leave every other task unmarked.
 **Every plan MUST start with this header:**
 
 ```markdown
-# [Feature Name] Implementation Plan
-
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+# [Feature Name] Plan
 
 **Goal:** [One sentence describing what this builds]
 
@@ -114,7 +112,7 @@ owns the code, in that task's own step style.]
 
 **Files:**
 - Create: `exact/path/to/file.py`
-- Modify: `exact/path/to/existing.py:123-145`
+- Modify: `exact/path/to/existing.py`
 - Test: `tests/exact/path/to/test.py`
 
 **Interfaces:**
@@ -151,9 +149,20 @@ Expected: PASS
 
 Read `help://eval/commit`. In `eval`, create `d = await commit.draft()`,
 select only this task's changes, then
-`await d.commit("feat: add specific feature")`. Do not stage in the shared
+`await d.commit("Add specific feature")`. Do not stage in the shared
 index or substitute a shell git commit.
 ````
+
+## Closing Checks
+
+After the last task, add a plan-level `## Closing Checks` section with
+every required integrated verification: exact command, expected output and
+checkout/scope. Both execution controllers run these before final review,
+record command, exit status, relevant output and current HEAD/plan revision,
+and rerun checks invalidated by final fixes or recovery without current
+evidence. Failure blocks acceptance; a reviewer still verifies independently.
+Use `## Author Notes` for optional plan-author self-review or handoff prose,
+not mandatory checks. Neither footer belongs in the last implementer's brief.
 
 ## What a Step Contains
 
