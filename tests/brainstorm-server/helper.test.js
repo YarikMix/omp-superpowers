@@ -262,6 +262,27 @@ test('non-native choices enter Tab order without overriding authored semantics',
   assert.strictEqual(c.button.getAttribute('tabindex'), null);
 });
 
+test('native toggle buttons initialize aria without replacing explicit attributes', () => {
+  const c = choiceFixture();
+  const selected = c.element('button', null, 'selected');
+  selected.classList.add('selected');
+  const explicit = c.element('button', null, 'explicit');
+  explicit.setAttribute('aria-pressed', 'mixed');
+  explicit.setAttribute('role', 'switch');
+  explicit.setAttribute('tabindex', '-1');
+  const input = c.element('input', null, 'input');
+  c.e.boot();
+  assert.strictEqual(c.button.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(selected.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(explicit.getAttribute('aria-pressed'), 'mixed');
+  assert.strictEqual(explicit.getAttribute('role'), 'switch');
+  assert.strictEqual(explicit.getAttribute('tabindex'), '-1');
+  assert.strictEqual(c.button.getAttribute('role'), null);
+  assert.strictEqual(c.button.getAttribute('tabindex'), null);
+  assert.strictEqual(input.getAttribute('aria-pressed'), null);
+  assert.strictEqual(c.e.sent.length, 0);
+});
+
 test('Enter and Space use one click path and synchronize single selection aria', () => {
   const c = choiceFixture(); c.e.boot(); c.e.last().open();
   c.key(c.label, 'Enter');

@@ -139,7 +139,10 @@
   }
 
   document.querySelectorAll('[data-choice]').forEach((el) => {
-    if (isNativeControl(el)) return;
+    if (isNativeControl(el)) {
+      if (el.tagName === 'BUTTON' && !el.hasAttribute('aria-pressed')) syncAriaPressed(el);
+      return;
+    }
     if (!el.hasAttribute('role')) el.setAttribute('role', 'button');
     if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '0');
     if (!el.hasAttribute('aria-pressed')) syncAriaPressed(el);
