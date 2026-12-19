@@ -84,13 +84,15 @@ console.log('\n--- Reconnect state machine (mocked browser) ---');
 
 // Drive helper.js's browser code against mocked DOM/WebSocket/timers/clock so we
 // can exercise the actual reconnect/status/tombstone behaviour, not just grep it.
-function makeEnv() {
+function makeEnv(choices = []) {
+  const listeners = {};
+  const sent = [];
   const state = { now: 1000, timers: [], reloads: 0, replacements: [], appended: [], sessionKey: 'stored-key-abc' };
   const sockets = [];
   const statusEl = { textContent: '', style: { setProperty() {} } };
   class FakeWS {
     constructor(url) { this.url = url; this.readyState = 0; this.onopen = this.onclose = this.onmessage = this.onerror = null; sockets.push(this); }
-    send() {}
+    send(payload) { sent.push(JSON.parse(payload)); }
     close() { this.readyState = 3; if (this.onclose) this.onclose(); }
     open() { this.readyState = 1; if (this.onopen) this.onopen(); }
   }
@@ -107,9 +109,10 @@ function makeEnv() {
     },
     document: {
       querySelector: (s) => s === '.status' ? statusEl : null,
+      querySelectorAll: () => choices,
       getElementById: () => null,
       createElement: () => ({ style: {}, id: '' }),
-      addEventListener() {},
+      addEventListener(type, fn) { (listeners[type] ||= []).push(fn); },
       body: { appendChild: (el) => state.appended.push(el) }
     },
     WebSocket: FakeWS,
@@ -119,7 +122,12 @@ function makeEnv() {
     console
   };
   return {
-    state, statusEl, sockets,
+    state, statusEl, sockets, sent, window: env.window,
+    dispatch(type, target, options = {}) {
+      const event = { target, defaultPrevented: false, preventDefault() { this.defaultPrevented = true; }, ...options };
+      (listeners[type] || []).forEach(fn => fn(event));
+      return event;
+    },
     boot() { new Function(...Object.keys(env), src)(...Object.values(env)); },
     advance(ms) { state.now += ms; },
     last() { return sockets[sockets.length - 1]; },
@@ -191,6 +199,114 @@ test('reloads to recover when tombstoned and no sessionStorage key is present', 
   e.fireReconnect(); e.last().open();                    // server back (e.g. cookie-only page)
   assert.strictEqual(e.state.reloads, 1, 'reloads once on recovery');
   assert.deepStrictEqual(e.state.replacements, []);
+});
+
+// Минимальная граница DOM: настоящие обработчики helper исполняются без браузера.
+function choiceFixture(multiselect = false) {
+  const choices = [];
+  const container = {
+    dataset: multiselect ? { multiselect: '' } : {},
+    querySelectorAll: () => choices
+  };
+  const e = makeEnv(choices);
+  function element(tag, parent = null, choice = null) {
+    const attrs = new Map();
+    const classes = new Set();
+    const el = {
+      tagName: tag.toUpperCase(), parent, dataset: choice === null ? {} : { choice },
+      textContent: choice || '', id: '', isContentEditable: false,
+      matches(selector) {
+        return selector.split(',').some(s => s.trim() === tag ||
+          (s.trim() === '[data-choice]' && choice !== null));
+      },
+      closest(selector) {
+        if (selector === '.options') return container;
+        if (selector === '.cards') return null;
+        return el.matches(selector) ? el : parent?.closest(selector) || null;
+      },
+      hasAttribute: n => attrs.has(n),
+      getAttribute: n => attrs.get(n) ?? null,
+      setAttribute: (n, v) => attrs.set(n, String(v)),
+      classList: {
+        contains: n => classes.has(n), add: n => classes.add(n), remove: n => classes.delete(n),
+        toggle(n) { if (classes.has(n)) classes.delete(n); else classes.add(n); }
+      },
+      click() { e.window.toggleSelect(el); e.dispatch('click', el); }
+    };
+    if (choice !== null) choices.push(el);
+    return el;
+  }
+  const a = element('div', null, 'a');
+  const b = element('div', null, 'b');
+  const button = element('button', null, 'native');
+  const label = element('span', a);
+  const buttonLabel = element('span', button);
+  const input = element('input', a);
+  const editable = element('div', a);
+  editable.isContentEditable = true;
+  return { e, a, b, button, label, buttonLabel, input, editable, element,
+    key(target, key, options) { return e.dispatch('keydown', target, { key, ...options }); } };
+}
+
+test('non-native choices enter Tab order without overriding authored semantics', () => {
+  const c = choiceFixture();
+  c.b.setAttribute('role', 'switch');
+  c.b.setAttribute('tabindex', '-1');
+  c.e.boot();
+  assert.strictEqual(c.a.getAttribute('role'), 'button');
+  assert.strictEqual(c.a.getAttribute('tabindex'), '0');
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.b.getAttribute('role'), 'switch');
+  assert.strictEqual(c.b.getAttribute('tabindex'), '-1');
+  assert.strictEqual(c.button.getAttribute('role'), null);
+  assert.strictEqual(c.button.getAttribute('tabindex'), null);
+});
+
+test('Enter and Space use one click path and synchronize single selection aria', () => {
+  const c = choiceFixture(); c.e.boot(); c.e.last().open();
+  c.key(c.label, 'Enter');
+  assert.strictEqual(c.e.sent.length, 1);
+  assert.strictEqual(c.e.sent[0].choice, 'a');
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(c.key(c.b, ' ').defaultPrevented, true);
+  assert.strictEqual(c.e.sent.length, 2);
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.b.getAttribute('aria-pressed'), 'true');
+  c.key(c.b, ' ', { repeat: true });
+  c.key(c.a, 'Enter', { repeat: true });
+  assert.strictEqual(c.e.sent.length, 2);
+  c.button.click();
+  assert.strictEqual(c.e.sent.length, 3);
+  assert.strictEqual(c.button.getAttribute('aria-pressed'), 'true');
+  c.a.click();
+  assert.strictEqual(c.button.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.button.classList.contains('selected'), false);
+});
+
+test('multiselect toggles aria independently', () => {
+  const c = choiceFixture(true); c.e.boot(); c.e.last().open();
+  c.key(c.a, ' '); c.key(c.b, 'Enter'); c.key(c.a, ' ');
+  assert.strictEqual(c.a.getAttribute('aria-pressed'), 'false');
+  assert.strictEqual(c.b.getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(c.e.sent.length, 3);
+});
+
+test('native descendants, editable text, modifiers and handled keys never synthesize clicks', () => {
+  const c = choiceFixture(); c.e.boot(); c.e.last().open();
+  const nativeChildren = ['a', 'select', 'textarea'].map(tag => c.element('span', c.element(tag, c.a)));
+  for (const target of [c.button, c.buttonLabel, c.input, c.editable, ...nativeChildren]) {
+    for (const key of ['Enter', ' ']) assert.strictEqual(c.key(target, key).defaultPrevented, false);
+  }
+  for (const options of [{ altKey: true }, { ctrlKey: true }, { metaKey: true }, { defaultPrevented: true }]) {
+    c.key(c.a, 'Enter', options);
+  }
+  c.key(c.a, 'Tab');
+  assert.strictEqual(c.e.sent.length, 0);
+  // Нативный click приходит от браузера, а не от обработчика клавиатуры helper.
+  c.e.window.toggleSelect(c.button);
+  c.e.dispatch('click', c.buttonLabel);
+  assert.strictEqual(c.e.sent.length, 1);
+  assert.strictEqual(c.e.sent[0].choice, 'native');
 });
 
 console.log(`\n--- Results: ${passed} passed, ${failed} failed ---`);

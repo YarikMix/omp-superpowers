@@ -26,24 +26,10 @@ fail() {
   failed=$((failed + 1))
 }
 
-make_fake_uname() {
-  local fake_bin="$1"
-  cat > "$fake_bin/uname" <<'EOF'
-#!/usr/bin/env bash
-if [[ "${1:-}" == "-s" ]]; then
-  echo "MINGW64_NT-10.0"
-else
-  /usr/bin/uname "$@"
-fi
-EOF
-  chmod +x "$fake_bin/uname"
-}
-
 echo ""
 echo "--- start-server.sh platform detection ---"
 
 mkdir -p "$TEST_DIR/fake-bin" "$TEST_DIR/project"
-make_fake_uname "$TEST_DIR/fake-bin"
 
 cat > "$TEST_DIR/fake-bin/node" <<'EOF'
 #!/usr/bin/env bash
@@ -55,15 +41,15 @@ chmod +x "$TEST_DIR/fake-bin/node"
 
 captured=$(
   PATH="$TEST_DIR/fake-bin:$PATH" \
-    MSYSTEM="" \
+    MSYSTEM="MINGW64" \
     bash "$START_SCRIPT" --project-dir "$TEST_DIR/project" --foreground 2>/dev/null || true
 )
 owner_pid_value=$(echo "$captured" | grep "CAPTURED_OWNER_PID=" | head -1 | sed 's/CAPTURED_OWNER_PID=//')
 
 if [[ "$owner_pid_value" == "" || "$owner_pid_value" == "__UNSET__" ]]; then
-  pass "clears BRAINSTORM_OWNER_PID when uname reports a Windows-like shell"
+  pass "clears BRAINSTORM_OWNER_PID when MSYSTEM identifies a Windows-like shell"
 else
-  fail "clears BRAINSTORM_OWNER_PID when uname reports a Windows-like shell" \
+  fail "clears BRAINSTORM_OWNER_PID when MSYSTEM identifies a Windows-like shell" \
        "expected empty or unset, got '$owner_pid_value'"
 fi
 
@@ -97,14 +83,14 @@ chmod +x "$TEST_DIR/fake-bin/node"
 
 captured=$(
   PATH="$TEST_DIR/fake-bin:$PATH" \
-    MSYSTEM="" \
+    MSYSTEM="MINGW64" \
     bash "$START_SCRIPT" --project-dir "$TEST_DIR/project" 2>/dev/null || true
 )
 
 if echo "$captured" | grep -q "FOREGROUND_MODE=true"; then
-  pass "auto-foregrounds when uname reports a Windows-like shell"
+  pass "auto-foregrounds when MSYSTEM identifies a Windows-like shell"
 else
-  fail "auto-foregrounds when uname reports a Windows-like shell" \
+  fail "auto-foregrounds when MSYSTEM identifies a Windows-like shell" \
        "expected foreground node path, got: $captured"
 fi
 
@@ -153,6 +139,42 @@ for relative_dir in "." "new project dir"; do
          "no server.pid under '$brainstorm_dir/state', output: $captured"
   fi
 done
+
+echo ""
+echo "--- start-server.sh malformed arguments ---"
+
+# Таймаут ограничивает регрессию shift 2: зависший launcher не оставляет процессов.
+if node - "$START_SCRIPT" "$TEST_DIR" <<'NODE'
+const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
+const fs = require('node:fs');
+const [script, root] = process.argv.slice(2);
+const flags = ['--project-dir', '--host', '--url-host', '--idle-timeout-minutes'];
+for (const flag of flags) {
+  for (const tail of [[], [''], ['--foreground']]) {
+    const result = spawnSync('bash', [script, flag, ...tail], {
+      cwd: root, encoding: 'utf8', timeout: 1500, maxBuffer: 65536
+    });
+    assert.equal(result.error, undefined, `${flag}: must terminate promptly`);
+    assert.equal(result.status, 1, `${flag}: must reject missing value`);
+    assert.equal(JSON.parse(result.stdout).error, `Missing value for ${flag}`);
+  }
+}
+for (const value of ['0', '-1', 'bad', '1.5']) {
+  const result = spawnSync('bash', [script, '--idle-timeout-minutes', value], {
+    cwd: root, encoding: 'utf8', timeout: 1500
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(result.status, 1);
+  assert.match(JSON.parse(result.stdout).error, /positive integer/);
+}
+assert.equal(fs.existsSync(`${root}/.superpowers`), false);
+NODE
+then
+  pass "rejects missing, empty, flag-valued and invalid timeout arguments before launch"
+else
+  fail "rejects malformed arguments" "launcher did not reject promptly and cleanly"
+fi
 
 echo ""
 echo "--- Results: $passed passed, $failed failed ---"
