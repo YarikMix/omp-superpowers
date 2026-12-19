@@ -1,6 +1,6 @@
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 
-const BOOTSTRAP_MARKER = "superpowers:using-superpowers bootstrap for pi";
+const BOOTSTRAP_MARKER = "superpowers:using-superpowers bootstrap for omp";
 
 const bootstrap = `<EXTREMELY_IMPORTANT>
 ${BOOTSTRAP_MARKER}
@@ -15,21 +15,20 @@ The sole receiving-code-review owner is \`@omp-utils/code-review\`; never fall b
 Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/pi-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.
 </EXTREMELY_IMPORTANT>`;
 
-export default function superpowersPiExtension(pi: ExtensionAPI) {
+export default function superpowers(omp: ExtensionAPI) {
 	let injectBootstrap = true;
 
-	pi.on("session_start", async () => {
+	omp.on("session_start", async () => {
 		injectBootstrap = true;
 	});
 
-	pi.on("session_compact", async () => {
+	omp.on("session_compact", async () => {
 		injectBootstrap = true;
 	});
 
-	// Messages returned from a context handler are sent to the provider but never
-	// written to session history, so the bootstrap has to be injected into every
-	// provider request, on every prompt, for the whole session.
-	pi.on("context", async (event, ctx) => {
+	// OMP не сохраняет результат context в истории, поэтому добавляем
+	// инструкции к каждому запросу провайдера.
+	omp.on("context", async (event, ctx) => {
 		if (ctx?.agent?.kind === "sub") return;
 		if (!injectBootstrap) return;
 		if (event.messages.some(messageContainsBootstrap)) return;

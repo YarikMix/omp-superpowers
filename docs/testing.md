@@ -8,16 +8,16 @@ Run the checks covering your change from the repository root. CI uses Node 24 an
 
 ```bash
 bash scripts/check-npm-package.sh
-node --test tests/pi/test-pi-extension.mjs
-bash tests/pi/test-sdd-workspace.sh
-bash tests/pi/test-executing-plans-scripts.sh
-bash tests/pi/test-worktree-path-policy.sh
+node --test tests/omp/test-omp-extension.mjs
+bash tests/omp/test-sdd-workspace.sh
+bash tests/omp/test-executing-plans-scripts.sh
+bash tests/omp/test-worktree-path-policy.sh
 bash tests/diagnosing-superpowers/test-skill-structure.sh
 node tests/brainstorm-server/branding.test.js
 ```
 
 - The package check validates the personal identity, native manifest, receiving-skill exclusion, `<upstream version>-omp.<n>` format and pinned obra release in `SOURCE.md`. It compares the exact dry-run tarball with existing tracked runtime files, tolerating pending deletions, and rejects foreign-host distributions, tool maps and obsolete spec paths. Release validation runs the same check without publishing.
-- `tests/pi/` covers extension lifecycle, role contracts, portable SDD workspace and execution helpers, and native worktree ownership policy.
+- `tests/omp/` loads the entry declared in `package.json#omp.extensions` and covers extension lifecycle, role contracts, portable SDD workspace and execution helpers, and native worktree ownership policy.
 - `tests/diagnosing-superpowers/test-skill-structure.sh` checks the diagnostic skill's structure and privacy rules.
 - `tests/brainstorm-server/` contains visual companion tests. The standalone branding check uses plain Node and verifies real authenticated HTML, local branding across telemetry flags, and the missing-package version fallback without new dependencies. Run other focused server checks when changing the behavior they cover.
 

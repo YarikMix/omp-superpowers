@@ -45,7 +45,7 @@ while IFS= read -r -d '' path; do
   fail "foreign host distribution or tool map: $path"
 done < <(git ls-files --cached --others --exclude-standard -z -- \
   .agents .antigravity-plugin .claude-plugin .codex-plugin .cursor-plugin \
-  .devin-plugin .hermes-plugin .kimi-plugin .muse-plugin .opencode \
+  .devin-plugin .hermes-plugin .kimi-plugin .muse-plugin .opencode .pi/extensions \
   GEMINI.md gemini-extension.json index.js hooks assets .version-bump.json \
   scripts/bump-version.sh scripts/package-codex-plugin.sh \
   scripts/render-antigravity-logo.sh scripts/sync-to-codex-plugin.sh \
@@ -57,10 +57,10 @@ done < <(git ls-files --cached --others --exclude-standard -z -- \
   skills/writing-skills/references/anthropic-best-practices.md)
 
 # Удалённые, но ещё не закоммиченные файлы не входят в ожидаемый пакет.
-runtime=()
+runtime=(extensions/superpowers.ts)
 while IFS= read -r -d '' path; do
   [[ -f "$path" ]] && runtime+=("$path")
-done < <(git ls-files -z .omp-plugin .pi/extensions agents skills)
+done < <(git ls-files -z .omp-plugin agents skills)
 
 # The tarball holds exactly what omp loads (the extension, skills, agents) plus
 # the docs npm always ships: nothing missing, nothing extra.

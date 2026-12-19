@@ -8,23 +8,20 @@ import test from 'node:test';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, '../..');
 const packageJsonPath = resolve(repoRoot, 'package.json');
-const extensionPath = resolve(repoRoot, '.pi/extensions/superpowers.ts');
+const pkg = JSON.parse(await readFile(packageJsonPath, 'utf8'));
 const piToolsPath = resolve(repoRoot, 'skills/using-superpowers/references/pi-tools.md');
 
-async function readPackageJson() {
-  return JSON.parse(await readFile(packageJsonPath, 'utf8'));
-}
-
 async function loadExtension() {
+  const extensionPath = resolve(repoRoot, pkg.omp.extensions[0]);
   const handlers = new Map();
-  const pi = {
+  const omp = {
     on(event, handler) {
       if (!handlers.has(event)) handlers.set(event, []);
       handlers.get(event).push(handler);
     },
   };
   const mod = await import(pathToFileURL(extensionPath).href + `?cachebust=${Date.now()}-${Math.random()}`);
-  mod.default(pi);
+  mod.default(omp);
   return { handlers };
 }
 
@@ -34,8 +31,7 @@ function firstHandler(handlers, event) {
   return eventHandlers[0];
 }
 
-// Fire an event the way pi does: every registered handler runs, and an event
-// the extension does not subscribe to is a no-op.
+// OMP вызывает только обработчики, подписанные на событие.
 async function emit(handlers, event, payload) {
   for (const handler of handlers.get(event) ?? []) {
     await handler({ type: event, ...payload }, {});
@@ -58,18 +54,17 @@ function assertPersonalBootstrap(message) {
   assert.ok(Buffer.byteLength(text) <= 3000, 'per-request bootstrap exceeds 3000 UTF-8 bytes');
   assert.match(text, /skill:\/\/brainstorming/);
   assert.match(text, /Ponytail never overrides SDD/);
-  assert.equal(text.split('superpowers:using-superpowers bootstrap for pi').length - 1, 1);
+  assert.equal(text.split('superpowers:using-superpowers bootstrap for omp').length - 1, 1);
 }
 
-test('package.json declares a pi package with skills and extension resources', async () => {
-  const pkg = await readPackageJson();
-
-  assert.ok(pkg.keywords.includes('pi-package'));
-  assert.deepEqual(pkg.pi.skills, ['./skills']);
-  assert.deepEqual(pkg.pi.extensions, ['./.pi/extensions/superpowers.ts']);
+test('OMP discovers the extension and skills without a legacy package manifest', () => {
+  assert.ok(!('pi' in pkg));
+  assert.ok(!pkg.keywords.includes('pi-package'));
+  assert.deepEqual(pkg.omp.skills, ['./skills']);
+  assert.deepEqual(pkg.omp.extensions, ['./extensions/superpowers.ts']);
 });
 
-test('extension leaves package skill discovery to Pi and registers lifecycle hooks', async () => {
+test('extension leaves package skill discovery to OMP and registers lifecycle hooks', async () => {
   const { handlers } = await loadExtension();
 
   assert.equal((handlers.get('resources_discover') ?? []).length, 0, 'extension must not bypass package skill filters');
@@ -124,10 +119,8 @@ test('first SDD assignment can reach the worker contract from the provider messa
   assert.match(section, /sdd-implementer/);
 });
 
-// pi emits agent_start/agent_end around every user prompt, not once per
-// session, and the messages a context handler returns are never written back
-// to session history. So every provider request of every prompt needs the
-// bootstrap injected again (#2083).
+// OMP не сохраняет результат context в истории. Повторная отправка нужна
+// на каждом запросе к провайдеру, в том числе после agent_end (#2083).
 test('every provider request of every prompt in a session carries the bootstrap', async () => {
   const { handlers } = await loadExtension();
   const context = firstHandler(handlers, 'context');
@@ -178,7 +171,7 @@ test('session_compact injects bootstrap after compaction summaries, not before c
   assertPersonalBootstrap(result.messages[1]);
 });
 
-test('pi tools reference documents pi-specific mappings', async () => {
+test('OMP tools reference maps dispatch and tracking to native tools', async () => {
   assert.equal(existsSync(piToolsPath), true, 'pi-tools.md should exist');
   const text = await readFile(piToolsPath, 'utf8');
 
@@ -201,7 +194,7 @@ test('pi tools reference documents pi-specific mappings', async () => {
   );
 });
 
-test('pi tools seat table lists exactly the agents shipped in agents/*.md', async () => {
+test('OMP seat table lists exactly the agents shipped in agents/*.md', async () => {
   const agentsDir = resolve(repoRoot, 'agents');
   const names = [];
   for (const file of (await readdir(agentsDir)).filter((f) => f.endsWith('.md'))) {
