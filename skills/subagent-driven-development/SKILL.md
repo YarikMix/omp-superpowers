@@ -159,8 +159,11 @@ digraph process {
     "More waves remain?" [shape=diamond];
     "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [shape=box];
     "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" [shape=box];
-    "Final review clean: delete this plan's workspace" [shape=box];
+    "Final review clean: keep workspace and receipts through finishing" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "Receipts no longer needed and cleanup not blocked or deferred?" [shape=diamond];
+    "Delete only this plan's workspace" [shape=box];
+    "Retain workspace and surviving ownership evidence" [shape=box];
 
     "Setup: worktree, ledger check, read plan, pre-flight scan: review list + waves" -> "Start the next wave: a worktree per task when it has 2+";
     "Start the next wave: a worktree per task when it has 2+" -> "Dispatch implementer subagent (./implementer-prompt.md)";
@@ -194,8 +197,11 @@ digraph process {
     "More waves remain?" -> "Start the next wave: a worktree per task when it has 2+" [label="yes"];
     "More waves remain?" -> "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" [label="no"];
     "Dispatch final reviewer: sdd-final-reviewer (package + ledger lines + the tasks left to it; its agent file governs the output)" -> "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals";
-    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Use superpowers:finishing-a-development-branch";
+    "Final findings? ONE fix dispatch, one scoped re-review, adjudicate residuals" -> "Final review clean: keep workspace and receipts through finishing";
+    "Final review clean: keep workspace and receipts through finishing" -> "Use superpowers:finishing-a-development-branch";
+    "Use superpowers:finishing-a-development-branch" -> "Receipts no longer needed and cleanup not blocked or deferred?";
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Delete only this plan's workspace" [label="yes"];
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Retain workspace and surviving ownership evidence" [label="no"];
 }
 ```
 
@@ -1130,12 +1136,19 @@ Remove a leftover as in Complete the task, or name it in your final message
 whenever any cleanup gate prevents removal. A leftover is not permission
 to force cleanup or delete its branch.
 
-When the final whole-branch review is clean and its fixes are merged,
-delete this plan's workspace (`rm -rf <workspace>`) — the git history is
-the record now. Sibling directories belong to other plans; leave them
-alone.
+When the final whole-branch review is clean and its fixes are merged, use
+superpowers:finishing-a-development-branch **with this plan's workspace and
+ledger still available**. Before removing a checkout that contains them,
+copy this plan's ledger and creation receipts to a verified surviving
+checkout and verify they remain readable and complete there; record that
+absolute path and use it for finishing's ownership gates. Git history
+cannot replace ignored, uncommitted ownership proof.
 
-Use superpowers:finishing-a-development-branch.
+Only after finishing, when its receipts are no longer needed and cleanup
+is neither blocked nor deferred, delete this plan's workspace directory.
+If finishing preserves a checkout or branch, retain the workspace and
+surviving evidence for later cleanup and report their paths. Sibling
+directories belong to other plans; leave them alone.
 
 ## Common Rationalizations
 

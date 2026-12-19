@@ -143,26 +143,38 @@ work away. Confirm first:
 
 ```
 This will permanently delete:
-- Branch <name>
-- All commits: <commit-list>
+- Branch <name> at tip <full-tip-SHA>
+- All commits: <commit-list at that tip>
 - Worktree at <path>
 
 Type 'discard' to confirm.
 ```
 
-Wait for that exact confirmation. When it arrives, apply Step 6 from a
-verified surviving checkout; resolve all values again in that shell call.
+Record the full tip SHA shown with the commit list as the approved tip; the
+exact `discard` response approves only that tip and scope. When it arrives,
+apply Step 6 from a verified surviving checkout; resolve all values again
+in that shell call. Immediately before checkout removal, compare the current
+feature tip with the approved SHA. Immediately before branch deletion,
+compare it again. A mismatch at either gate stops cleanup: preserve the
+remaining checkout, branch and ownership evidence, show the new tip and
+commit list, and request fresh exact `discard` confirmation. A clean status
+or an unchanged branch name does not renew approval.
 
 For ovnfs, use only the private-checkout order below, not the branch
 commands here. Otherwise apply Step 6; a preserved worktree keeps its
 branch even after `discard` confirmation. Delete a removed worktree's
-branch only after successful removal and a fresh check that no other
-worktree uses it. In a non-ovnfs normal repo (`GIT_DIR == GIT_COMMON`,
-for example a branch made in this checkout), switch away first:
+branch only after successful removal, a fresh check that no other
+worktree uses it, and the approved-tip comparison immediately before
+deletion. Never bypass Git's checked-out-branch safeguards. In a non-ovnfs
+normal repo (`GIT_DIR == GIT_COMMON`, for example a branch made in this
+checkout), switch away first, then freshly verify branch nonuse and tip:
 
 ```bash
 cd "<verified absolute in-place checkout>" &&
 git switch <base-branch> &&
+git worktree list --porcelain &&
+# Продолжать только после проверки, что ветка нигде не используется.
+test "$(git rev-parse --verify 'refs/heads/<feature-branch>')" = "<approved full-tip-SHA>" &&
 git branch -D <feature-branch>
 ```
 
@@ -203,8 +215,11 @@ checkout itself is removed; never switch branches or pre-delete private refs.
 
 After Option 1 or exact `discard` confirmation, first recheck this task's
 successful `ovnfs new` receipt against the canonical path, source repository
-and current feature branch. Verify the session cwd is outside the checkout
-and its descendants; shell `cd` is not `/move`. Inspect fresh tracked,
+and current feature branch. For discard, compare the private feature tip
+with the approved full SHA immediately before removal; a changed tip
+requires fresh exact confirmation of the new tip and commit list, not removal.
+Verify the session cwd is outside the checkout and its descendants; shell
+`cd` is not `/move`. Inspect fresh tracked,
 untracked and ignored-file status: remaining changes or foreign/uncertain
 files block removal. Inventory private refs (other branches, tags and stash)
 and private-only commits/work. Clean status alone
@@ -241,6 +256,15 @@ canonical path, repository and branch created during this task (SDD: in
 this plan's own ledger). Location alone proves nothing. Found, user `/wt`,
 external and uncertain copies stay, along with their branches.
 
+Keep the receipt readable throughout finishing. Before removing a checkout
+that holds the ledger, copy this plan's ledger and receipts to a verified
+surviving checkout, record that absolute evidence path, and verify the copy
+is readable and complete there. Use that surviving copy for the removal
+gates. If transfer fails, preserve the checkout. Retain this evidence when
+cleanup is blocked or deferred, including after removal if branch deletion
+is blocked; git history does not recover an ignored, uncommitted ledger.
+Apply this rule to ovnfs checkout removal too.
+
 Immediately before removal, re-read the receipt and recheck the canonical
 path, git common directory, named branch and `git worktree list --porcelain`
 registration. Verify `git -C "<absolute path>" status --porcelain -uall`
@@ -248,7 +272,10 @@ is empty; inspect `git -C "<absolute path>" status --porcelain --ignored -uall`
 for foreign files hidden by ignore rules. Preserve any foreign or uncertain
 artifact; known task-created disposable build output alone is not foreign.
 A branch in use elsewhere, changed identity, dirty/unknown state or missing
-receipt means preserve both copy and branch; report the reason.
+receipt means preserve both copy and branch; report the reason. For discard,
+also compare the current feature tip with the confirmed full SHA immediately
+before removal; a mismatch preserves both and requires renewed exact
+`discard` approval listing the new tip and commits.
 
 Never delete the session's active cwd or any ancestor of it. A shell `cd`
 does not move the session. If the session is inside the target, get `/move`
@@ -263,9 +290,21 @@ cd "<verified absolute surviving checkout>" &&
 git worktree remove "<verified absolute task-created path>" &&
 git branch -d "<verified merged task branch>"
 ```
-For confirmed discard use `git branch -D` only after successful removal
-and rechecking the branch is unused. In-place normal-repo discard switches
-to the verified base first; it never removes the checkout.
+For confirmed discard, after successful removal freshly verify that no
+worktree uses the branch, then compare its current tip with the approved
+full SHA immediately before `git branch -D`:
+```bash
+cd "<verified absolute surviving checkout>" &&
+git worktree list --porcelain &&
+# Продолжать только после проверки, что ветка нигде не используется.
+test "$(git rev-parse --verify 'refs/heads/<feature-branch>')" = "<approved full-tip-SHA>" &&
+git branch -D <feature-branch>
+```
+If either check fails, retain the branch and surviving evidence; a changed
+tip requires a new commit list and fresh exact `discard` approval. Never
+use ref deletion or force options to bypass checked-out-branch safeguards.
+In-place normal-repo discard switches to the verified base first; it never
+removes the checkout.
 
 **Removal refused:** stop cleanup, preserve worktree and branch, and report
 `status --porcelain -uall` plus the error. Never force, prune, erase files,

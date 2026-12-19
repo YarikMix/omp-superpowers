@@ -69,6 +69,36 @@ check test "$RC" -eq 1
 check test "${OUTPUT#*./src/nested/dirty test.test.sh}" != "$OUTPUT"
 check test -e "$PROJECT/pollution.marker"
 
+# Каждый **/ независимо допускает ноль уровней; соседний глубокий тест чистый.
+for polluter in \
+  'src/unit/bad test.test.sh' \
+  'src/feature/unit/bad test.test.sh' \
+  'src/unit/nested/bad test.test.sh' \
+  'src/feature/unit/nested/bad test.test.sh'; do
+  setup_project
+  mkdir -p "$PROJECT/src/feature/unit/deep" "$PROJECT/$(dirname "$polluter")"
+  printf 'exit 0\n' > "$PROJECT/src/feature/unit/deep/ok.test.sh"
+  printf 'exit 0\n' > "$PROJECT/$polluter"
+  run_scan 'src/**/unit/**/*.test.sh'
+  check test "$RC" -eq 0
+  check test "$(wc -l < "$PROJECT/invocations" | tr -d ' ')" -eq 2
+  printf 'touch pollution.marker\n' > "$PROJECT/$polluter"
+  run_scan 'src/**/unit/**/*.test.sh'
+  check test "$RC" -eq 1
+  check test -e "$PROJECT/pollution.marker"
+  check test "${OUTPUT#*./$polluter}" != "$OUTPUT"
+done
+
+# Много сегментов не должно порождать экспоненциальное число вариантов.
+setup_project
+pattern=src/
+for ((segment=0; segment<24; segment++)); do
+  pattern="${pattern}**/"
+done
+run_scan "${pattern}*.test.sh"
+check test "$RC" -eq 0
+check test "$(wc -l < "$PROJECT/invocations" | tr -d ' ')" -eq 2
+
 # Уже существующий файл, каталог .git и битая ссылка остаются нетронутыми.
 for kind in file git symlink; do
   setup_project

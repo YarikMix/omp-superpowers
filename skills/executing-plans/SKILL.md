@@ -88,8 +88,11 @@ digraph process {
     "More tasks remain?" [shape=diamond];
     "Final whole-branch review (independent reviewer required on omp)" [shape=box];
     "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" [shape=box];
-    "Final review clean: delete this plan's workspace" [shape=box];
+    "Final review clean: keep workspace and receipts through finishing" [shape=box];
     "Use superpowers:finishing-a-development-branch" [shape=box style=filled fillcolor=lightgreen];
+    "Receipts no longer needed and cleanup not blocked or deferred?" [shape=diamond];
+    "Delete only this plan's workspace" [shape=box];
+    "Retain workspace and surviving ownership evidence" [shape=box];
 
     "Setup: worktree, workspace + ledger, read plan + spec, pre-flight scan" -> "task-start: brief + BASE; read the brief";
     "task-start: brief + BASE; read the brief" -> "Work the steps in order: TDD, run every verification, read every output";
@@ -104,8 +107,11 @@ digraph process {
     "More tasks remain?" -> "task-start: brief + BASE; read the brief" [label="yes"];
     "More tasks remain?" -> "Final whole-branch review (independent reviewer required on omp)" [label="no"];
     "Final whole-branch review (independent reviewer required on omp)" -> "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger";
-    "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" -> "Final review clean: delete this plan's workspace";
-    "Final review clean: delete this plan's workspace" -> "Use superpowers:finishing-a-development-branch";
+    "Re-grade, then: Critical/Important → ONE fix pass, each fix RED→GREEN + green suite; Minor → ledger" -> "Final review clean: keep workspace and receipts through finishing";
+    "Final review clean: keep workspace and receipts through finishing" -> "Use superpowers:finishing-a-development-branch";
+    "Use superpowers:finishing-a-development-branch" -> "Receipts no longer needed and cleanup not blocked or deferred?";
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Delete only this plan's workspace" [label="yes"];
+    "Receipts no longer needed and cleanup not blocked or deferred?" -> "Retain workspace and surviving ownership evidence" [label="no"];
 }
 ```
 
@@ -432,11 +438,19 @@ line under "Deferred minors". Both lists are exhaustive. Your final
 message is the only place the decisions you took on your human partner's
 behalf — and the findings you chose not to act on — reach them.
 
-When the final review is clean and its fixes are committed, delete this
-plan's workspace directory — the git history is the record now. Sibling
-directories belong to other plans; leave them alone.
+When the final review is clean and its fixes are committed, use
+superpowers:finishing-a-development-branch **with this plan's workspace and
+ledger still available**. Before removing a checkout that contains them,
+copy this plan's ledger and creation receipts to a verified surviving
+checkout and verify they remain readable and complete there; record that
+absolute path and use it for finishing's ownership gates. Git history
+cannot replace ignored, uncommitted ownership proof.
 
-Use superpowers:finishing-a-development-branch.
+Only after finishing, when its receipts are no longer needed and cleanup
+is neither blocked nor deferred, delete this plan's workspace directory.
+If finishing preserves a checkout or branch, retain the workspace and
+surviving evidence for later cleanup and report their paths. Sibling
+directories belong to other plans; leave them alone.
 
 ## Common Rationalizations
 

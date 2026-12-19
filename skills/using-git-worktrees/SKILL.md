@@ -79,7 +79,8 @@ Rules, each measured on omp 18.4.10:
 
 This is the whole-session layer. Per-*subagent* isolation is a separate switch, `task.isolation.enabled` (default off), and subagent-driven-development does not use it: when it runs independent tasks in parallel, it gives each task its own worktree with this same `omp worktree add`, and merges each task's branch back itself.
 
-Then skip to Step 2.
+After successful native creation, go directly to **Creation receipt** below,
+record it, then continue to Step 2. Skip Step 1b, not the receipt.
 
 ### 1b. Git Worktree Fallback
 

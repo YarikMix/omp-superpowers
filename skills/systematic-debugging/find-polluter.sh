@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Поиск теста, создающего отсутствующий файл или каталог, из корня проекта.
-# Usage: bash /absolute/path/find-polluter.sh <absent_path> <test_pattern>
-# Example: bash /absolute/path/find-polluter.sh 'tmp/pollution.marker' 'src/**/*.test.ts'
+# Запуск: bash /absolute/path/find-polluter.sh <absent_path> <test_pattern>
+# Пример: bash /absolute/path/find-polluter.sh 'tmp/pollution.marker' 'src/**/*.test.ts'
 set -euo pipefail
 
 if [ $# -ne 2 ]; then
@@ -17,17 +17,48 @@ if exists; then
   exit 2
 fi
 
+# Храним достижимые границы пути, а не 2^N вариантов раскрытия **/.
+matches_pattern() {
+  local file=${1#./} pattern=$TEST_PATTERN chunk prefix suffix start end
+  local -a offsets=(0) next=()
+  while [[ "$pattern" == *'**/'* ]]; do
+    chunk=${pattern%%'**/'*}
+    pattern=${pattern#*'**/'}
+    next=()
+    for ((end=0; end<=${#file}; end++)); do
+      for start in "${offsets[@]}"; do
+        [ "$start" -le "$end" ] || continue
+        prefix=${file:start:end-start}
+        if [[ "$prefix" == $chunk || "$prefix" == $chunk*/ ]]; then
+          next+=("$end")
+          break
+        fi
+      done
+    done
+    [ "${#next[@]}" -ne 0 ] || return 1
+    offsets=("${next[@]}")
+  done
+  for start in "${offsets[@]}"; do
+    suffix=${file:start}
+    [[ "$suffix" == $pattern ]] && return 0
+  done
+  return 1
+}
+
 # NUL сохраняет пробелы и переводы строк; файл позволяет проверить код find.
 LIST=$(mktemp) || exit 2
 trap 'rm -f "$LIST"' EXIT
-# find не сопоставляет **/ с нулём уровней, поэтому проверяем и плоский вариант.
-if ! find . -type f \( -path "./$TEST_PATTERN" -o -path "./${TEST_PATTERN//\*\*\//}" \) -print0 > "$LIST"; then
+# Широкий фильтр сокращает список; точное сопоставление выполняется ниже.
+DISCOVERY_PATTERN=${TEST_PATTERN//\*\*\//\*}
+if ! find . -type f -path "./$DISCOVERY_PATTERN" -print0 > "$LIST"; then
   echo 'Test discovery failed' >&2
   exit 2
 fi
 TEST_FILES=()
 while IFS= read -r -d '' TEST_FILE; do
-  TEST_FILES+=("$TEST_FILE")
+  if matches_pattern "$TEST_FILE"; then
+    TEST_FILES+=("$TEST_FILE")
+  fi
 done < "$LIST"
 TOTAL=${#TEST_FILES[@]}
 echo "Found $TOTAL test files"
