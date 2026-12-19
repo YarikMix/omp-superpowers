@@ -4,7 +4,6 @@
   "description": "obra/superpowers adapted for Oh My Pi (omp): a truthful task/todo tool mapping and five subagent-driven-development agents, each with its own model, thinking level, and tools.",
   "type": "module",
   "keywords": [
-    "pi-package",
     "omp",
     "oh-my-pi",
     "skills",
@@ -13,9 +12,9 @@
     "collaboration",
     "workflow"
   ],
-  "pi": {
+  "omp": {
     "extensions": [
-      "./.pi/extensions/superpowers.ts"
+      "./extensions/superpowers.ts"
     ],
     "skills": [
       "./skills"
@@ -29,7 +28,7 @@
   },
   "files": [
     ".omp-plugin",
-    ".pi/extensions",
+    "extensions",
     "agents",
     "skills",
     "CHANGELOG.md",

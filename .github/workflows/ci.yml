@@ -20,13 +20,13 @@ jobs:
           node-version: 24
 
       - name: omp extension
-        run: node --test tests/pi/test-pi-extension.mjs
+        run: node --test tests/omp/test-omp-extension.mjs
 
       - name: Shipped skill scripts
         run: |
-          bash tests/pi/test-sdd-workspace.sh
-          bash tests/pi/test-executing-plans-scripts.sh
-          bash tests/pi/test-worktree-path-policy.sh
+          bash tests/omp/test-sdd-workspace.sh
+          bash tests/omp/test-executing-plans-scripts.sh
+          bash tests/omp/test-worktree-path-policy.sh
           bash tests/diagnosing-superpowers/test-skill-structure.sh
 
       - name: Local visual companion branding
