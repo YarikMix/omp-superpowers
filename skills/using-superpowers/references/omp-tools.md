@@ -109,14 +109,26 @@ and expected limits. Use the active roster's explicit `:level` before the
 seat default below. Ambiguous route, unresolved `auto` or missing evidence:
 `unknown`. Never probe by spawning, change settings or reroute a seat.
 
-- **OMP 19.8.5 and 19.8.6 always ignore `task.capEffortAtParent: false`.**
-  Example: with a `medium` parent and ordinary final `:max`,
-  expect at most `medium`, not `max`, even with that YAML key or `effort: "hi"`.
-  The effective parent caps ordinary workers; `off` forces off. A higher model
-  floor wins over a numeric parent cap. Explicit user `^model:level` tags are
-  exempt, not ordinary configured suffixes.
-- Only on builds supporting the switch, use its confirmed live value (`false`
-  removes only the parent limit). If the active policy is unknown, say so.
+At **each** preflight, when authorized, `read` exactly
+`cfg://task/capEffortAtParent` in this session. Use the current boolean
+`task.capEffortAtParent` value, not `default:`, YAML, another process or a
+previous read. A live value wins over the version label, including 19.8.6.
+
+Match the native read below. **Unknown setting on 19.8.5 or 19.8.6 means
+no switch, so the legacy cap is ON.** This is distinct from denied access.
+The example column assumes a `high` parent, ordinary `:max` final reviewer
+and no other limits.
+
+| Fresh result | Parent cap | Example prediction and action |
+| --- | --- | --- |
+| `task.capEffortAtParent: false` | OFF, even with an `off` parent | `max`, no warning |
+| `task.capEffortAtParent: true` | ON | `high`, warn once |
+| `Unknown setting: task.capEffortAtParent` on 19.8.5 or 19.8.6 | ON | `high`, warn once |
+| Anything else (denied, missing on other builds, malformed or conflicting) | `unknown` | `unknown`, no speculative warning |
+
+With the cap ON, `off` forces off; a higher model floor wins over a numeric
+parent limit. Explicit user `^model:level` tags are exempt, not configured
+suffixes or `effort: "hi"`. OFF removes only the parent limit.
 - Warn the user briefly if **final review** is expected to run lower, or first
   proves lower on delivery. Do not repeat the same warning. Other differences
   stay private. This is advisory: continue all required checks and reviews.

@@ -40,6 +40,12 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 - Remove the fork's Vibe worker guide and its per-request reminder.
 - On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
 
+## 7.1.0-omp.5
+
+### Fixed
+
+- Use the active parent cap instead of the version label to predict final review levels. Dev builds reporting 19.8.6 no longer warn about a parent limit that is disabled.
+
 ## 7.1.0-omp.4
 
 ### Changed

@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Version **7.1.0-omp.4** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.5** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -49,7 +49,7 @@ Chat feedback takes precedence; a new screen starts fresh.
 
 ### The five seats
 
-On OMP 19.8.6 a controller at `medium` normally limits even a `max` reviewer to `medium`. Both plan executors check the current parent level before work and again before final review. They warn about a lower final review without blocking it, and record requested and OMP-reported levels separately in the private ledger. Unavailable evidence stays `unknown`. The plugin never changes your settings.
+Both plan executors check the parent level and, when permitted, read `cfg://task/capEffortAtParent` before work and again before final review. Stock OMP 19.8.6 caps an ordinary `max` reviewer at a `high` parent. A dev build reporting the same version with the live switch set to `false` does not. The controller warns about a lower final review without blocking it, and records requested and OMP-reported levels separately in the private ledger. Unavailable evidence stays `unknown`. The plugin never changes your settings.
 
 | Agent | Shipped model · thinking | Fallback |
 |---|---|---|
