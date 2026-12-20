@@ -20,7 +20,7 @@ Read the applicable sections of the shared OMP reference, not another executor:
   [Personal SDD](../using-superpowers/references/omp-tools.md#personal-sdd-and-native-ponytail)
   for every assignment's invariant, explicit Spec/Plan paths and check evidence.
 - Before dispatch: [Model selection](../using-superpowers/references/omp-tools.md#model-selection-on-omp),
-  [Role context](../using-superpowers/references/omp-tools.md#role-context-on-omp-1984)
+  [Role context](../using-superpowers/references/omp-tools.md#role-context-on-omp)
   and [Tool boundary](../using-superpowers/references/omp-tools.md#tool-boundary).
   Use only named SDD seats; no ordinary per-call model override or worker subagents.
   Pass applicable domain requirements directly; unavailable mandatory context is NEEDS_CONTEXT.
@@ -104,6 +104,8 @@ executor lines. Trust ledger plus git history over memory after compaction;
    preserve evidence and stop there. After these gates, resume first unfinished
    task or Final Review (including old author self-review without an independent
    verdict). Apply the shared new-work capability guard before implementation/dispatch.
+   Before new work run the [thinking preflight](../using-superpowers/references/omp-tools.md#model-selection-on-omp);
+   record the reported level on every delivery, including recovered results.
 
 ### First-run workspace and preflight
 
@@ -336,7 +338,8 @@ no duplicates or fallback. Process even negative recovered verdicts normally;
 recover an existing fix before any new dispatch. Missing capability blocks new
 fixes/reviews, not passive verdict recovery. Preserve pending evidence, not Finish.
 
-When a new review is needed and available, run
+When a new review is needed and available, refresh the thinking preflight
+and warn of an expected final downgrade without blocking review. Run
 `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,
 from plan checkout; MERGE_BASE is branch start (e.g. git merge-base main HEAD).
 Dispatch `sdd-final-reviewer`: subagent-driven run, package/spec/plan; every

@@ -1,7 +1,7 @@
 # Source provenance
 
 - Personal fork: https://github.com/YarikMix/omp-superpowers
-- Package: `@yarikmix/omp-superpowers`, current version `7.1.0-omp.3`; personal lineage starts at `7.0.2-omp.4`.
+- Package: `@yarikmix/omp-superpowers`, current version `7.1.0-omp.4`; personal lineage starts at `7.0.2-omp.4`.
 - Direct base: https://github.com/LoneExile/omp-superpowers at commit [`fad5b9e7ec578fbac11c7dbe1b251ceb1d7f19a9`](https://github.com/LoneExile/omp-superpowers/commit/fad5b9e7ec578fbac11c7dbe1b251ceb1d7f19a9), version `7.0.2-omp.3`.
 - Original project: https://github.com/obra/superpowers, upstream release `v7.1.0`, commit [`522986dabe61efd8bee711a6ffe30df679cf6195`](https://github.com/obra/superpowers/commit/522986dabe61efd8bee711a6ffe30df679cf6195), selectively adapted for OMP.
 - Original lineage: the direct base recorded obra/superpowers `v7.0.2` (`22f0b463e7a5e579904dd6211a520321035526f7`); this is not a wholesale upstream copy.
