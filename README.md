@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Version **7.1.0-omp.2** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.3** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -38,7 +38,7 @@ Specs and plans use `docs/specs/` and `docs/plans/`; temporary briefs, reports a
 
 ### Visual Companion
 
-For a new UI feature or an open design choice, brainstorming offers interactive mockups through `ask` before showing alternatives. Choose chat to decline or accept a local preview. In Orca, revisions appear in the same embedded tab. Click an option and reply in chat; that feedback does not authorize implementation. An approved Figma layout or a nonvisual fix needs no offer.
+For a new UI feature or an open design choice, brainstorming offers interactive mockups through `ask` before showing alternatives. Choose chat to decline or accept a local preview. In Orca, mockups open to the right of the terminal by default without taking focus. Revisions appear in the same embedded tab. Click an option and reply in chat; that feedback does not authorize implementation. An approved Figma layout or a nonvisual fix needs no offer.
 
 Selections are reversible: click the selected option again to clear it.
 Standard option/card groups allow one or none; multiselect containers and
