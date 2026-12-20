@@ -43,7 +43,8 @@ Set `PROJECT_DIR` to the project root. Choose **one** opening method:
 - **In an Orca workspace:** follow `skill://orca-cli` to resolve the CLI and
   its browser instructions. Start the server **without `--open`**, as below.
   After writing the first screen, open the exact returned URL once with
-  `orca tab create --url "$url" --focus --json` (substitute the resolved CLI).
+  `orca tab create --url "$url" --split right --json` (substitute the resolved CLI).
+  This keeps focus in the terminal. Orca may reuse an adjacent browser pane.
   Keep the returned `browserPageId` and verify the screen in that tab. New
   files update the same tab automatically. If the CLI is unavailable or the
   tab fails to open, give the user the link in chat. Don't launch an external

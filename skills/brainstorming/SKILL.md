@@ -58,8 +58,9 @@ Figma), or for requirements, backend work, refactors and fixes without a
 visual decision. Respect an explicit choice of format already made.
 
 Use OMP's `ask` for this question alone, in the user's language. Name the
-local server and destination: “Start Visual Companion locally and open
-mockups in an Orca tab, or continue in chat?” Outside Orca say “browser tab”.
+local server and destination: “Start Visual Companion locally and show
+mockups to the right of the Orca terminal, or continue in chat?” Outside
+Orca, offer to show mockups in a browser tab instead.
 Default to chat. If `ask` is unavailable, ask directly in chat and wait.
 
 - Only explicit consent authorizes starting the server and opening the tab.
