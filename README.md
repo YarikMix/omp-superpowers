@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Version **7.1.0-omp.3** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.4** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -12,7 +12,7 @@ Install an approved immutable commit, replacing `<sha>` with its full SHA:
 omp plugin install github:YarikMix/omp-superpowers#<sha>
 ```
 
-For installation or upgrade, run the install command with the chosen SHA, then enter **`/reload` in the current OMP 19.8.4 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision; no uninstall is required before upgrading the pinned personal plugin. Leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
+For installation or upgrade, run the install command with the chosen SHA, then enter **`/reload` in the current OMP 19.8.6 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision; no uninstall is required before upgrading the pinned personal plugin. Leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
 
 Check catalogs without calling a model:
 
@@ -49,6 +49,8 @@ Chat feedback takes precedence; a new screen starts fresh.
 
 ### The five seats
 
+On OMP 19.8.6 a controller at `medium` normally limits even a `max` reviewer to `medium`. Both plan executors check the current parent level before work and again before final review. They warn about a lower final review without blocking it, and record requested and OMP-reported levels separately in the private ledger. Unavailable evidence stays `unknown`. The plugin never changes your settings.
+
 | Agent | Shipped model · thinking | Fallback |
 |---|---|---|
 | `sdd-implementer` | claude-sonnet-5-5 · medium | `@task` |
@@ -57,9 +59,9 @@ Chat feedback takes precedence; a new screen starts fresh.
 | `sdd-escalation-implementer` | claude-opus-5-5 · max | `@slow` |
 | `sdd-final-reviewer` | claude-opus-5-5 · max | `@slow` |
 
-Configure your own provider through `/agents` or `task.agentModelOverrides` in your existing OMP configuration. Use catalog IDs and supported thinking levels; an override replaces the whole model list, including fallback. Delete an override to restore the seat default. Overrides apply on the next dispatch; `session_init.resolvedModel` or the resolved-model badge shows what actually ran. Ordinary per-call model overrides stay off; dispatch named SDD seats, not generic `task` or `reviewer` substitutes.
+Configure your own provider through `/agents` or `task.agentModelOverrides` in your existing OMP configuration. Use catalog IDs and supported thinking levels; an override replaces the whole model list, including fallback. Delete an override to restore the seat default. Overrides apply on the next dispatch. A configured level is a request, not proof of what ran. Ordinary per-call model overrides stay off; dispatch named SDD seats, not generic `task` or `reviewer` substitutes.
 
-On OMP 19.8.4, implementers see only parent-available `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `writing-skills`. Task/scoped reviewers see no skill catalog; final review sees `requesting-code-review`. Available `ponytail-review` autoloads independently for task and final review. Missing mandatory context means `NEEDS_CONTEXT`, not permission to skip it. Controllers supply applicable domain requirements directly.
+On OMP 19.8.6, implementers see only parent-available `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `writing-skills`. Task/scoped reviewers see no skill catalog; final review sees `requesting-code-review`. Available `ponytail-review` autoloads independently for task and final review. Missing mandatory context means `NEEDS_CONTEXT`, not permission to skip it. Controllers supply applicable domain requirements directly.
 
 Reviewers are read-only by contract, not a sandbox. Task/scoped reviewers have no shell or filesystem writes; for truncated output they use ranged `read` with `:raw`, not shell commands. All three reviewers set `memory: false` and `mcp: none`; operator MCP overrides can re-enable servers, without relaxing read-only rules. Implementers inherit parent MCP and memory settings. Files, dispatch context and extensions remain outside these boundaries.
 
@@ -101,7 +103,7 @@ Do not substitute `task.isolation` for SDD wave worktrees. In the OMP 18.18.3 ov
 
 ## Compatibility and validation
 
-The current target is **OMP 19.8.4**. Check changed skill behavior with a realistic scenario on the intended revision. After an OMP upgrade, verify the running binary, catalogs, bootstrap delivery, behavior and Ponytail integration. Keep automated tests, CI and all SDD gates. See [testing](docs/testing.md) for the checks. A/B is optional for investigating a specific regression, not a release requirement.
+The current target is **OMP 19.8.6**. Check changed skill behavior with a realistic scenario on the intended revision. After an OMP upgrade, verify the running binary, catalogs, bootstrap delivery, behavior and Ponytail integration. Keep automated tests, CI and all SDD gates. See [testing](docs/testing.md) for the checks. A/B is optional for investigating a specific regression, not a release requirement.
 
 ## Delivery and maintenance
 

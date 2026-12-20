@@ -18,6 +18,7 @@ what would raise it. No statement about what superpowers should do.>
 - OS:
 - Harness and version:
 - Models seen:
+- SDD thinking by child ID and role: requested / OMP-reported / evidence (`file:entry` for each, or `unknown`):
 - Superpowers install root / version / git sha:
 - Skill files read or injected (sha1 table from the case file):
 - Other plugins, extensions, MCP servers:

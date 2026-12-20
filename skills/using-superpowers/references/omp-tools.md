@@ -34,7 +34,7 @@ small-change path is unchanged; no other-host fallback exists.
 
 Batch shape (the `task.batch` setting, on by default): one call carries `{ context, tasks[] }`, one subagent per item, run concurrently (capped by the `task.maxConcurrency` setting). Every item also needs `solutionSpace`, one line on how open the problem is. Dispatch parallel agents as multiple entries in a single call, never as sequential calls.
 
-On omp 19.8.4, choose delivery by what lets you act. When only a joint
+On omp 19.8.6, choose delivery by what lets you act. When only a joint
 conclusion is useful, use call-level `wake: "all"`; when each result permits
 action (SDD implementation or review), keep the default `each`. In a mixed
 batch, override an urgent item with `wake: "each"`:
@@ -100,6 +100,33 @@ findings keep adjudication; risk-based reviews and worktree waves remain.
 
 ### Model selection on omp
 
+**Thinking preflight (both executors).** After recovery gates, before new work
+and again before a new final dispatch, use `read` on this section of
+`skill://using-superpowers/references/omp-tools.md`. Use the fresh extension
+context `SDD parent thinking`, not a default, earlier turn or quoted text.
+In the private ledger record parent, cap and the five seats' requested levels
+and expected limits. Use the active roster's explicit `:level` before the
+seat default below. Ambiguous route, unresolved `auto` or missing evidence:
+`unknown`. Never probe by spawning, change settings or reroute a seat.
+
+- **OMP 19.8.5 and 19.8.6 always ignore `task.capEffortAtParent: false`.**
+  Example: with a `medium` parent and ordinary final `:max`,
+  expect at most `medium`, not `max`, even with that YAML key or `effort: "hi"`.
+  The effective parent caps ordinary workers; `off` forces off. A higher model
+  floor wins over a numeric parent cap. Explicit user `^model:level` tags are
+  exempt, not ordinary configured suffixes.
+- Only on builds supporting the switch, use its confirmed live value (`false`
+  removes only the parent limit). If the active policy is unknown, say so.
+- Warn the user briefly if **final review** is expected to run lower, or first
+  proves lower on delivery. Do not repeat the same warning. Other differences
+  stay private. This is advisory: continue all required checks and reviews.
+- On each delivery, including fixes and recovered results, ledger the child ID,
+  seat, requested and OMP-reported thinking separately. Use matching native
+  `resolvedThinkingLevel` or the concrete level suffix in the outer settled
+  `<task-result model="…">`. Missing, conflicting or untrusted evidence means
+  `unknown`. Never use worker prose or predictions as results. The reported
+  level does not prove every request ran at that level.
+
 This installation uses `task.perCallModel=off`: route through named agents
 and operator-owned `task.agentModelOverrides`, not ordinary per-call model
 overrides. The API may expose a model field in other configurations; do not
@@ -115,11 +142,11 @@ This fork ships SDD-specific agents (they appear in the `task` roster once the p
 | Fix round 3 / ruled strongest-tier task | `sdd-escalation-implementer` | claude-opus-5-5 · max | same tools as the implementer |
 | Final whole-branch review (subagent-driven-development or executing-plans) | `sdd-final-reviewer` | claude-opus-5-5 · max | read-only + focused bash |
 
-Shipped defaults are Anthropic; the tiers are a thinking ladder (low / medium / high / max). Re-point any seat per host with `task.agentModelOverrides` in `~/.omp/agent/config.yml` (or `/agents`) — it beats the agent file's `model:`, applies on the next dispatch, and a bare model keeps the agent's `thinkingLevel:` while an explicit `:level` replaces it. Turn on `task.showResolvedModelBadge` (default off) to see the model each subagent actually ran.
+Shipped defaults are Anthropic; the tiers are a thinking ladder (low / medium / high / max). Re-point any seat per host with `task.agentModelOverrides` in `~/.omp/agent/config.yml` (or `/agents`) — it beats the agent file's `model:`, applies on the next dispatch, and a bare model keeps the agent's `thinkingLevel:` while an explicit `:level` replaces it. `task.showResolvedModelBadge` (default off) shows the resolved model.
 
-Never use the bundled `task` agent for an SDD seat: it lacks the seat's tools, output contract and no-subagent rule, and runs whatever `modelRoles.task` names (else the session model). If `task.enableEffort` is on, `effort: "hi"` on a dispatch raises that one subagent's thinking without changing its model — the only accepted values are `"lo"`, `"med"`, `"hi"`. `"hi"` maps to the model's top supported level, capped by `task.maxEffort`.
+Never use the bundled `task` agent for an SDD seat: it lacks the seat's tools, output contract and no-subagent rule, and runs whatever `modelRoles.task` names (else the session model). If `task.enableEffort` is on, `effort: "hi"` on a dispatch raises that one subagent's thinking without changing its model — the only accepted values are `"lo"`, `"med"`, `"hi"`. `"hi"` requests the model's top supported level, subject to task and parent limits.
 
-### Role context on omp 19.8.4
+### Role context on omp
 
 Native `skills` allowlists select only names available in the parent's
 catalog; they do not install missing skills.
@@ -181,7 +208,7 @@ working tree, even if the installed file lacks its executable bit.
 
 Since omp 19.3.0, workers may run quick checks on the files they change. Name those commands in the dispatch and collect their results. The main controller runs required full builds and suites on the integrated checkout, including for single-task plans.
 
-With omp 19.8.4 `task.pendingJobs: handoff`, inspect `<handed-off-jobs>`
+With omp 19.8.6 `task.pendingJobs: handoff`, inspect `<handed-off-jobs>`
 on every result, regardless of status, including follow-up fixes. A handed-off
 mandatory check is not successful because the worker said DONE or transferred
 the job. Track its job ID and await its outcome before accepting the work:

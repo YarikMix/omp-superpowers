@@ -26,6 +26,16 @@ export default function superpowers(omp: ExtensionAPI) {
 		bootstrapTimestamp = undefined;
 	});
 
+	// Снимок для контроллера, не часть файла и не прогноз уровня субагента.
+	omp.on("tool_result", (event, ctx) => {
+		if (event.toolName !== "read" || event.isError || ctx.agent.kind !== "main") return;
+		const path = event.input.path;
+		if (typeof path !== "string" || !/^skill:\/\/using-superpowers\/references\/omp-tools\.md(?::(?:raw|[\d,+-]+))*$/.test(path)) return;
+		const level = omp.getThinkingLevel();
+		const parent = level && /^(off|minimal|low|medium|high|xhigh|max|persistent)$/.test(level) ? level : "unknown";
+		return { additionalContext: `SDD parent thinking: ${parent}` };
+	});
+
 	// OMP не сохраняет результат context в истории, поэтому добавляем
 	// инструкции к каждому запросу провайдера.
 	omp.on("context", async (event, ctx) => {

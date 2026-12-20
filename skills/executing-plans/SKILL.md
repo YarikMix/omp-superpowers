@@ -214,6 +214,10 @@ and the new one resumes from the same ledger.
   `review-package` from the SDD one. The invocation lines in this skill
   stay as upstream wrote them.
 
+After recovery gates, before new work run the
+[thinking preflight](../using-superpowers/references/omp-tools.md#model-selection-on-omp).
+Record reported levels on delivery, including recovered results.
+
 Read the plan once, note its context and Global Constraints, and create a
 todo per task. If the plan names a Spec, read that too: the spec is the
 authority the plan argues from, and conflicts inside the plan resolve
@@ -326,8 +330,9 @@ evidence, never at Finish. Executor switches reset no stops or fix rounds.
 Apply the shared [closing and pending review rule](../using-superpowers/references/omp-tools.md#closing-and-pending-review):
 read only that section for current closing evidence and independent-result
 recovery, not the other executor. It applies after final fixes and before
-Finish too. When a new review is needed and dispatch is available, create
-its current package.
+Finish too. When a new review is needed and dispatch is available, refresh
+the thinking preflight, warn of an expected final downgrade without blocking
+review and create the current package.
 Run `bash ../subagent-driven-development/scripts/review-package PLAN_FILE MERGE_BASE HEAD`
 by its absolute path, from the working tree you're executing in (MERGE_BASE = the commit the branch started from, e.g.
 `git merge-base main HEAD`) and review from the file it prints.

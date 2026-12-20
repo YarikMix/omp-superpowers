@@ -38,9 +38,9 @@ The current OMP profile is enough for routine checks. Verify that the agent actu
 
 If a previously working behavior breaks and a comparison would clarify the cause, replay the failing case against known-good and candidate instructions with comparable inputs and model settings. Use separate disposable profiles only when useful for separating installation state. There is no sample quota. Keep evidence local and ignored; never copy credentials, user configuration, auth stores or OAuth sessions. Never exercise destructive scenarios on user workspaces.
 
-## OMP 19.8.4 loading and delivery
+## OMP 19.8.6 loading and delivery
 
-Install the chosen SHA with `omp plugin install github:YarikMix/omp-superpowers#<sha>`, then enter **`/reload` in the current OMP 19.8.4 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision. Upgrading the pinned personal plugin does not require uninstalling it; leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Inspect the native catalogs without a model call:
+Install the chosen SHA with `omp plugin install github:YarikMix/omp-superpowers#<sha>`, then enter **`/reload` in the current OMP 19.8.6 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision. Upgrading the pinned personal plugin does not require uninstalling it; leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Inspect the native catalogs without a model call:
 
 ```bash
 omp render-system --tool task
@@ -51,4 +51,5 @@ After **each OMP upgrade**, check the running `omp --version` and verify:
 
 - The catalogs list five SDD seats and fourteen package skills, without a receiving alias. Check the installed bootstrap on repeated main requests, including a quoted marker, before and after compaction and a new session; confirm stable timestamps between resets and no bootstrap in worker requests. Inspect delivery before transmission without saving sensitive payloads. Catalog checks alone do not prove delivery or cache savings.
 - Exercise the affected workflow on the new runtime. Keep the [Ponytail contract](../README.md#ponytail-and-acceptance) under test on upgrades and when changing the integration: verify the separate plugin and expected skills are available, implementers can use `ponytail`, and task and final reviewers preload `ponytail-review` when available. In a scenario asking to save effort, check that approvals, required tests, role-specific output and independent review survive. Do not change the user's mode to run a check.
+- In a disposable workspace, use a fresh controller with `--thinking medium` and the five named roles. Check the extension snapshot on a real OMP reference read, then compare the role selectors, OMP's settled levels and, where available, only the outbound effort field. Do not save request bodies. With the parent cap active and compatible models, high and max seats drop to medium; a low seat stays low. A max parent should leave the shipped ladder intact. Verify that only the final downgrade prompts a warning and that missing result evidence stays unknown. Repeat after an upgrade with a confirmed disabled cap if supported.
 - Report runtime observations separately from automated tests and static role definitions. A missing capability is a gap, not a pass.

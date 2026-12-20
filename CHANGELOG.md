@@ -40,6 +40,12 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 - Remove the fork's Vibe worker guide and its per-request reminder.
 - On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
 
+## 7.1.0-omp.4
+
+### Changed
+
+- Target OMP 19.8.6. Check the controller's thinking level before SDD work, warn if final review is likely to run lower than requested and distinguish requested from reported levels in private diagnostics.
+
 ## 7.1.0-omp.3
 
 ### Changed

@@ -64,6 +64,36 @@ test('OMP discovers the extension and skills without a legacy package manifest',
   assert.deepEqual(pkg.omp.extensions, ['./extensions/superpowers.ts']);
 });
 
+test('controller reference reads report fresh parent thinking separately from the file', async () => {
+  const { factory } = await loadExtension();
+  const handlers = new Map();
+  let level = 'medium';
+  factory({ on: (name, handler) => handlers.set(name, [handler]), getThinkingLevel: () => level });
+  const result = firstHandler(handlers, 'tool_result');
+  const path = 'skill://using-superpowers/references/omp-tools.md';
+  const snapshot = suffix => result({ toolName: 'read', input: { path: path + suffix }, isError: false },
+    { agent: { kind: 'main' } });
+  for (const [value, suffix, expected] of [
+    ['medium', '', 'medium'], ['off', ':97-130', 'off'], ['max', ':raw:10,112-140', 'max'],
+    [undefined, ':100+30', 'unknown'], ['auto', ':100-', 'unknown'], ['not-a-level', ':raw', 'unknown'],
+  ]) {
+    level = value;
+    assert.deepEqual(await snapshot(suffix), { additionalContext: `SDD parent thinking: ${expected}` });
+  }
+});
+
+test('workers, failed reads and unrelated tool results receive no thinking snapshot', async () => {
+  const { handlers } = await loadExtension();
+  const result = firstHandler(handlers, 'tool_result');
+  const path = 'skill://using-superpowers/references/omp-tools.md';
+  const event = { toolName: 'read', input: { path }, isError: false };
+  for (const other of [
+    { ...event, isError: true }, { ...event, toolName: 'write' },
+    { ...event, input: { path: path + '.bak' } }, { ...event, input: { path: 'skill://brainstorming' } },
+  ]) assert.equal(await result(other, { agent: { kind: 'main' } }), undefined);
+  assert.equal(await result(event, { agent: { kind: 'sub' } }), undefined);
+});
+
 test('startup context injects the bootstrap as one user message', async () => {
   const { handlers } = await loadExtension();
   const context = firstHandler(handlers, 'context');

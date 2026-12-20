@@ -23,6 +23,13 @@ Account for where tokens and wall-clock went.
    what the session was doing when each fired; mark unsupported fields absent.
 5. Associated sessions: count them and report supported usage, duration, and
    dispatching turn for each.
+   For SDD seats match each child ID to its dispatch and native result. Cite
+   the historical request and the OMP-reported thinking separately: use
+   `resolvedThinkingLevel` or the concrete suffix of the outer settled
+   `<task-result model="…">` from OMP, never a quote inside worker output.
+   Mark missing, ambiguous or conflicting evidence `unknown`. Neither today's
+   configuration nor the parent's limit proves what ran. A settled result
+   does not describe every turn or explain a downgrade by itself.
 6. Report the turns, subagents, tools, or repeats that dominate the
    totals, with numbers. Do not speculate about why a
    turn was expensive beyond what the transcript shows.
