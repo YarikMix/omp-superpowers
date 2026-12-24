@@ -49,7 +49,7 @@ Chat feedback takes precedence; a new screen starts fresh.
 
 ### The five seats
 
-Both plan executors check the parent level and, when permitted, read `cfg://task/capEffortAtParent` before work and again before final review. Stock OMP 19.8.6 caps an ordinary `max` reviewer at a `high` parent. A dev build reporting the same version with the live switch set to `false` does not. The controller warns about a lower final review without blocking it, and records requested and OMP-reported levels separately in the private ledger. Unavailable evidence stays `unknown`. The plugin never changes your settings.
+Both plan executors check the fresh parent level and, when permitted, read `cfg://task/capEffortAtParent` before work and again before a new final review. On OMP 19.8.14 the switch is standard and defaults on; its live value, not the version or an earlier reading, determines the prediction. With the cap on, an ordinary `max` reviewer under a `high` parent is limited to `high`, subject to the model minimum; cap off removes only the parent limit. Since 19.8.8, parent `off` requests `off`: expect `off` if the model supports disabling thinking, otherwise its known minimum (such as `low`), or `unknown` when capabilities are unknown. Only an unknown key on historical 19.8.5/6 means the legacy cap is on; a live `false` still wins on either build. Denied or other unavailable evidence stays `unknown`. Explicit user `^model:level` tags are exempt, not configured suffixes or `effort: "hi"`; `hi` uses only OMP's standard thinking scale. The controller recomputes predictions when inputs change, warns once for an expected or first observed lower final review without blocking it, and records requests, predictions and OMP-reported levels separately in the private ledger. The plugin never changes your settings.
 
 | Agent | Shipped model · thinking | Fallback |
 |---|---|---|
@@ -69,7 +69,9 @@ For batch delivery use `wake: "all"` only for joint conclusions; use `each` for 
 
 ### Ponytail and acceptance
 
-Native `@dietrichgebert/ponytail` remains separate (5.3.3, pinned to `7801d061243d7b753bad0e0b3c057cd250b11755`). Preserve effective defaults; absent one this installation initially uses `full`. Modes are per-session: parent off-mode does not change workers' shared default. SDD does not reactivate off-mode or copy its rules.
+Native `@yarikmix/omp-ponytail` remains separate (5.4.0-omp.5, based on upstream Ponytail 5.4.0, not a fork SHA). Do not copy its rules or install a second Ponytail. New sessions and subagents start in Full regardless of the parent's mode; restoration uses the last valid mode entry in the selected session branch. Only explicit `/ponytail on` or `/ponytail off` changes that branch's mode; SDD never changes it. Off affects future prompts, not rules already seen, and explicit reports and mandatory reviews remain available.
+
+The optional read-only `ponytail_diagnostics` tool provides delivery evidence, not a quality verdict or acceptance gate. A parent sees its session and directly confirmed SDD children; a child sees only itself. Missing observations stay unknown. Diagnostics never replace mandatory checks, independent review or the required result, and never authorize widening reviewer tools.
 
 Initial and follow-up assignments carry explicit spec/plan paths, the literal SDD invariant and named covering checks. Role/report contracts win over generic closing text. At the three-round cap unmet accepted requirements or mandatory checks remain **not accepted**: no parking-as-complete, fourth round or extra reviewer. Existing independent reviews and interrupted-wave evidence survive recovery.
 
