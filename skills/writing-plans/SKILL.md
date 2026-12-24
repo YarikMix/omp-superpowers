@@ -147,9 +147,11 @@ Expected: PASS
 
 - [ ] **Step 5: Commit**
 
-Read `help://eval/commit`. In `eval`, bind the draft to the task's checkout:
-`d = await commit.draft(repo="<absolute task checkout>")` when it differs
-from session cwd; `d = await commit.draft()` is valid in the target session
+Read `help://eval/commit`. In `eval`, bind the draft to the task's checkout
+when it differs from session cwd: Python uses
+`d = await commit.draft(repo="<absolute task checkout>")`; JavaScript uses
+`const d = await commit.draft({ repo: "<absolute task checkout>" })`.
+Omitting `repo` is valid in the target session
 cwd, including after `/move`. Shell `cd` does not change session cwd.
 Inspect the draft and select only task-owned changes, leaving foreign lines
 in the original checkout and the shared index untouched, then

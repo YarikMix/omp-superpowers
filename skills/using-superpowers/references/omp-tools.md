@@ -254,7 +254,9 @@ extensions. Read-only rules still apply, including no memory writes
 For native selective commits on omp 19.1.0, read `help://eval/commit`, then
 use `eval` with `commit.draft()` and the draft's `commit` operation. Bind the
 draft to the assignment's checkout: when it differs from session cwd, pass
-its absolute path as `repo`, e.g. `commit.draft(repo="/absolute/task-checkout")`.
+its absolute path as `repo`: Python uses
+`d = await commit.draft(repo="/absolute/task-checkout")`; JavaScript uses
+`const d = await commit.draft({ repo: "/absolute/task-checkout" })`.
 A shell `cd` does not move session cwd; after `/move`, an omitted `repo` is
 valid only if session cwd is now the target. Inspect the draft and select only
 task-owned lines there, never foreign changes in the original checkout or the

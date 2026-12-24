@@ -83,7 +83,8 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     `grep`, `glob`, `lsp`) absolute paths under it. Start each shell call
     with `cd "<absolute worktree path>" && …`. For a native selective
     commit, read `help://eval/commit` and bind the draft to this checkout.
-    If it differs from session cwd, use `commit.draft(repo="<absolute worktree path>")`;
+    If it differs from session cwd, pass its absolute path as the `repo` option
+    using your eval language's syntax from `help://eval/commit`;
     shell `cd` does not change that default. After `/move` to the target,
     omitting `repo` is valid. Inspect the draft and select only your task's
     lines, never foreign changes from the original checkout or shared index.
