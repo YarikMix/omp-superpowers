@@ -174,8 +174,15 @@ shared assignment contract. Never paste session history, duplicate exact
 brief values, or tell workers to read the whole plan. Include pointers to
 parked findings in touched areas. Workers do not dispatch helpers or reviewers.
 
-Dispatch a wave together in ONE task call, default actionable `each` delivery.
-Ledger actual returned agent ID immediately, not a follow-up job ID:
+Adapt each prompt template to the active schema under shared Subagents:
+batch uses one call with nonempty `context`; flat uses one call per role with
+shared requirements in each assignment, no `context`, `tasks` or `wake`.
+If `steps` replaces `task`, use one element containing the complete assignment,
+not both fields. Send independent flat calls together, without awaiting the
+first; if unsupported, stop the wave, explain, and leave settings unchanged.
+Batch delivery defaults to actionable `each` where supported. On a partial
+launch retain accepted IDs and recover only missing work, never resend accepted
+assignments. Ledger actual returned agent ID immediately, not a follow-up job ID:
 `Task <N>: dispatched (BASE <base7>, implementer <id>[, worktree <absolute path>])`.
 Rounds 1–2/context answers use `write agent://<id>`; both `Delivered` and
 `Queued ... (was parked; revived)` are success. Only a write error permits a
@@ -345,8 +352,13 @@ from plan checkout; MERGE_BASE is branch start (e.g. git merge-base main HEAD).
 Dispatch `sdd-final-reviewer`: subagent-driven run, package/spec/plan; every
 per-task-reviewed task/class (review seams), every review-at-final task (review
 whole task); verbatim deferred-minor/parked, rebased, wave-fix and controller
-`applied ... proof:` ledger lines. Carry shared assignment contract; do not paste
-code-reviewer.md, seat reads rubric (supply it if unavailable). Read ENTIRE result,
+`applied ... proof:` ledger lines. Carry shared assignment contract and follow
+[Final-review criteria](../using-superpowers/references/omp-tools.md#final-review-criteria):
+the seat reads the normal URI; only if unavailable supply the needed criteria
+from a trusted current-revision copy, not its output layout. If both sources
+are missing, `NEEDS_CONTEXT`, no verdict or Finish. If discovered after launch,
+preserve package/range/ID and recover the same request, never duplicate it.
+Read ENTIRE result,
 including Ledger triage, Declined to judge and Mergeable. Each declined judgment
 requires `Final: Ruling: <behavior> — <what users get and why it stands or becomes
 finding> — <cost if wrong>`; findings join complete list.

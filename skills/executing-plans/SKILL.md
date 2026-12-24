@@ -355,9 +355,18 @@ see [Model selection on omp](../using-superpowers/references/omp-tools.md#model-
 inputs above and say the plan ran inline, with no task reviewed, so it
 checks every change rather than only cross-task seams. Name every task the
 plan marks `**Review:** per-task`, with its class, so it goes deepest
-there. Do not paste
-code-reviewer.md into the dispatch: the agent reads the review rubric from
-it itself, and its own `<output>` governs. Its result has findings with
+there. Adapt the dispatch under shared
+[Subagents](../using-superpowers/references/omp-tools.md#subagents): batch needs
+nonempty `context`; flat has no `context`, `tasks` or `wake` and includes shared
+requirements in the assignment. If `steps` replaces `task`, use one complete
+assignment element, never both fields. Preserve role, `solutionSpace` and IDs;
+recover a partial launch without resending accepted work.
+Follow [Final-review criteria](../using-superpowers/references/omp-tools.md#final-review-criteria):
+normal URI first, no pasted rubric while accessible; otherwise supply only the
+needed criteria from a trusted current-revision copy. The seat's own `<output>`
+still governs. With neither source, stop `NEEDS_CONTEXT`, no verdict or Finish;
+if discovered after launch preserve package/range/ID and recover that same
+request without another reviewer. Its result has findings with
 severities, a `### Ledger triage` over the `Ruling:` lines you
 passed (a line it marks fix-before-merge is a finding like any other), a
 `### Declined to judge` list, and **Mergeable:**, in that order. The task

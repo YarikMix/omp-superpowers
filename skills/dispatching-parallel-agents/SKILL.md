@@ -65,14 +65,21 @@ Each agent gets:
 
 ### 3. Dispatch in Parallel
 
-On omp, use ONE `task` call with all entries in `tasks[]`. Follow
-[Subagents](../using-superpowers/references/omp-tools.md#subagents) for delivery:
+On omp, adapt to the active schema under
+[Subagents](../using-superpowers/references/omp-tools.md#subagents): batch uses
+one call with nonempty `context` and all entries; flat uses one call per role,
+without `context`, `tasks` or `wake`, sent together without waiting on the first.
+Replace `task` with one complete `steps` element when required, never both;
+carry shared requirements in every flat assignment. If concurrent submission
+is unavailable, stop the wave rather than change settings or serialize it.
+Retain accepted IDs on partial submission and never resend accepted work.
+For delivery:
 joint analysis uses `wake: "all"`; independently actionable work keeps
 default `each`, with an urgent item's `wake: "each"` overriding a mixed
 batch's `all`. Use these fields only when supported by the batch schema.
 
 ```text
-task({ tasks: [
+task({ context: "Fix three independent failing subsystems; preserve unrelated changes", tasks: [
   { agent: "task", task: "Fix agent-tool-abort.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" },
   { agent: "task", task: "Fix batch-completion-behavior.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" },
   { agent: "task", task: "Fix tool-approval-race-conditions.test.ts failures", solutionSpace: "Fix the root cause in this subsystem" }

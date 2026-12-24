@@ -5,7 +5,7 @@ Skills speak in actions ("dispatch a subagent", "create a todo", "read a file").
 | Action skills request | omp equivalent |
 | --- | --- |
 | Dispatch a subagent | The built-in `task` tool |
-| Dispatch N subagents in parallel | ONE `task` call with N entries in `tasks[]` |
+| Dispatch N subagents in parallel | Active batch schema: one `task` call with N entries; flat schema: N independent calls sent together |
 | Resume or message an idle subagent | `write agent://<id>` |
 | Read a long subagent result | `read agent://<id>` (structured fields at `agent://<id>/<field>`) |
 | Task tracking ("create a todo", "mark complete") | The built-in `todo` tool |
@@ -32,9 +32,25 @@ delivery; preserve package, range, reason, any ID and workspace if review
 cannot be obtained. No self-review substitution or Finish. The approved
 small-change path is unchanged; no other-host fallback exists.
 
-Batch shape (the `task.batch` setting, on by default): one call carries `{ context, tasks[] }`, one subagent per item, run concurrently (capped by the `task.maxConcurrency` setting). Every item also needs `solutionSpace`, one line on how open the problem is. Dispatch parallel agents as multiple entries in a single call, never as sequential calls.
+**Active schema first.** Inspect the actual `task` input schema, not settings
+or a remembered default. Templates below show the standard batch form:
+nonempty `context` plus `tasks[]`, one item per role, each with its required
+fields and task-specific `solutionSpace` (one line on how open the problem is).
+For a flat schema, send one call per role, with no `context`, `tasks` or `wake`;
+put all shared context and requirements inside each assignment. If the schema
+uses `steps` instead of `task`, replace the assignment field with
+`steps: ["<complete assignment>"]`, never send both. Preserve role, identifiers,
+`solutionSpace`, Spec/Plan paths, the literal SDD paragraph, check/report and
+recovery contracts in every assignment and follow-up. Add no unsupported fields.
 
-On omp 19.8.6, choose delivery by what lets you act. When only a joint
+Send independent calls for a flat-schema wave together, without awaiting the
+first result. If the host cannot send them together, stop the wave and explain
+the limitation; do not change settings or silently serialize it. For a partial
+launch, ledger every accepted item's actual ID before recovery; never resend
+accepted work. Recover failed or unsubmitted items under the executor's rules,
+retaining the intended wave and every outstanding assignment.
+
+In a batch, choose delivery by what lets you act. When only a joint
 conclusion is useful, use call-level `wake: "all"`; when each result permits
 action (SDD implementation or review), keep the default `each`. In a mixed
 batch, override an urgent item with `wake: "each"`:
@@ -194,7 +210,22 @@ an available `ponytail-review` still loads for the task and final reviewers.
 An absent parent skill cannot be supplied by either list. The controller
 passes applicable domain-skill requirements directly in every implementer
 assignment, not as a hidden `skill://` link; missing mandatory context means
-`NEEDS_CONTEXT`. Supply the final rubric if it is unavailable.
+`NEEDS_CONTEXT`. Follow the final-review criteria order below.
+
+### Final-review criteria
+
+Both executors and `sdd-final-reviewer` use the same source order:
+1. The reviewer reads `skill://requesting-code-review/code-reviewer.md` normally;
+   do not paste the rubric when that source is accessible.
+2. If unavailable, the controller supplies the same criteria from a trusted copy
+   of the current revision: **What to Check**, **Calibration**, Critical /
+   Important / Minor definitions and **Critical Rules** only. That fallback
+   does not import another report layout, Recommendations, Assessment or
+   Read-Only Review section; the seat's own output and tool limits still govern.
+3. If neither source is available, stop with `NEEDS_CONTEXT`, without a verdict,
+   author self-review substitute or Finish. If discovered after dispatch, retain
+   the package, base/HEAD range and actual agent ID. Supply context to that same
+   request under closing/pending recovery; no duplicate reviewer or reset rounds.
 
 ### Tool boundary
 
@@ -221,8 +252,14 @@ extensions. Read-only rules still apply, including no memory writes
 (`retain`, `memory_edit`) through any available route.
 
 For native selective commits on omp 19.1.0, read `help://eval/commit`, then
-use `eval` with `commit.draft()` and the draft's `commit` operation. Both
-implementer seats include `eval`; commit only the assigned task's changes.
+use `eval` with `commit.draft()` and the draft's `commit` operation. Bind the
+draft to the assignment's checkout: when it differs from session cwd, pass
+its absolute path as `repo`, e.g. `commit.draft(repo="/absolute/task-checkout")`.
+A shell `cd` does not move session cwd; after `/move`, an omitted `repo` is
+valid only if session cwd is now the target. Inspect the draft and select only
+task-owned lines there, never foreign changes in the original checkout or the
+shared index. Both implementer seats include `eval`. A real merge completion
+still uses its prescribed merge commit, not a selective draft.
 Do not substitute shell git commits. Reviewer seats do not receive `eval`;
 their read-only contracts are unchanged.
 
