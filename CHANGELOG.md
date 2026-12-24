@@ -40,6 +40,18 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 - Remove the fork's Vibe worker guide and its per-request reminder.
 - On omp, approving inline execution does not waive independent final review. If the reviewer is unavailable, stop and preserve completed work for review.
 
+## 7.1.0-omp.6
+
+### Fixed
+
+- Reset the bootstrap timestamp after successful OMP session switches (`new`, `resume`, `fork`), not before a switch completes. Initial loading and compaction still reset it; repeated requests in the same session keep it stable. Bootstrap content, placement, duplicate protection and worker exclusion are unchanged.
+
+### Changed
+
+- Target OMP 19.8.14: refresh parent-cap predictions, including model minimums under `off`, and document separate native Ponytail 5.4.0-omp.5 integration.
+- Bind selective commits to the assigned checkout, adapt dispatches to the active batch/flat/steps schema, preserve final-review rubric recovery and verify setup after silent worktree fallback.
+- Expand the validation matrix and distinguish real-runtime evidence, fresh-agent decisions and optional trusted-extension diagnostics from package checks. Keep upstream v7.1.0, package identity, dependencies and historical measurements unchanged.
+
 ## 7.1.0-omp.5
 
 ### Fixed

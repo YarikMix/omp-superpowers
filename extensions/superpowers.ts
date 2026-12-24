@@ -19,12 +19,12 @@ Only before an operation that needs it, consult the relevant section of skill://
 
 export default function superpowers(omp: ExtensionAPI) {
 	let bootstrapTimestamp: number | undefined;
-	omp.on("session_start", async () => {
+	const resetBootstrapTimestamp = async () => {
 		bootstrapTimestamp = undefined;
-	});
-	omp.on("session_compact", async () => {
-		bootstrapTimestamp = undefined;
-	});
+	};
+	omp.on("session_start", resetBootstrapTimestamp);
+	omp.on("session_switch", resetBootstrapTimestamp);
+	omp.on("session_compact", resetBootstrapTimestamp);
 
 	// Снимок для контроллера, не часть файла и не прогноз уровня субагента.
 	omp.on("tool_result", (event, ctx) => {

@@ -2,7 +2,7 @@
 
 Personal OMP-only fork [`@yarikmix/omp-superpowers`](https://github.com/YarikMix/omp-superpowers), based on [LoneExile/omp-superpowers](https://github.com/LoneExile/omp-superpowers) and [obra/superpowers](https://github.com/obra/superpowers). [SOURCE.md](SOURCE.md) pins provenance; [CHANGELOG.md](CHANGELOG.md) preserves history.
 
-Version **7.1.0-omp.5** selectively adapts upstream 7.1.0 for OMP and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
+Version **7.1.0-omp.6** selectively adapts upstream 7.1.0 for OMP 19.8.14 and ships **14 skills and 5 SDD agents**. Install and retain `@omp-utils/code-review` separately: it alone owns `receiving-code-review`. No other-host adapters or npm publication are supported.
 
 ## Get started
 
@@ -12,7 +12,7 @@ Install an approved immutable commit, replacing `<sha>` with its full SHA:
 omp plugin install github:YarikMix/omp-superpowers#<sha>
 ```
 
-For installation or upgrade, run the install command with the chosen SHA, then enter **`/reload` in the current OMP 19.8.6 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision; no uninstall is required before upgrading the pinned personal plugin. Leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
+For installation or upgrade, run the install command with the chosen SHA, then enter **`/reload` in the current OMP 19.8.14 interactive session**. It reloads plugins (extensions/skills) and task agents, clears discovery caches and rerenders the prompt for the next model request. `/reload` does not install a revision; no uninstall is required before upgrading the pinned personal plugin. Leave unrelated plugins intact. Restart only as a fallback if reloading cannot complete. Source installs use the repository root; marketplace installation is not verified. On OMP 18.18.1, `--plugin-dir` loaded skills but not the extension.
 
 Check catalogs without calling a model:
 
@@ -49,7 +49,7 @@ Chat feedback takes precedence; a new screen starts fresh.
 
 ### The five seats
 
-Both plan executors check the parent level and, when permitted, read `cfg://task/capEffortAtParent` before work and again before final review. Stock OMP 19.8.6 caps an ordinary `max` reviewer at a `high` parent. A dev build reporting the same version with the live switch set to `false` does not. The controller warns about a lower final review without blocking it, and records requested and OMP-reported levels separately in the private ledger. Unavailable evidence stays `unknown`. The plugin never changes your settings.
+Both plan executors check the fresh parent level and, when permitted, read `cfg://task/capEffortAtParent` before work and again before a new final review. On OMP 19.8.14 the switch is standard and defaults on; its live value, not the version or an earlier reading, determines the prediction. With the cap on, an ordinary `max` reviewer under a `high` parent is limited to `high`, subject to the model minimum; cap off removes only the parent limit. Since 19.8.8, parent `off` requests `off`: expect `off` if the model supports disabling thinking, otherwise its known minimum (such as `low`), or `unknown` when capabilities are unknown. Only an unknown key on historical 19.8.5/6 means the legacy cap is on; a live `false` still wins on either build. Denied or other unavailable evidence stays `unknown`. Explicit user `^model:level` tags are exempt, not configured suffixes or `effort: "hi"`; `hi` uses only OMP's standard thinking scale. The controller recomputes predictions when inputs change, warns once for an expected or first observed lower final review without blocking it, and records requests, predictions and OMP-reported levels separately in the private ledger. The plugin never changes your settings.
 
 | Agent | Shipped model · thinking | Fallback |
 |---|---|---|
@@ -61,15 +61,17 @@ Both plan executors check the parent level and, when permitted, read `cfg://task
 
 Configure your own provider through `/agents` or `task.agentModelOverrides` in your existing OMP configuration. Use catalog IDs and supported thinking levels; an override replaces the whole model list, including fallback. Delete an override to restore the seat default. Overrides apply on the next dispatch. A configured level is a request, not proof of what ran. Ordinary per-call model overrides stay off; dispatch named SDD seats, not generic `task` or `reviewer` substitutes.
 
-On OMP 19.8.6, implementers see only parent-available `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `writing-skills`. Task/scoped reviewers see no skill catalog; final review sees `requesting-code-review`. Available `ponytail-review` autoloads independently for task and final review. Missing mandatory context means `NEEDS_CONTEXT`, not permission to skip it. Controllers supply applicable domain requirements directly.
+On OMP 19.8.14, implementers see only parent-available `ponytail`, `test-driven-development`, `systematic-debugging`, `verification-before-completion` and `writing-skills`. Task/scoped reviewers see no skill catalog; final review sees `requesting-code-review`. Available `ponytail-review` autoloads independently for task and final review. Missing mandatory context means `NEEDS_CONTEXT`, not permission to skip it. Controllers supply applicable domain requirements directly.
 
 Reviewers are read-only by contract, not a sandbox. Task/scoped reviewers have no shell or filesystem writes; for truncated output they use ranged `read` with `:raw`, not shell commands. All three reviewers set `memory: false` and `mcp: none`; operator MCP overrides can re-enable servers, without relaxing read-only rules. Implementers inherit parent MCP and memory settings. Files, dispatch context and extensions remain outside these boundaries.
 
-For batch delivery use `wake: "all"` only for joint conclusions; use `each` for actionable results. Partial notices are not a completion barrier. With `task.pendingJobs: handoff`, accepted checks require the command, successful exit status and relevant output for the accepted revision, not a DONE label or transfer. See the [OMP reference](skills/using-superpowers/references/omp-tools.md).
+Inspect the active `task` schema: standard batch calls carry nonempty `context` and per-role tasks with `solutionSpace`. For a flat schema, send one call per role with the shared contract inside each assignment, without `context`, `tasks` or `wake`. If it uses `steps`, send one full assignment in that array instead of `task`, never both. Send independent flat calls in a wave together; if unsupported, stop the wave rather than changing settings or silently serializing. Record accepted IDs after a partial launch and recover only unsubmitted/failed work, never resend accepted assignments. In a supported batch use `wake: "all"` only for joint conclusions; use `each` for actionable results. Partial notices are not a completion barrier. With `task.pendingJobs: handoff`, accepted checks require the command, successful exit status and relevant output for the accepted revision, not a DONE label or transfer. See the [OMP reference](skills/using-superpowers/references/omp-tools.md).
 
 ### Ponytail and acceptance
 
-Native `@dietrichgebert/ponytail` remains separate (5.3.3, pinned to `7801d061243d7b753bad0e0b3c057cd250b11755`). Preserve effective defaults; absent one this installation initially uses `full`. Modes are per-session: parent off-mode does not change workers' shared default. SDD does not reactivate off-mode or copy its rules.
+Native `@yarikmix/omp-ponytail` remains separate (5.4.0-omp.5, based on upstream Ponytail 5.4.0, not a fork SHA). Do not copy its rules or install a second Ponytail. New sessions and subagents start in Full regardless of the parent's mode; restoration uses the last valid mode entry in the selected session branch. Only explicit `/ponytail on` or `/ponytail off` changes that branch's mode; SDD never changes it. Off affects future prompts, not rules already seen, and explicit reports and mandatory reviews remain available.
+
+The optional read-only `ponytail_diagnostics` tool provides delivery evidence, not a quality verdict or acceptance gate. A parent sees its session and directly confirmed SDD children; a child sees only itself. Missing observations stay unknown. Diagnostics never replace mandatory checks, independent review or the required result, and never authorize widening reviewer tools.
 
 Initial and follow-up assignments carry explicit spec/plan paths, the literal SDD invariant and named covering checks. Role/report contracts win over generic closing text. At the three-round cap unmet accepted requirements or mandatory checks remain **not accepted**: no parking-as-complete, fourth round or extra reviewer. Existing independent reviews and interrupted-wave evidence survive recovery.
 
@@ -91,7 +93,9 @@ Keep `task.batch`, `task.perCallModel` (off), `retry.modelFallback` and `task.is
 
 ## Separate copies: worktrees and ovnfs
 
-The default is a branch in the current checkout, not another copy. `/wt <branch>` is a user-managed worktree transition carrying WIP; an agent-created native worktree requires `/move <path>` to move tools. `cd` affects only that shell call: every later call must name its target directory again.
+The default is a branch in the current checkout, not another copy. `/wt <branch>` is a user-managed worktree transition carrying WIP; `/move <path>` moves tools into an agent-created native worktree. Until then, use absolute file paths and prefix every shell call with `cd "<absolute worktree path>" && …`; `cd` does not move session cwd. Bind selective commits to that checkout with `commit.draft(repo="/absolute/worktree/path")` in Python or `commit.draft({ repo: "/absolute/worktree/path" })` in JavaScript. Inspect and select only task-owned lines, never changes in the original checkout or shared index. Once session cwd is the target, omitting `repo` is valid; real merge completion keeps its prescribed merge commit.
+
+Since OMP 19.8.12, native worktree creation in `auto` can fall back to a plain checkout silently with exit 0. After recording successful creation and verifying the checkout base, inspect actual dependencies/build artifacts, prepare missing dependencies with the project's normal setup and run required baseline checks. Neither silence, success nor existing artifacts waives setup validation or proves a clone. Preserve ownership and cleanup gates below.
 
 With [ovnfs](https://github.com/stencil-hq/ovnfs) installed, OMP's separate-checkout instructions select `ovnfs new` for a requested session copy. It includes uncommitted and untracked files. Parallel SDD tasks still need native worktrees in the plan repository for review and merge; if a task used ovnfs, fetch its branch rather than applying it into the user's folder.
 
@@ -103,7 +107,7 @@ Do not substitute `task.isolation` for SDD wave worktrees. In the OMP 18.18.3 ov
 
 ## Compatibility and validation
 
-The current target is **OMP 19.8.6**. Check changed skill behavior with a realistic scenario on the intended revision. After an OMP upgrade, verify the running binary, catalogs, bootstrap delivery, behavior and Ponytail integration. Keep automated tests, CI and all SDD gates. See [testing](docs/testing.md) for the checks. A/B is optional for investigating a specific regression, not a release requirement.
+The current target is **OMP 19.8.14**, not a claim that every acceptance scenario has been measured. Check changed skill behavior with a realistic scenario on the intended revision. After an OMP upgrade, verify the running binary, catalogs, bootstrap delivery, behavior and Ponytail integration. Keep automated tests, CI and all SDD gates. See [testing](docs/testing.md) for the checks. A/B is optional for investigating a specific regression, not a release requirement.
 
 ## Delivery and maintenance
 

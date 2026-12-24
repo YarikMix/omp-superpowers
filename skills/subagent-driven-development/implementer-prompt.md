@@ -1,6 +1,14 @@
 # Implementer Subagent Prompt Template
 
-Use this template when dispatching an implementer subagent.
+Use this template when dispatching an implementer subagent. It shows the
+standard batch shape with nonempty `context`. Adapt it to the active
+[task schema](../using-superpowers/references/omp-tools.md#subagents): flat
+means one call per role without `context`, `tasks` or `wake`, with shared
+requirements inside the assignment. If `steps` replaces `task`, use one
+complete assignment element, never both. Preserve the named seat, identifiers,
+`solutionSpace` and every required assignment/follow-up field. Send independent
+flat calls together without awaiting the first; if unavailable, stop the wave
+without changing settings. Record accepted IDs on partial launch, never resend them.
 
 ```
 { context: "<one line: plan name, branch, and the global constraints that bind every task>",
@@ -74,8 +82,14 @@ Use this template when dispatching an implementer subagent.
     different checkout, so give every file tool (`read`, `write`, `edit`,
     `grep`, `glob`, `lsp`) absolute paths under it. Start each shell call
     with `cd "<absolute worktree path>" && …`. For a native selective
-    commit, pass this checkout as `repo` to `commit.draft()`; commit only
-    your changes. Use the given paths for the brief and report even if
+    commit, read `help://eval/commit` and bind the draft to this checkout.
+    If it differs from session cwd, pass its absolute path as the `repo` option
+    using your eval language's syntax from `help://eval/commit`;
+    shell `cd` does not change that default. After `/move` to the target,
+    omitting `repo` is valid. Inspect the draft and select only your task's
+    lines, never foreign changes from the original checkout or shared index.
+    A real merge still finishes with its prescribed merge commit, not a draft.
+    Use the given paths for the brief and report even if
     they live outside the worktree.
 
     **While you work:** If you encounter something unexpected or unclear, **ask questions**.

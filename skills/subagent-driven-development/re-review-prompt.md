@@ -4,6 +4,15 @@ Use this template when dispatching a re-review after a fix round. The
 re-reviewer verifies the findings were addressed and checks the fix diff for
 new breakage. It is not a fresh review — the full review already happened.
 
+This is the standard batch form with nonempty `context`. Adapt to the
+[active task schema](../using-superpowers/references/omp-tools.md#subagents):
+flat means one call per role, no `context`, `tasks` or `wake`, shared requirements
+inside each assignment. If `steps` replaces `task`, use one complete assignment
+element, never both. Preserve `sdd-rereviewer`, identifiers, `solutionSpace` and
+all required fields/follow-up context. Send independent flat calls together
+without awaiting the first; if unsupported, stop the wave without changing
+settings. Retain accepted IDs after partial launch; never resend accepted work.
+
 **Purpose:** Verify each finding from the previous review was addressed, and
 that the fix itself broke nothing.
 
