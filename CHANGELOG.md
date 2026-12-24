@@ -42,6 +42,10 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ## 7.1.0-omp.6
 
+### Fixed
+
+- Reset the bootstrap timestamp after successful OMP session switches (`new`, `resume`, `fork`), not before a switch completes. Initial loading and compaction still reset it; repeated requests in the same session keep it stable. Bootstrap content, placement, duplicate protection and worker exclusion are unchanged.
+
 ### Changed
 
 - Target OMP 19.8.14: refresh parent-cap predictions, including model minimums under `off`, and document separate native Ponytail 5.4.0-omp.5 integration.

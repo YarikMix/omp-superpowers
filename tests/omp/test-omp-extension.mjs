@@ -119,14 +119,14 @@ test('startup context injects the bootstrap as one user message', async () => {
   assert.equal(alreadyInjected, undefined, 'bootstrap should not duplicate when already present');
 });
 
-test('bootstrap stamp is stable until a new session or compaction and isolated per factory', async () => {
+test('bootstrap stamp is stable until compaction and isolated per factory', async () => {
   const { handlers, factory } = await loadExtension();
   const context = firstHandler(handlers, 'context');
   const originalNow = Date.now;
   let clock = 100;
   Date.now = () => clock;
   try {
-    await emit(handlers, 'session_start', { reason: 'startup' });
+    await emit(handlers, 'session_start', {});
     const first = await context({ messages: [] }, {});
     assert.equal(first.messages[0].timestamp, 100);
     clock = 200;
@@ -137,7 +137,7 @@ test('bootstrap stamp is stable until a new session or compaction and isolated p
     // Работник получает ту же фабрику модуля, но отдельное состояние.
     const workerHandlers = new Map();
     factory({ on: (event, handler) => workerHandlers.set(event, [handler]) });
-    await emit(workerHandlers, 'session_start', { reason: 'startup' });
+    await emit(workerHandlers, 'session_start', {});
     await emit(workerHandlers, 'session_compact', {});
     const workerContext = firstHandler(workerHandlers, 'context');
     assert.equal(await workerContext({ messages: [] }, { agent: { kind: 'sub' } }), undefined);
@@ -153,16 +153,40 @@ test('bootstrap stamp is stable until a new session or compaction and isolated p
     clock = 400;
     assert.deepEqual((await context({ messages: [summary] }, {})).messages[1], compacted.messages[1]);
     assert.equal(await context({ messages: compacted.messages }, {}), undefined);
-
-    await emit(handlers, 'session_start', { reason: 'new' });
-    const renewed = await context({ messages: [] }, {});
-    assert.equal(renewed.messages[0].timestamp, 400);
-    clock = 500;
-    assert.deepEqual((await context({ messages: [] }, {})).messages[0], renewed.messages[0]);
   } finally {
     Date.now = originalNow;
   }
 });
+
+// Сброс до успешного перехода испортил бы метку при отмене переключения.
+for (const reason of ['new', 'resume', 'fork']) {
+  test(`bootstrap stamp resets only after successful session_switch (${reason})`, async () => {
+    const { handlers } = await loadExtension();
+    const context = firstHandler(handlers, 'context');
+    const originalNow = Date.now;
+    let clock = 100;
+    Date.now = () => clock;
+    try {
+      await emit(handlers, 'session_start', {});
+      const first = (await context({ messages: [] }, {})).messages[0];
+      assert.equal(first.timestamp, 100);
+
+      clock = 200;
+      await emit(handlers, 'session_before_switch', { reason });
+      assert.deepEqual((await context({ messages: [] }, {})).messages[0], first);
+
+      clock = 300;
+      await emit(handlers, 'session_switch', { reason });
+      const switched = (await context({ messages: [] }, {})).messages[0];
+      assert.equal(switched.timestamp, 300);
+      assert.deepEqual(switched.content, first.content);
+      clock = 400;
+      assert.deepEqual((await context({ messages: [] }, {})).messages[0], switched);
+    } finally {
+      Date.now = originalNow;
+    }
+  });
+}
 
 test('quoted markers and bootstrap lookalikes cannot suppress instructions', async () => {
   const { handlers } = await loadExtension();
@@ -217,7 +241,7 @@ test('every provider request of every prompt in a session carries the bootstrap'
   const { handlers } = await loadExtension();
   const context = firstHandler(handlers, 'context');
 
-  await emit(handlers, 'session_start', { reason: 'startup' });
+  await emit(handlers, 'session_start', {});
 
   const history = [];
   const prompts = [
