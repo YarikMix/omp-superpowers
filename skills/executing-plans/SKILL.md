@@ -45,7 +45,10 @@ those, stop and ask.
 ## When to Use
 
 - You have a plan from superpowers:writing-plans and your human partner
-  approved inline (Native) execution at the handoff.
+  approved inline (Native) execution at the handoff
+  Inline implementation is exclusive only; a shared run continues through
+  superpowers:subagent-driven-development's shared snapshot route, not an
+  automatic Native takeover, even when inline execution was approved
 - On omp, first identify this plan's own ledger and apply Setup's terminal
   and recovery checks, before branch changes or the new-work guard. Before
   starting fresh or unfinished implementation (including an author fix),
@@ -141,6 +144,9 @@ Ordinary sequential inline execution is exclusive after the previous task is
 committed and its writer stopped; inherit a replacement only after verified handoff
 Multiple live writers or multiple scopes left uncommitted together require shared
 mode selected before writes for the affected plan checkout, including all fixes
+That topology is not supported by this inline task loop: stop before new writes
+and continue through superpowers:subagent-driven-development's shared snapshot
+route with the recorded ownership, approvals, evidence and spent rounds intact
 Never silently switch modes, mix merge-based and uncommitted waves or infer
 progress in shared mode from commit counts; preserve edits and stop on ambiguous
 ownership, changed baseline or missing evidence before new work
@@ -193,7 +199,18 @@ and the new one resumes from the same ledger.
   an empty commit range
   Missing or contradictory evidence blocks writes/dispatch without resetting
   rounds or redoing valid setup
-  Then recover any SDD task/wave under
+  If the recorded run is shared, passively recover its recorded worker/check/
+  review IDs and results first: read the whole result, wait on a known observable
+  live assignment and never duplicate dispatch; an unobservable ID stays pending
+  Then stop automatic inline takeover and direct continuation through
+  [SDD shared snapshot record and recovery](../subagent-driven-development/SKILL.md#shared-snapshot-record-and-recovery)
+  Preserve accepted uncommitted edits, pinned HEAD/starting tree, snapshot/check/
+  review identities, ownership, approvals, terminal stops and spent rounds
+  Do not enter this skill's task loop, `task-done`, commit-range Final Review or
+  Finish for that shared run; do not launch fixes, reviews or new checks here
+  The SDD snapshot route owns outstanding checks and continuation, without
+  resetting reviews or rounds or inferring acceptance from unchanged HEAD
+  For an exclusive run, recover any SDD task/wave under
   [SDD Setup](../subagent-driven-development/SKILL.md#setup) and
   [Complete the task](../subagent-driven-development/SKILL.md#5-complete-the-task),
   including creation-receipt and finishing Step 6 cleanup gates (preserve
@@ -303,12 +320,11 @@ read its output, and compare. Three outcomes:
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.
 
-Apply the recorded ownership commit policy, not stale unconditional commit steps
-Exclusive commits are selective unless explicitly forbidden; BASE cuts the full
-range, never `HEAD~1`
-Shared tasks leave changes uncommitted and report exact owned/changed paths,
-pinned HEAD/starting tree, named check evidence and no commit/index operations
-Their review uses the actual snapshot content, not an empty BASE..HEAD range
+Apply the recorded exclusive ownership commit policy, not stale unconditional
+commit steps: commits are selective unless explicitly forbidden; BASE cuts the
+full range, never `HEAD~1`
+A shared run never reaches this loop; preserve its uncommitted changes and use
+Setup's SDD snapshot continuation rather than `task-done` or commit-range review
 
 ### 3. The completion contract
 

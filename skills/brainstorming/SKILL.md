@@ -278,9 +278,13 @@ For software:
    shared workers do not commit or touch the index, branch, stash, revert,
    merge or push — the controller owns selective commit after checks/review
    For an authorized exclusive commit:
-   Read `help://eval/commit`. In `eval`, create a draft with
-   `commit.draft()`, inspect its `diff()` and select only this task's
-   changes before calling the draft's `commit()`. Do not stage files
+   Read `help://eval/commit`. In `eval`, bind the draft to the absolute
+   target checkout: Python uses `commit.draft(repo="<absolute task checkout>")`;
+   JavaScript uses `commit.draft({ repo: "<absolute task checkout>" })`
+   A shell `cd` does not change session cwd; omit `repo` only when session
+   cwd is already the target, including after `/move`
+   Inspect its `diff()` and select only this task's changes before calling
+   the draft's `commit()`. Do not stage files
    or hunks in the shared index. If ownership of overlapping lines is
    unclear, ask rather than including the whole file.
 5. Before you call it done, follow
