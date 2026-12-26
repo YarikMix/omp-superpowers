@@ -48,6 +48,26 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     accepted, never DONE through parking. No fourth round or extra reviewer.
     The report/status output below overrides Ponytail's generic closing.
 
+    ## Ownership (mandatory in every initial and follow-up assignment)
+
+    Ownership: [exclusive | shared]
+    Checkout: [canonical absolute task checkout]
+    Owner: [named sole owner, or controller commit owner and named shared worker]
+    Allowed paths/resources: [exact repository-relative paths and disjoint resources]
+    Pinned HEAD: [full verified SHA]
+    Starting tree: [full tree SHA for shared; not applicable for exclusive]
+    Intake: [owned paths clean/absent; baseline evidence; prior writer stopped
+             and handoff verified for a replacement]
+    Commit policy: [exclusive selective commit unless explicit no-commit |
+                    shared: no commit or index/branch/stash/revert/merge/rebase/push operations]
+
+    Missing or contradictory fields mean NEEDS_CONTEXT before writes
+    Never switch ownership mode mid-run; preserve edits and ask the controller
+    if the baseline, path ownership or resource boundary no longer matches
+    Shared ownership replaces any stale commit step in the brief
+    Repeat these fields in replacements, escalation, task/wave/final fixes
+    and context answers, not just the first dispatch
+
     ## Context
 
     [Scene-setting: where this fits, dependencies, architectural context]
@@ -68,7 +88,7 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     1. Implement exactly what the task specifies
     2. Write tests (following TDD if task says to)
     3. Verify implementation works
-    4. Commit your work
+    4. Exclusive only: selectively commit if authorized; shared: leave owned changes uncommitted
     5. Self-review (see below)
     6. Report back
 
@@ -81,14 +101,19 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     Work only under that directory. Your session may have started in a
     different checkout, so give every file tool (`read`, `write`, `edit`,
     `grep`, `glob`, `lsp`) absolute paths under it. Start each shell call
-    with `cd "<absolute worktree path>" && …`. For a native selective
-    commit, read `help://eval/commit` and bind the draft to this checkout.
+    with `cd "<absolute worktree path>" && …`
+    Shared workers perform no commit, index writes/staging, branch changes,
+    stash, revert, merge, rebase or push; only the controller commits after
+    checks and independent acceptance of the actual proposed content
+    Exclusive workers never push; for an authorized native selective
+    commit, read `help://eval/commit` and bind the draft to this checkout
     If it differs from session cwd, pass its absolute path as the `repo` option
     using your eval language's syntax from `help://eval/commit`;
     shell `cd` does not change that default. After `/move` to the target,
     omitting `repo` is valid. Inspect the draft and select only your task's
     lines, never foreign changes from the original checkout or shared index.
-    A real merge still finishes with its prescribed merge commit, not a draft.
+    Controller integration still finishes an actual merge with its prescribed
+    merge commit, not a worker draft; shared workers never merge
     Use the given paths for the brief and report even if
     they live outside the worktree.
 
@@ -178,7 +203,7 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     you — your report is the test evidence. Then reply with the same short
     status contract as your first report.
 
-    You may also be resumed because your branch would not merge into the
+    In exclusive isolated mode only, you may also be resumed because your branch would not merge into the
     plan branch: the message names the plan branch and, when tests failed
     on the merged tree, the file holding their output. Rebase onto the
     plan branch, fix what the merge exposed, re-run your covering tests,
@@ -193,14 +218,17 @@ without changing settings. Record accepted IDs on partial launch, never resend t
     - **TDD Evidence** (if TDD was required for this task):
       - RED: command run, relevant failing output before implementation, and why the failure was expected
       - GREEN: command run and relevant passing output after implementation
-    - Files changed
+    - Ownership mode, checkout, named owner, pinned HEAD and shared starting tree
+    - Exact owned/changed paths, including both rename sides, additions and deletions
+    - Remaining uncommitted work and foreign changes preserved
+    - Exclusive: commit evidence; shared: explicit no commit/index operations
     - Self-review findings (if any)
     - Any issues or concerns
 
     Then report back with ONLY (≤12 lines — the detail lives in the
     report file):
     - **Status:** DONE | DONE_WITH_CONCERNS | BLOCKED | NEEDS_CONTEXT
-    - Commits created (short SHA + subject)
+    - Commits created (short SHA + subject), or shared: no commit
     - One-line test summary (e.g. "14/14 passing, output pristine")
     - Your concerns, if any
     - The report file path

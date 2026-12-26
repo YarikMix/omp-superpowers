@@ -11,7 +11,12 @@ Write implementation plans for an engineer who has not seen this codebase or thi
 
 **Announce at start:** "I'm using the writing-plans skill to create the implementation plan."
 
-**Context:** If working in an isolated worktree, it should have been created via the `superpowers:using-git-worktrees` skill at execution time.
+**Context:** superpowers:using-git-worktrees owns selection for every affected
+repository, at approval and execution alike
+Agree one repository → task checkout/branch mapping before implementation;
+reuse a verified matching task copy rather than creating a second plan worktree
+Keep design and plan local, not committed, and pass verified absolute paths
+when the executor or worker runs in another checkout
 
 **Save plans to:** `docs/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
@@ -33,8 +38,9 @@ This structure informs the task decomposition. Each task should produce self-con
 
 ## Task Right-Sizing
 
-A task is the smallest unit that carries its own test cycle and its own
-commit range. When drawing task boundaries: fold setup,
+A task is the smallest unit that carries its own test cycle and review scope
+(exclusive commit range or shared snapshot, as selected before dispatch)
+When drawing task boundaries: fold setup,
 configuration, scaffolding, and documentation steps into the task whose
 deliverable needs them; split only where one task could be rejected
 while its neighbor stands. Each task ends with an
@@ -63,7 +69,7 @@ Leave every other task unmarked.
 - "Run it to make sure it fails" - step
 - "Implement the minimal code to make the test pass" - step
 - "Run the tests and make sure they pass" - step
-- "Commit" - step
+- "Commit if Ownership: exclusive permits it; otherwise report the frozen scope" - step
 
 ## Plan Document Header
 
@@ -145,7 +151,17 @@ algorithm they do not determine.
 Run: `pytest tests/path/test.py::test_name -v`
 Expected: PASS
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 5: Complete according to ownership**
+
+The dispatch must supply `Ownership: exclusive | shared`, checkout, owner,
+allowed paths and pinned HEAD, plus starting tree for shared work
+Missing or contradictory ownership means NEEDS_CONTEXT before writes
+In shared mode, run the named checks and report owned paths/changes and
+baseline identity; do not commit, stage, switch, stash, revert, merge, rebase or push
+The controller obtains review on the actual proposed content and selectively
+commits after acceptance; this replaces any stale unconditional commit step
+In exclusive mode, unless explicitly told not to commit, follow the selective
+commit procedure below; workers never push in either mode
 
 Read `help://eval/commit`. In `eval`, bind the draft to the task's checkout
 when it differs from session cwd: Python uses
@@ -232,17 +248,21 @@ Then ask for ONE approval that covers everything they have not approved
 yet: the design document when this plan came straight from brainstorming,
 the plan, the method, and where the work runs. Do not ask them to pick the
 method; name the one you chose and why, and they can swap it in the same
-reply. Name the workspace too: a new branch in this checkout unless they
-already said otherwise. Approving it answers superpowers:using-git-worktrees'
-consent question with "no new worktree", so the run needs no `/move` from
-them; the execution skill creates the branch at its Setup. If `git status
---porcelain` lists existing changes, name them in the same message:
-preserve them and the shared index, selectively commit only your own
-changes through `help://eval/commit`, and report baseline test failures.
-They can answer `/wt <branch>` instead to move the session into its own
-worktree:
+reply
+Name the per-repository mapping from superpowers:using-git-worktrees:
+a dedicated task worktree by default, or a verified matching existing copy
+An in-place exception requires explicit approval naming only that repository
+and checkout; plan approval alone is not that exception
+Name existing changes, preserve them and the shared index, and report baseline
+failures; creation denied means stop, not switch to in-place work
+Use the host-managed procedure when applicable, otherwise the skill's OMP/fallback
+procedure; arrange `/move` or absolute paths and per-call shell prefixes
 
-**"Design: `docs/specs/<filename>.md`. Plan: `docs/plans/<filename>.md`, <N> tasks. I'll run it <method> on a new branch `<branch>` in this checkout, because <one sentence from the plan: how much the tasks depend on each other's interfaces, how many there are, what a shipped mistake would cost>. Calls I made for you: <the decisions marked as your call, one line each>. Approve both, or tell me what to change, the method included; reply `/wt <branch>` if you want it in its own worktree."**
+**"Design: `<absolute local spec>`. Plan: `<absolute local plan>`, <N> tasks
+I'll run it <method>, because <task/interface/risk reason>
+Workspaces: <repository → dedicated or verified matching checkout/branch, one per repository>
+Calls I made for you: <the decisions marked as your call, one line each>
+Approve the design, plan, method and mapping, or tell me what to change"**
 
 Leave out the Design line when there is no new design document, and the
 calls line when you made none. When they already named the method, use
