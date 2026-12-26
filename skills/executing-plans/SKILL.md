@@ -45,7 +45,10 @@ those, stop and ask.
 ## When to Use
 
 - You have a plan from superpowers:writing-plans and your human partner
-  approved inline (Native) execution at the handoff.
+  approved inline (Native) execution at the handoff
+  Inline implementation is exclusive only; a shared run continues through
+  superpowers:subagent-driven-development's shared snapshot route, not an
+  automatic Native takeover, even when inline execution was approved
 - On omp, first identify this plan's own ledger and apply Setup's terminal
   and recovery checks, before branch changes or the new-work guard. Before
   starting fresh or unfinished implementation (including an author fix),
@@ -79,7 +82,7 @@ digraph process {
         "Work the steps in order: TDD, run every verification, read every output" [shape=box];
         "Step output matches plan's Expected?" [shape=diamond];
         "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [shape=box];
-        "Commit as the plan's commit steps say" [shape=box];
+        "Apply the recorded ownership commit policy" [shape=box];
         "Completion contract met?" [shape=diamond];
         "task-done: run tests, ledger the result; mark todo complete" [shape=box];
     }
@@ -99,8 +102,8 @@ digraph process {
     "Work the steps in order: TDD, run every verification, read every output" -> "Step output matches plan's Expected?";
     "Step output matches plan's Expected?" -> "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" [label="no"];
     "Plan wrong? Rule and ledger. Code wrong? systematic-debugging" -> "Work the steps in order: TDD, run every verification, read every output";
-    "Step output matches plan's Expected?" -> "Commit as the plan's commit steps say" [label="yes, last step"];
-    "Commit as the plan's commit steps say" -> "Completion contract met?";
+    "Step output matches plan's Expected?" -> "Apply the recorded ownership commit policy" [label="yes, last step"];
+    "Apply the recorded ownership commit policy" -> "Completion contract met?";
     "Completion contract met?" -> "Work the steps in order: TDD, run every verification, read every output" [label="no - finish the task"];
     "Completion contract met?" -> "task-done: run tests, ledger the result; mark todo complete" [label="yes"];
     "task-done: run tests, ledger the result; mark todo complete" -> "More tasks remain?";
@@ -117,27 +120,44 @@ digraph process {
 
 ## Setup
 
-Ensure the work happens in an isolated workspace. If the plan's approval
-named a new branch in this checkout (writing-plans' default), that approval
-was your human partner's answer to superpowers:using-git-worktrees' consent
-question: work in place, with no worktree. With a ledger for this plan
-(below), verify its plan/repository identity and terminal/recovery checks
-before switching to its recorded branch. A reused copy never becomes owned.
-On a first run, run `git status --porcelain` and record existing changes.
-Preserve the shared index and commit only your own changes through
-`help://eval/commit`; tests observe the working tree, so report baseline
-failures and never attribute pre-existing changes to this task. Untracked
-files may stay, and stay out of every commit. If a branch with the approved
-name already exists, ask, or name another. Then `git switch -c <branch>`, run
-using-git-worktrees' Step 2 (project setup) and Step 3 (baseline tests)
-here, and, once the ledger exists, ledger `Setup: branch <branch> in this
-checkout; untracked before start: <paths | none>`. Read `help://eval/commit`
-and use `eval` with `commit.draft()` and its `commit()` operation, selecting
-only this task's changes without staging in the shared index. Otherwise use
-superpowers:using-git-worktrees to create a worktree or verify the
-existing one. Never start implementation on a main/master branch without
-your human partner's explicit consent. Apply the same guard to the
-repository's configured default branch, whatever its name.
+Identify this plan's ledger and pass its identity/terminal/recovery gates before
+new setup, branch changes or writes; preserve a valid existing run
+Use superpowers:using-git-worktrees as the workspace selection owner and apply
+the agreed repository → task checkout/branch mapping for every affected repository
+Default to a dedicated task copy, reusing a verified matching copy without
+creating another plan worktree at execution time
+In-place approval explicitly names only that repository/checkout; plan approval
+or denied isolation is not an exception
+Never switch the main checkout's branch by default or implement on main/master
+or the configured default branch without explicit consent
+Ledger the skill's per-repository identity, full source HEAD (local commits
+included), task branch/verified HEAD, existing-copy checks, dirty state,
+setup/baseline results and creation receipt (or reused/host-managed, not owned)
+Preserve existing staged/unstaged/untracked work and the shared index; report
+baseline failures without attributing foreign changes to this task
+Keep spec/plan local, reachable by verified absolute paths across checkouts
+
+Record `Ownership: exclusive | shared`, canonical checkout, named owner, allowed
+paths/resources and pinned HEAD before each task/fix; shared also needs starting
+tree and clean/absent owned-path intake evidence
+Ordinary sequential inline execution is exclusive after the previous task is
+committed and its writer stopped; inherit a replacement only after verified handoff
+Multiple live writers or multiple scopes left uncommitted together require shared
+mode selected before writes for the affected plan checkout, including all fixes
+That topology is not supported by this inline task loop: stop before new writes
+and continue through superpowers:subagent-driven-development's shared snapshot
+route with the recorded ownership, approvals, evidence and spent rounds intact
+Never silently switch modes, mix merge-based and uncommitted waves or infer
+progress in shared mode from commit counts; preserve edits and stop on ambiguous
+ownership, changed baseline or missing evidence before new work
+In shared mode no worker commits, index writes/staging, branch changes, stash,
+revert, merge, rebase or push are allowed, even if a stale plan step says otherwise
+Only the controller selectively commits the reviewed actual content after checks
+and independent acceptance; exclusive task commits use `help://eval/commit`,
+checkout-bound drafts and task-owned selection, unless explicitly told no-commit
+Workers never push in either mode
+Carry the same fields in every replacement, escalation, context answer and
+task/wave/final fix assignment with named covering checks and ownership report
 
 Conversation memory does not survive compaction. An inline executor that
 loses its place re-implements tasks whose commits already exist — the same
@@ -170,7 +190,27 @@ and the new one resumes from the same ledger.
   A ledger whose first line names a different plan file is another plan's
   progress: leave it untouched; this plan is a fresh run, subject to the
   new-work guard. Never overwrite or import the foreign ledger.
-  For your own ledger, first recover any SDD task/wave under
+  For your own ledger, first validate its recorded ownership and mapping
+  Preserve prior unambiguous exclusive commit-based runs without migration;
+  uncertainty is a stop, not permission to invent a new mode
+  Commit-count/branch/interrupted-merge recovery applies only to exclusive
+  isolated runs; shared recovery preserves pinned HEAD/starting tree and
+  snapshot evidence, never merges, aborts, rebases or infers completion from
+  an empty commit range
+  Missing or contradictory evidence blocks writes/dispatch without resetting
+  rounds or redoing valid setup
+  If the recorded run is shared, passively recover its recorded worker/check/
+  review IDs and results first: read the whole result, wait on a known observable
+  live assignment and never duplicate dispatch; an unobservable ID stays pending
+  Then stop automatic inline takeover and direct continuation through
+  [SDD shared snapshot record and recovery](../subagent-driven-development/SKILL.md#shared-snapshot-record-and-recovery)
+  Preserve accepted uncommitted edits, pinned HEAD/starting tree, snapshot/check/
+  review identities, ownership, approvals, terminal stops and spent rounds
+  Do not enter this skill's task loop, `task-done`, commit-range Final Review or
+  Finish for that shared run; do not launch fixes, reviews or new checks here
+  The SDD snapshot route owns outstanding checks and continuation, without
+  resetting reviews or rounds or inferring acceptance from unchanged HEAD
+  For an exclusive run, recover any SDD task/wave under
   [SDD Setup](../subagent-driven-development/SKILL.md#setup) and
   [Complete the task](../subagent-driven-development/SKILL.md#5-complete-the-task),
   including creation-receipt and finishing Step 6 cleanup gates (preserve
@@ -280,8 +320,11 @@ read its output, and compare. Three outcomes:
   continue. The ruling is carried, not remembered: later tasks that touch
   the same interface read it from the ledger.
 
-Commit as the plan's commit steps say. A task that spans several commits
-is fine; BASE is what the review range is cut from, never `HEAD~1`.
+Apply the recorded exclusive ownership commit policy, not stale unconditional
+commit steps: commits are selective unless explicitly forbidden; BASE cuts the
+full range, never `HEAD~1`
+A shared run never reaches this loop; preserve its uncommitted changes and use
+Setup's SDD snapshot continuation rather than `task-done` or commit-range review
 
 ### 3. The completion contract
 

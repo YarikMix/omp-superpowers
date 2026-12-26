@@ -19,6 +19,128 @@ if [ "${1:-}" = "-C" ]; then
   shift 2
 fi
 
+# Явные режимы не создают коммитов и не используют общий индекс
+if [ "${1:-}" = --snapshot ] || [ "${1:-}" = --trees ]; then
+  mode=$1
+  shift
+  if { [ "$mode" = --snapshot ] && { [ $# -lt 5 ] || [ "${4:-}" != -- ]; }; } \
+    || { [ "$mode" = --trees ] && [ $# -ne 4 ]; }; then
+    echo "usage: review-package [-C DIR] --snapshot PLAN RUN_HEAD START_TREE -- PATH... | --trees PLAN RUN_HEAD FROM_TREE TO_TREE" >&2
+    exit 2
+  fi
+  plan=$1
+  run_head=$2
+  from=$3
+  repo=$("${BASH:-bash}" "$here/sdd-repo" --with-commit)
+  fail() { echo "review-package: $*" >&2; exit 2; }
+  [ -z "${GIT_INDEX_FILE+x}" ] || fail "foreign GIT_INDEX_FILE is not supported"
+  current_head=$(git -C "$repo" rev-parse --verify HEAD)
+  object() {
+    local id=$1 type=$2
+    [[ "$id" =~ ^[0-9a-f]+$ ]] && [ "${#id}" -eq "${#current_head}" ] \
+      && [ "$(git -C "$repo" cat-file -t "$id" 2>/dev/null)" = "$type" ] \
+      || fail "expected full $type object ID: $id"
+  }
+  check_head() {
+    [ "$(git -C "$repo" rev-parse --verify HEAD)" = "$run_head" ] || fail "stale RUN_HEAD: $run_head"
+  }
+  object "$run_head" commit
+  object "$from" tree
+  check_head
+  tmp=""
+  package=""
+  cleanup() {
+    [ -z "$tmp" ] || rm -rf -- "$tmp"
+    [ -z "$package" ] || rm -f -- "$package"
+  }
+  trap cleanup EXIT
+  trap 'exit 130' INT
+  trap 'exit 143' TERM
+  if [ "$mode" = --snapshot ]; then
+    shift 4
+    # Маркер сохраняет каноническое имя даже после удаления родителя плана
+    dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+    plan_id=$(cat "$dir/plan-path")
+    case "$plan_id" in
+      /*|[A-Za-z]:/*) plan_abs=$plan_id ;;
+      *) plan_abs="$repo/$plan_id" ;;
+    esac
+    # Проверяем весь список до записи объектов; пути всегда от корня репозитория
+    paths=()
+    for path in "$@"; do
+      case "$path" in
+        ''|/*|[A-Za-z]:*|*/|*//*|*[[:cntrl:]]*) fail "unsupported file path: $path" ;;
+      esac
+      case "/$path/" in
+        */./*|*/../*|*/.git/*|/.superpowers/*) fail "unsafe file path: $path" ;;
+      esac
+      [ "$repo/$path" != "$plan_abs" ] && [ ! "$repo/$path" -ef "$plan" ] \
+        || fail "scope contains the plan: $path"
+      for previous in "${paths[@]+"${paths[@]}"}"; do
+        [ "$previous" != "$path" ] || fail "duplicate file path: $path"
+      done
+      parent=$path
+      while [[ "$parent" = */* ]]; do
+        parent=${parent%/*}
+        [ ! -L "$repo/$parent" ] || fail "symlink parent: $path"
+        if [ -e "$repo/$parent" ]; then
+          [ -d "$repo/$parent" ] || fail "non-directory parent: $path"
+        fi
+        parent_type=$(git -C "$repo" cat-file -t "$from:$parent" 2>/dev/null) || parent_type=""
+        [ -z "$parent_type" ] || [ "$parent_type" = tree ] || fail "baseline parent is not a directory: $path"
+      done
+      entry=$(git -C "$repo" --literal-pathspecs ls-tree "$from" -- "$path")
+      case "$entry" in
+        ''|100644*|100755*|120000*) ;;
+        *) fail "unsupported baseline entry: $path" ;;
+      esac
+      if [ -L "$repo/$path" ] || [ -f "$repo/$path" ]; then
+        if [ -z "$entry" ]; then
+          ignore_rc=0
+          git -C "$repo" check-ignore --no-index -q -- "$path" || ignore_rc=$?
+          [ "$ignore_rc" -ne 0 ] || fail "ignored new file: $path"
+          [ "$ignore_rc" -eq 1 ] || fail "cannot check ignore rules: $path"
+        fi
+      elif [ -e "$repo/$path" ] || [ -z "$entry" ]; then
+        fail "expected existing file or known deletion: $path"
+      fi
+      paths+=("$path")
+    done
+    tmp=$(mktemp -d "${TMPDIR:-/tmp}/review-snapshot.XXXXXX")
+    export GIT_INDEX_FILE="$tmp/index"
+    git -C "$repo" read-tree "$from"
+    git -C "$repo" --literal-pathspecs -c core.filemode=true add -A -- "${paths[@]}"
+    tree=$(git -C "$repo" write-tree)
+    check_head
+    printf '%s\n' "$tree"
+  else
+    to=$4
+    object "$to" tree
+    if git -C "$repo" diff --no-ext-diff --no-textconv --quiet "$from" "$to"; then
+      fail "empty tree review diff: $from..$to"
+    fi
+    dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+    tmp=$(mktemp -d "$dir/.review-package.XXXXXX")
+    {
+      printf '# Tree review package\n\nRUN_HEAD: %s\nFROM_TREE: %s\nTO_TREE: %s\n\n' "$run_head" "$from" "$to"
+      echo '## Files changed'
+      git -C "$repo" diff --no-ext-diff --no-textconv --stat "$from" "$to"
+      echo
+      echo '## Diff'
+      git -C "$repo" diff --no-ext-diff --no-textconv --binary -U10 "$from" "$to"
+    } > "$tmp/content"
+    check_head
+    out="$dir/review-trees.${tmp##*.}.diff"
+    # Атомарная публикация без перезаписи ранее выданного пакета
+    ln "$tmp/content" "$out"
+    package=$out
+    check_head
+    echo "wrote ${out}: $(wc -c < "$out" | tr -d ' ') bytes"
+    package=""
+  fi
+  exit 0
+fi
+
 if [ $# -lt 3 ] || [ $# -gt 4 ]; then
   echo "usage: review-package [-C DIR] PLAN_FILE BASE HEAD [OUTFILE]" >&2
   exit 2

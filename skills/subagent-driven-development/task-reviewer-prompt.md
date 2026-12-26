@@ -54,8 +54,12 @@ more, nothing less) and is well-built (clean, tested, maintainable)
 
     ## Diff Under Review
 
-    **Base:** [BASE_SHA]
-    **Head:** [HEAD_SHA]
+    **Evidence:** [EVIDENCE_KIND: exclusive commits | shared trees]
+    **Ownership and scope:** [RECORDED_OWNERS_AND_ALLOWED_PATHS]
+    **Base / From tree:** [BASE_SHA_OR_FROM_TREE]
+    **Head / To tree:** [HEAD_SHA_OR_TO_TREE]
+    **Shared run identity:** [REPOSITORY_BRANCH_RUN_HEAD_START_TREE_PLAN_REVISION]
+    **Checks:** [COMMAND_STATUS_OUTPUT_LOG_AND_TESTED_TREE]
     **Diff file:** [DIFF_FILE]
     [CHECKOUT_LINE]
 
@@ -64,9 +68,15 @@ more, nothing less) and is well-built (clean, tested, maintainable)
     `[Showing lines … of N. Use :M to continue]`, continue with the next
     range). For a cut line N, use `read` with `[DIFF_FILE]:N-N:raw`
     (for example `[DIFF_FILE]:12-12:raw`), not a shell command.
-    It contains the commit list, a stat summary, and the full diff
-    with surrounding context, and it is your view of the change. The diff's
-    context lines ARE the changed files: do not Read a changed file
+    Exclusive packages contain the commit list, stat and full diff
+    Shared packages contain RUN_HEAD, FROM_TREE, TO_TREE, stat and full diff,
+    not fabricated commits; verify these match the dispatch's pinned identities
+    A shared task compares its starting tree to its frozen owned result
+    Constant HEAD is expected, not evidence of an empty task or of freshness
+    Missing/mismatched scope, ownership, check or tree evidence belongs in
+    cannot_verify, not acceptance; preserve the existing verdict schema
+    The package is your view of the change
+    The diff's context lines ARE the changed files: do not Read a changed file
     separately unless a hunk you must judge is cut off mid-function — and
     say so in your report. You have no bash tool; if the diff file is
     missing, report that as a gap and stop — do not reconstruct the diff
@@ -224,14 +234,21 @@ more, nothing less) and is well-built (clean, tested, maintainable)
   are already in this template)
 - `[REPORT_FILE]` — REQUIRED: the file the implementer wrote its detailed
   report to
-- `[BASE_SHA]` — commit before this task
-- `[HEAD_SHA]` — current commit; for a wave task that has not merged yet,
-  its branch tip (`git rev-parse sdd/<plan>/task-<N>`). Record this SHA:
-  it is the next re-review's FIX_BASE
+- `[EVIDENCE_KIND]` — exclusive commit range or shared tree pair, never inferred
+- `[RECORDED_OWNERS_AND_ALLOWED_PATHS]` — recorded ownership, checkout and exact scope
+- `[BASE_SHA_OR_FROM_TREE]`, `[HEAD_SHA_OR_TO_TREE]` — full commit IDs for
+  exclusive work, full starting/result tree IDs for shared work
+  Freeze the reviewed head/tree as the next fix's base
+- `[REPOSITORY_BRANCH_RUN_HEAD_START_TREE_PLAN_REVISION]` — shared repository,
+  branch, pinned RUN_HEAD/start state and authoritative plan content revision
+- `[COMMAND_STATUS_OUTPUT_LOG_AND_TESTED_TREE]` — current covering evidence
 - `[DIFF_FILE]` — REQUIRED: the path the controller wrote the review
   package to (`bash scripts/review-package PLAN_FILE BASE HEAD`, run by its
   absolute path, from the working tree you're executing in, prints the unique
   path it wrote; the package never enters the controller's context)
+  Shared: use `bash <absolute helper> --snapshot PLAN_FILE RUN_HEAD START_TREE -- PATH...`
+  to freeze the scope, then `bash <absolute helper> --trees PLAN_FILE RUN_HEAD FROM_TREE TO_TREE`
+  to write the unique package; all IDs are full and exact
 - `[CHECKOUT_LINE]` — for a wave task that has not merged yet: `**Checkout:**
   <worktree absolute path> — the task's code lives here, not in your
   session's checkout; read changed files and their call sites under this

@@ -54,8 +54,12 @@ that the fix itself broke nothing.
     appended at the end, past a bare read's 300 lines (explicit range:
     `[REPORT_FILE]:1-3000`): [REPORT_FILE]
 
-    **Fix base:** [FIX_BASE_SHA] (the head the previous review saw)
-    **Head:** [HEAD_SHA]
+    **Evidence:** [EVIDENCE_KIND: exclusive commits | shared trees]
+    **Ownership and scope:** [RECORDED_OWNERS_AND_ALLOWED_PATHS]
+    **Fix base:** [FIX_BASE_SHA_OR_FROM_TREE] (the exact prior reviewed result)
+    **Head / To tree:** [HEAD_SHA_OR_TO_TREE]
+    **Shared run identity:** [REPOSITORY_BRANCH_RUN_HEAD_START_TREE_PLAN_REVISION]
+    **Checks:** [COMMAND_STATUS_OUTPUT_LOG_AND_TESTED_TREE]
     **Diff file:** [DIFF_FILE]
     [CHECKOUT_LINE]
 
@@ -64,8 +68,14 @@ that the fix itself broke nothing.
     `[Showing lines … of N. Use :M to continue]`, continue with the next
     range). For a cut line N, use `read` with `[DIFF_FILE]:N-N:raw`
     (for example `[DIFF_FILE]:12-12:raw`), not a shell command.
-    It contains the fix commits, a stat summary, and the fix diff
-    with surrounding context. You have no bash tool; if the diff file is
+    Exclusive packages contain fix commits, stat and fix diff
+    Shared packages contain RUN_HEAD, FROM_TREE, TO_TREE, stat and fix diff,
+    where FROM_TREE is the prior reviewed tree, not RUN_HEAD's tree or a sibling
+    Match these identities and the exact owned scope to the dispatch and report
+    Constant HEAD is expected, not proof that changed files remain accepted
+    Missing supporting ownership/check evidence means findings_open with the
+    affected finding NOT_ADDRESSED; package_gap remains only an unreadable package
+    You have no bash tool; if the diff file is
     missing, report that as a gap and stop.
 
     Your review is read-only on this checkout. Do not mutate the working
@@ -134,12 +144,17 @@ that the fix itself broke nothing.
 - `[FINDINGS]` — the Critical/Important findings and spec gaps from the
   previous review, copied verbatim, one per bullet
 - `[REPORT_FILE]` — the implementer's report file (fix reports appended)
-- `[FIX_BASE_SHA]` — the head the previous review saw: the `[HEAD_SHA]` you
-  gave it, as a SHA, never a branch name (a branch moves with the fix)
-- `[HEAD_SHA]` — current commit; for a wave task that has not merged yet,
-  its branch tip (`git rev-parse sdd/<plan>/task-<N>`)
+- `[EVIDENCE_KIND]` — exclusive commit range or shared tree pair
+- `[RECORDED_OWNERS_AND_ALLOWED_PATHS]` — recorded owner, checkout and exact scope
+- `[FIX_BASE_SHA_OR_FROM_TREE]` — full prior reviewed commit or shared tree ID,
+  never a moving branch name
+- `[HEAD_SHA_OR_TO_TREE]` — full fixed commit or shared result tree ID
+- `[REPOSITORY_BRANCH_RUN_HEAD_START_TREE_PLAN_REVISION]` — shared pinned identity
+- `[COMMAND_STATUS_OUTPUT_LOG_AND_TESTED_TREE]` — fresh amended-code evidence
 - `[DIFF_FILE]` — the path `bash scripts/review-package PLAN_FILE FIX_BASE HEAD` printed
   (run by its absolute path, from the working tree you're executing in)
+  Shared instead uses `bash <absolute helper> --trees PLAN_FILE RUN_HEAD FIX_FROM_TREE FIX_TO_TREE`
+  after freezing the fixed scope, comparing only the prior reviewed and fixed trees
 - `[CHECKOUT_LINE]` — same as the task reviewer's: the worktree line for a wave
   task that has not merged yet, omitted otherwise
 

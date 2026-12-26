@@ -28,7 +28,7 @@ The bootstrap belongs on every main-session request immediately after initial co
 ## How work flows
 
 - **Quick, clear task:** direct work.
-- **Small change:** brainstorming proposes it; after chat approval the session implements on a branch, test first, with one selective commit.
+- **Small change:** brainstorming proposes it; chat approval includes the repository → dedicated task checkout/branch mapping, then test-first implementation and one selective commit
 - **Project:** brainstorming writes a design, writing-plans writes a plan, then you approve design, plan, execution method and workspace together.
 - **Subagent-driven development:** fresh implementers, risk-based task review, covering checks, ledger and independent final review. Independent tasks may run in parallel worktrees. Compact start/recovery routes share closing and pending-review rules without loading the inline executor.
 - **Native execution:** the session implements the plan itself; independent final review remains mandatory.
@@ -93,11 +93,42 @@ Keep `task.batch`, `task.perCallModel` (off), `retry.modelFallback` and `task.is
 
 ## Separate copies: worktrees and ovnfs
 
-The default is a branch in the current checkout, not another copy. `/wt <branch>` is a user-managed worktree transition carrying WIP; `/move <path>` moves tools into an agent-created native worktree. Until then, use absolute file paths and prefix every shell call with `cd "<absolute worktree path>" && …`; `cd` does not move session cwd. Bind selective commits to that checkout with `commit.draft(repo="/absolute/worktree/path")` in Python or `commit.draft({ repo: "/absolute/worktree/path" })` in JavaScript. Inspect and select only task-owned lines, never changes in the original checkout or shared index. Once session cwd is the target, omitting `repo` is valid; real merge completion keeps its prescribed merge commit.
+Agree one dedicated task checkout/branch per affected repository, reusing verified matching copies
+Explicit in-place approval names that repository only; plan approval, a clean checkout or failed creation does not grant it
+Never switch the main checkout's branch by default
+`/wt <branch>` is a user-managed worktree transition carrying WIP; `/move <path>` moves tools into an agent-created native worktree. Until then, use absolute file paths and prefix every shell call with `cd "<absolute worktree path>" && …`; `cd` does not move session cwd. Bind selective commits to that checkout with `commit.draft(repo="/absolute/worktree/path")` in Python or `commit.draft({ repo: "/absolute/worktree/path" })` in JavaScript. Inspect and select only task-owned lines, never changes in the original checkout or shared index. Once session cwd is the target, omitting `repo` is valid; real merge completion keeps its prescribed merge commit.
 
 Since OMP 19.8.12, native worktree creation in `auto` can fall back to a plain checkout silently with exit 0. After recording successful creation and verifying the checkout base, inspect actual dependencies/build artifacts, prepare missing dependencies with the project's normal setup and run required baseline checks. Neither silence, success nor existing artifacts waives setup validation or proves a clone. Preserve ownership and cleanup gates below.
 
-With [ovnfs](https://github.com/stencil-hq/ovnfs) installed, OMP's separate-checkout instructions select `ovnfs new` for a requested session copy. It includes uncommitted and untracked files. Parallel SDD tasks still need native worktrees in the plan repository for review and merge; if a task used ovnfs, fetch its branch rather than applying it into the user's folder.
+With [ovnfs](https://github.com/stencil-hq/ovnfs) installed, follow `using-git-worktrees` for the host's session-copy procedure and record source/setup/ownership evidence
+Exclusive parallel SDD tasks still use native worktrees in the plan repository for review and merge; if a task used ovnfs, fetch its branch rather than applying it into the user's folder
+
+### Shared SDD checkout
+
+Isolated parallel task copies remain the default; a sole sequential writer in
+a dedicated copy stays exclusive after its predecessor commits and stops
+When multiple writers or outstanding uncommitted scopes share a checkout,
+record shared mode before dispatch, exact disjoint paths/resources, owners,
+clean/absent intake and pinned HEAD/starting trees
+Serialize same-file work only after freezing and accepting the predecessor
+All shared workers, replacements and fixers report changes/checks without
+committing, staging, stashing, changing branches, reverting, merging or pushing
+Only the controller selectively commits after checks and independent acceptance
+
+Task review uses starting → result tree, fixes prior reviewed → fixed tree,
+and final review integration merge-base → accepted candidate tree
+Earlier verified branch commits remain visible in final review but are not
+replayed into the one new controller commit per repository
+The candidate starts at pinned run HEAD; record commit intent, compare the
+selective draft to reviewed content, then verify exact sole parent and tree
+Constant HEAD is not freshness: revalidate current scope, trees, plan, checks
+and review identity on resume and before acceptance
+Missing objects, overlap, unexpected changes or uncertain commit recovery stop
+Finish/publication without resetting rounds or deleting evidence/copies
+Explicit no-commit instructions retain accepted pending evidence
+Reviewers remain read-only; no additional review seats or approval exceptions
+
+### Finishing and cleanup
 
 Finishing inside ovnfs brings the feature branch back using `ovnfs apply <checkout> --branch <feature-branch>`, then merges only if the original folder is clean and on the base branch. Plain apply loses commits; applying directly to the checked-out base branch can move the index without updating files (measured on OMP 18.18.1). Ignored `.superpowers/` artifacts do not return with apply.
 

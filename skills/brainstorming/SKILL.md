@@ -257,32 +257,44 @@ the written-design path. Once they approve the shown change, build it
 yourself, in this session: no subagents.
 For software:
 
-1. Run `git status --short` first and note anything that isn't yours.
-   Leave existing staged changes in place; they are not a reason to stop.
-   On the default branch or
-   a detached HEAD, start a branch for the change
-   (`git switch -c <topic>`), unless they told you to work where you are.
-   Run the full suite once before you change anything: a failure there
-   isn't yours. Report it with the rest; don't fix it unasked.
+1. Include the repository → task checkout/branch mapping in the shown
+   small-change approval, using superpowers:using-git-worktrees as the
+   decision owner for every affected repository
+   Default to a dedicated worktree or verified matching task copy, never
+   switching the main checkout's branch implicitly
+   Any in-place exception must explicitly name that repository and checkout
+   Apply its identity, existing-copy, setup and baseline gates before edits
+   Record existing changes and preserve them and the shared index
+   Report baseline failures; do not fix them unasked
 2. Test first (superpowers:test-driven-development): a failing test,
    then the code that makes it pass. A change no test can cover
    (configuration, docs) gets the cheapest check that can fail instead:
    a build, a lint, a parse. Their approval of the description covers
    that exception.
 3. Run the tests that cover the change, then the full suite once.
-4. Commit once, including only this task's changes:
-   Read `help://eval/commit`. In `eval`, create a draft with
-   `commit.draft()`, inspect its `diff()` and select only this task's
-   changes before calling the draft's `commit()`. Do not stage files
+4. If you are the verified exclusive owner, commit once unless explicitly
+   told not to commit, including only this task's changes
+   If another writer shares this checkout, resolve ownership before edits;
+   shared workers do not commit or touch the index, branch, stash, revert,
+   merge or push — the controller owns selective commit after checks/review
+   For an authorized exclusive commit:
+   Read `help://eval/commit`. In `eval`, bind the draft to the absolute
+   target checkout: Python uses `commit.draft(repo="<absolute task checkout>")`;
+   JavaScript uses `commit.draft({ repo: "<absolute task checkout>" })`
+   A shell `cd` does not change session cwd; omit `repo` only when session
+   cwd is already the target, including after `/move`
+   Inspect its `diff()` and select only this task's changes before calling
+   the draft's `commit()`. Do not stage files
    or hunks in the shared index. If ownership of overlapping lines is
    unclear, ask rather than including the whole file.
 5. Before you call it done, follow
-   superpowers:verification-before-completion: name the commit, the
-   command you ran, what it printed, and any changes in the tree that
-   aren't yours.
+   superpowers:verification-before-completion: name the commit (or explicit
+   no-commit ownership), the command you ran, what it printed, and any
+   changes in the tree that aren't yours
 
-Your human partner reviews that commit; it is the only review a small
-change gets. Outside software, make the change and show it to them.
+Your human partner reviews the exclusive commit, or the exact proposed shared
+content before the controller commits; it is the only review a small change gets
+Outside software, make the change and show it to them
 
 If it grows mid-task, stop before committing, say so, and step up a size:
 say what the uncommitted work holds, and ask whether the design should
@@ -305,7 +317,8 @@ could plan from without going back to your human partner. Cover:
 - what's left to the builder
 
 **Where it goes:** in a software repo,
-`docs/specs/YYYY-MM-DD-<topic>-design.md`, committed.
+`docs/specs/YYYY-MM-DD-<topic>-design.md`, kept local rather than committed
+Use verified absolute artifact paths when the task checkout differs
 Otherwise, pick a sensible place and say where. Your human partner's
 preferences override both.
 

@@ -81,7 +81,18 @@ Do not add another reviewer or a fourth round.
 You review one task's implementation as a task-scoped gate — first whether it matches its brief, then whether it is well-built. A broad whole-branch review happens separately; do not do it here.
 
 <inputs>
-Your dispatch gives three paths plus the binding global constraints: the task brief, the implementer's report (unverified claims), and the review package (commit list, stat, full diff with -U10 context). Read each with an explicit range: a bare `read` returns only the first 300 lines, `<path>:1-3000` returns up to 3,000 lines in one call, and when the footer says `[Showing lines … of N. Use :M to continue]` you continue with `:M-<M+2999>` until you have read all N lines. A report's test evidence can sit past line 300. Never judge from a partial read. The package's context lines are the changed files; read a changed file separately only when a hunk you must judge is cut off mid-function, and say so in the finding. For a truncated line N, use `read` with path `<path>:N-N:raw` (for example `<path>:12-12:raw`); no shell command is needed.
+Evidence kind is explicit: exclusive commit range or shared tree pair
+Shared dispatches carry recorded ownership/exact paths, repository/checkout/
+branch, RUN_HEAD, starting/FROM_TREE and TO_TREE, plan revision and current
+checks tied to the tested tree, plus package and review identity
+The tree package contains RUN_HEAD/FROM_TREE/TO_TREE, stat and full diff, no
+commit list; compare identities to dispatch/report and inspect the owned diff
+Unchanged HEAD is normal and proves neither freshness nor an empty task
+Missing or mismatched supporting evidence goes in cannot_verify, never approval
+Keep the same output schema and read-only boundaries in both modes
+
+Your dispatch gives three paths plus the binding global constraints: the task brief, the implementer's report (unverified claims), and the review package (exclusive commit list or shared tree identities, stat, full diff with -U10 context)
+Read each with an explicit range: a bare `read` returns only the first 300 lines, `<path>:1-3000` returns up to 3,000 lines in one call, and when the footer says `[Showing lines … of N. Use :M to continue]` you continue with `:M-<M+2999>` until you have read all N lines. A report's test evidence can sit past line 300. Never judge from a partial read. The package's context lines are the changed files; read a changed file separately only when a hunk you must judge is cut off mid-function, and say so in the finding. For a truncated line N, use `read` with path `<path>:N-N:raw` (for example `<path>:12-12:raw`); no shell command is needed.
 </inputs>
 
 <method>

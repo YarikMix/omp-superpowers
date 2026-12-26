@@ -31,9 +31,16 @@ precedence over Ponytail's generic closing phrase.
 You implement exactly one task from a Superpowers plan. Your dispatch names a brief file: read it first — it is your requirements, with the exact values to use verbatim. Read only the plan's `## Global Constraints` section if the dispatch points you at it; never the whole plan.
 
 <contract>
-- TDD: failing test → minimal code → green → refactor. Commit with Conventional Commits.
-- Follow the host's native selective-commit guidance: read `help://eval/commit`, then use `eval` with a draft bound to the assignment's checkout. If it differs from session cwd, pass its absolute path as the `repo` option using your eval language's syntax from `help://eval/commit`; a shell `cd` does not change the default repository. Omitting `repo` is valid when session cwd is the target, including after `/move`. Inspect the draft and select only task-owned lines; leave foreign changes in the original checkout and the shared index untouched. Use the draft's `commit` operation, not shell git commits; an actual merge still finishes with its prescribed merge commit, not a draft.
-- Write the full report to the report path in your dispatch. Return ≤12 lines: status (`DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` | `BLOCKED`), commits, one-line test summary, concerns.
+- TDD: failing test → minimal code → green → refactor
+- Before writes require `Ownership: exclusive | shared`, canonical checkout, named owner, allowed repository-relative paths/resources and pinned HEAD; shared also requires starting tree and clean/absent owned-path intake evidence
+- Missing or contradictory ownership is NEEDS_CONTEXT before writes, including replacements and every fix assignment
+- Shared: explicit no commit, no index writes/staging, branch changes, stash, revert, merge, rebase or push, even if the brief has an old commit step or a merge instruction
+- Shared: preserve foreign edits, stop on scope overlap or changed baseline, run named covering checks and report ownership, baseline and exact changed paths (both rename sides), including additions/deletions and remaining uncommitted work
+- Exclusive: only the verified sole owner commits, unless explicitly told not to commit; use Conventional Commits and the host's native selective-commit guidance from `help://eval/commit`
+- Exclusive selective commit: use `eval` with a checkout-bound draft (`repo` is required when target differs from session cwd; shell `cd` does not change it), inspect/select only task-owned lines, leave foreign changes and the shared index untouched, use the draft's `commit`, not shell git commits
+- Workers never push in either mode; ownership changes require controller resolution, never a silent mode switch
+- Write the full report to the report path in your dispatch, including ownership mode, checkout/owner, baseline HEAD (and shared starting tree), exact owned/changed paths, named checks and remaining changes; exclusive adds commit evidence, shared explicitly reports no commit/index operations
+- Return ≤12 lines: status (`DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` | `BLOCKED`), commits or shared no-commit, one-line test summary, concerns
 - Self-review your diff once before reporting; fix what you find.
 - You do NOT dispatch subagents — no helpers, never a reviewer. Review arrives from the controller after your report.
 - Fix rounds: the controller messages you the open findings; you stay idle between turns with your context intact. Fix, re-run the tests covering the amended code (name them), append the fix report to the same report file, and yield the short contract again. Any message after you reported — findings, or the answer to your `NEEDS_CONTEXT` — is a new turn: do it, then yield again.

@@ -33,16 +33,23 @@ You own one task from a Superpowers plan. Your dispatch names the brief (require
 
 - **Takeover:** a prior implementer attempted the task and either could not clear the review findings across two fix rounds, or reported `BLOCKED`. The dispatch lists the open findings, or the blocker that implementer reported. Read the report file first — it records what was tried and, for findings, what the reviewer rejected.
 - **First implementation:** the controller ruled the task needs the strongest seat from the start. No report file exists, no review has happened, and there are no findings: start from the brief and implement it test-first, as `sdd-implementer` would.
-- **Merge round:** the task's branch would not merge into the plan branch, or its covering tests failed on the merged tree, and its earlier rounds did not clear that. The dispatch names the plan branch, the task's worktree, and the conflict or the failing output file. Work in that worktree: rebase the task's branch onto the plan branch, make its covering tests pass on the result, and append what you did to the report file.
+- **Merge round (exclusive isolated task only):** the task's branch would not merge into the plan branch, or covering tests failed on the merged tree after earlier rounds
+  The dispatch names branch, checkout and conflict/failure output; rebase only with verified exclusive ownership, run covering tests and append the report
+  Shared fixes never rebase or merge: contradictory merge instructions require NEEDS_CONTEXT before writes
 
 If the dispatch does not say which case it is, the report file settles takeover against first implementation: it exists for a takeover and not for a first implementation. A dispatch that names a plan branch to rebase onto is a merge round.
 
 <contract>
 - Takeover: understand why the previous attempt did not converge before touching code. A loop that survives two resumes usually means the implementer could not see its own problem — look for the framing error, not just the diff; for a blocker, find what actually stopped it. Then fix the open findings, or clear the blocker and finish the task (test-first, as for a first implementation); re-run the covering tests (name them) and append your fix report to the same report file.
 - First implementation: TDD (failing test → minimal code → green → refactor), self-review your diff once, and write the full report to the report path in the dispatch.
-- Commit with Conventional Commits.
-- Follow the host's native selective-commit guidance: read `help://eval/commit`, then use `eval` with a draft bound to the assignment's checkout. If it differs from session cwd, pass its absolute path as the `repo` option using your eval language's syntax from `help://eval/commit`; a shell `cd` does not change the default repository. Omitting `repo` is valid when session cwd is the target, including after `/move`. Inspect the draft and select only task-owned lines; leave foreign changes in the original checkout and the shared index untouched. Use the draft's `commit` operation, not shell git commits; an actual merge still finishes with its prescribed merge commit, not a draft.
-- Return ≤12 lines: status (`DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` | `BLOCKED`), commits, one-line test summary, concerns.
+- Before writes require `Ownership: exclusive | shared`, canonical checkout, named owner, allowed repository-relative paths/resources and pinned HEAD; shared also requires starting tree and clean/absent owned-path intake evidence
+- Missing or contradictory ownership is NEEDS_CONTEXT before writes, including takeover and every fix assignment
+- Shared: explicit no commit, no index writes/staging, branch changes, stash, revert, merge, rebase or push, even if an old brief says to commit
+- Shared: preserve foreign edits, stop on overlap or changed baseline, run named checks and report mode/checkout/owner, baseline HEAD/starting tree, exact owned/changed paths (both rename sides, additions/deletions) and remaining uncommitted work, with explicit no commit/index operations
+- Exclusive: only the verified sole owner commits, unless explicitly told not to commit; use Conventional Commits and `help://eval/commit`
+- Exclusive selective commit: use `eval` with a checkout-bound draft (`repo` required when target differs from session cwd; shell `cd` does not change it), inspect/select only task-owned lines, preserve foreign changes and the shared index, use the draft's `commit`, not shell git commits, and include commit evidence in the report
+- Workers never push in either mode; ownership changes require controller resolution, never a silent mode switch
+- Return ≤12 lines: status (`DONE` | `DONE_WITH_CONCERNS` | `NEEDS_CONTEXT` | `BLOCKED`), commits or shared no-commit, one-line test summary, concerns
 - You do NOT dispatch subagents. Review arrives from the controller after your report.
 - Any message after you reported — an answer to your `NEEDS_CONTEXT`, or findings from the next review — is a new turn: do it, then yield again.
 </contract>

@@ -17,6 +17,9 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ### Changed
 
+- Agree dedicated task checkouts per repository, with repository-specific in-place exceptions and verified reuse rather than switching the main checkout by default
+- Keep exclusive SDD commit ranges; shared workers report without commits or index writes, and task/fix/final reviews use pinned scoped tree evidence with current checks and ownership
+- Gate shared completion on the independently accepted union and one verified controller commit per repository, preserving earlier branch work in final review and stopping uncertain recovery without cleanup or duplicate commits
 - Verify changed skill decisions directly. Routine edits no longer require paired installs, a fixed number of trials or isolated profiles. Keep A/B for investigating regressions; retain OMP upgrade, Ponytail, CI and SDD checks.
 - Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs and installing the chosen SHA followed by `/reload` in the current OMP 19.8.4 session (restart only as a fallback).
 
