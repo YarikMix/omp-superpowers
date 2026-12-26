@@ -58,8 +58,13 @@ if [ "${1:-}" = --snapshot ] || [ "${1:-}" = --trees ]; then
   trap 'exit 143' TERM
   if [ "$mode" = --snapshot ]; then
     shift 4
-    plan_parent=$(CDPATH='' cd -- "$(dirname "$plan")" 2>/dev/null && pwd -P) || plan_parent=""
-    plan_abs="${plan_parent%/}/$(basename "$plan")"
+    # Маркер сохраняет каноническое имя даже после удаления родителя плана
+    dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
+    plan_id=$(cat "$dir/plan-path")
+    case "$plan_id" in
+      /*|[A-Za-z]:/*) plan_abs=$plan_id ;;
+      *) plan_abs="$repo/$plan_id" ;;
+    esac
     # Проверяем весь список до записи объектов; пути всегда от корня репозитория
     paths=()
     for path in "$@"; do
@@ -101,8 +106,6 @@ if [ "${1:-}" = --snapshot ] || [ "${1:-}" = --trees ]; then
       fi
       paths+=("$path")
     done
-    # Проверка плана сохраняет поддержку восстановления удалённого плана
-    dir=$("${BASH:-bash}" "$here/sdd-workspace" "$plan")
     tmp=$(mktemp -d "${TMPDIR:-/tmp}/review-snapshot.XXXXXX")
     export GIT_INDEX_FILE="$tmp/index"
     git -C "$repo" read-tree "$from"

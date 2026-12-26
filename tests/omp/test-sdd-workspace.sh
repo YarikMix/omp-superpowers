@@ -957,6 +957,8 @@ PLAN
     snap_repo=$(cd "$snap_repo" && git rev-parse --show-toplevel)
     snap_repo=$(physical_path "$snap_repo")
     printf '# Snapshot plan\n' > "$snap_repo/plan-a.md"
+    mkdir "$snap_repo/docs"
+    printf '# Nested snapshot plan\n' > "$snap_repo/docs/plan-a.md"
     printf 'before\n' > "$snap_repo/removed"
     printf 'run\n' > "$snap_repo/executable"
     printf 'staged baseline\n' > "$snap_repo/foreign-staged"
@@ -1046,6 +1048,21 @@ PLAN
         fail "snapshot rejects deletion of its recovered plan"
     fi
     printf '# Snapshot plan\n' > "$snap_repo/plan-a.md"
+    local nested_plan_workspace nested_artifacts
+    nested_plan_workspace=$(bash "$SDD_SCRIPTS/sdd-workspace" -C "$snap_repo" docs/plan-a.md)
+    nested_artifacts=$(find "$nested_plan_workspace" -type f | sort)
+    rm "$snap_repo/docs/plan-a.md"
+    rmdir "$snap_repo/docs"
+    rc=0
+    bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot docs/plan-a.md "$run_head" "$start" -- docs/plan-a.md >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+    if [[ "$rc" -ne 0 && ! -s "$TEST_ROOT/rejected" \
+        && $(git -C "$snap_repo" rev-parse HEAD) == "$run_head" \
+        && $(find "$nested_plan_workspace" -type f | sort) == "$nested_artifacts" ]] \
+        && cmp -s "$saved_index" "$index_path"; then
+        pass "snapshot rejects recovered plan deletion after parent removal without changing HEAD or index"
+    else
+        fail "snapshot rejects recovered plan deletion after parent removal without changing HEAD or index"
+    fi
     local bad_path before_packages after_packages
     before_packages=$(find "$snap_repo/.superpowers" -type f 2>/dev/null | sort) || true
     for bad_path in '' directory ../outside /absolute missing ignored unsafe/saved-index .git/index .superpowers/sdd/plan-a/receipt plan-a.md 'new [x]/child'; do
