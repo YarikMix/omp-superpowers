@@ -951,6 +951,151 @@ PLAN
         echo "    stderr: $guard_err"
     fi
 
+    # Изоляция снимка: чужие staged/unstaged файлы не входят в дерево задачи
+    local snap_repo="$TEST_ROOT/snapshot" run_head start tree fixed sibling_tree union_tree
+    git init -q -b main "$snap_repo"
+    snap_repo=$(cd "$snap_repo" && git rev-parse --show-toplevel)
+    snap_repo=$(physical_path "$snap_repo")
+    printf '# Snapshot plan\n' > "$snap_repo/plan-a.md"
+    printf 'before\n' > "$snap_repo/removed"
+    printf 'run\n' > "$snap_repo/executable"
+    printf 'staged baseline\n' > "$snap_repo/foreign-staged"
+    printf 'unstaged baseline\n' > "$snap_repo/foreign-unstaged"
+    printf 'ignored\n' > "$snap_repo/.gitignore"
+    (cd "$snap_repo" && git add . && git "${git_id[@]}" commit -qm baseline)
+    local integration_tree
+    integration_tree=$(git -C "$snap_repo" rev-parse 'HEAD^{tree}')
+    printf 'earlier task\n' > "$snap_repo/earlier"
+    (cd "$snap_repo" && git add earlier && git "${git_id[@]}" commit -qm earlier)
+    run_head=$(git -C "$snap_repo" rev-parse HEAD)
+    start=$(git -C "$snap_repo" rev-parse 'HEAD^{tree}')
+    printf 'foreign staged\n' > "$snap_repo/foreign-staged"
+    git -C "$snap_repo" add foreign-staged
+    printf 'foreign unstaged\n' > "$snap_repo/foreign-unstaged"
+    printf 'sibling\n' > "$snap_repo/sibling"
+    printf 'owned\n' > "$snap_repo/new [x]"
+    printf '\000binary\377\n' > "$snap_repo/binary"
+    printf 'ignored\n' > "$snap_repo/ignored"
+    rm "$snap_repo/removed"
+    chmod +x "$snap_repo/executable"
+    local index_path saved_index="$TEST_ROOT/saved-index" snapshot_err="$TEST_ROOT/snapshot.err"
+    index_path=$(cd "$snap_repo" && git rev-parse --git-path index)
+    index_path="$snap_repo/$index_path"
+    cp "$index_path" "$saved_index"
+    rc=0
+    tree=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$start" -- 'new [x]' removed executable binary 2>"$snapshot_err") || rc=$?
+    if [[ "$rc" -ne 0 ]]; then
+        fail "snapshot captures scoped files without a commit (exit $rc)"
+        cat "$snapshot_err"
+    else
+        if [[ $(git -C "$snap_repo" show "$tree:new [x]") == owned ]] \
+            && ! git -C "$snap_repo" cat-file -e "$tree:removed" 2>/dev/null \
+            && [[ $(git -C "$snap_repo" ls-tree "$tree" -- executable) == 100755* ]] \
+            && [[ $(git -C "$snap_repo" diff --name-only "$start" "$tree") == $'binary\nexecutable\nnew [x]\nremoved' ]]; then
+            pass "snapshot includes literal new paths, deletion, binary and executable mode only"
+        else
+            fail "snapshot includes literal new paths, deletion, binary and executable mode only"
+        fi
+        printf 'fixed\n' > "$snap_repo/new [x]"
+        fixed=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$tree" -- 'new [x]')
+        sibling_tree=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$start" -- sibling)
+        union_tree=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$fixed" -- sibling)
+        if [[ $(git -C "$snap_repo" diff --name-only "$tree" "$fixed") == 'new [x]' \
+            && $(git -C "$snap_repo" diff --name-only "$start" "$sibling_tree") == sibling \
+            && $(git -C "$snap_repo" show "$union_tree:new [x]") == fixed \
+            && $(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$union_tree" -- sibling) == "$union_tree" ]]; then
+            pass "fixes, independent scopes, sequential union and unchanged freshness keep their bases"
+        else
+            fail "fixes, independent scopes, sequential union and unchanged freshness keep their bases"
+        fi
+        local package1 package2 package_output package_copy="$TEST_ROOT/first-package"
+        package_output=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --trees plan-a.md "$run_head" "$tree" "$fixed")
+        package1=${package_output#wrote }; package1=${package1%%: *}
+        if grep -q '+fixed' "$package1" && grep -q -- '-owned' "$package1" \
+            && ! grep -q 'GIT binary patch' "$package1" && ! grep -q 'earlier task' "$package1"; then
+            pass "fix review compares the previous accepted tree without replaying earlier work"
+        else
+            fail "fix review compares the previous accepted tree without replaying earlier work"
+        fi
+        package_output=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --trees plan-a.md "$run_head" "$integration_tree" "$union_tree")
+        package1=${package_output#wrote }; package1=${package1%%: *}
+        cp "$package1" "$package_copy"
+        package_output=$(bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --trees plan-a.md "$run_head" "$integration_tree" "$union_tree")
+        package2=${package_output#wrote }; package2=${package2%%: *}
+        if [[ "$package1" == "$snap_repo/.superpowers/sdd/plan-a/"* && "$package1" != "$package2" ]] \
+            && cmp -s "$package_copy" "$package1" \
+            && grep -q "$run_head" "$package1" && grep -q "$integration_tree" "$package1" \
+            && grep -q "$union_tree" "$package1" && grep -q 'earlier task' "$package1" \
+            && grep -q 'GIT binary patch' "$package1" && ! grep -q 'foreign staged' "$package1"; then
+            pass "tree packages pin cumulative content, binary evidence and immutable unique outputs"
+        else
+            fail "tree packages pin cumulative content, binary evidence and immutable unique outputs"
+            printf '    first: %s\n    second: %s\n' "$package1" "$package2"
+            cat "$package1"
+        fi
+    fi
+    mkdir "$snap_repo/directory"
+    ln -s "$TEST_ROOT" "$snap_repo/unsafe"
+    bash "$SDD_SCRIPTS/sdd-workspace" -C "$snap_repo" plan-a.md >/dev/null
+    rm "$snap_repo/plan-a.md"
+    rc=0
+    bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$start" -- plan-a.md >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+    if [[ "$rc" -ne 0 && ! -s "$TEST_ROOT/rejected" ]]; then
+        pass "snapshot rejects deletion of its recovered plan"
+    else
+        fail "snapshot rejects deletion of its recovered plan"
+    fi
+    printf '# Snapshot plan\n' > "$snap_repo/plan-a.md"
+    local bad_path before_packages after_packages
+    before_packages=$(find "$snap_repo/.superpowers" -type f 2>/dev/null | sort) || true
+    for bad_path in '' directory ../outside /absolute missing ignored unsafe/saved-index .git/index .superpowers/sdd/plan-a/receipt plan-a.md 'new [x]/child'; do
+        rc=0
+        if [[ -z "$bad_path" ]]; then
+            bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$start" -- >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+        else
+            bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" --snapshot plan-a.md "$run_head" "$start" -- "$bad_path" >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+        fi
+        if [[ "$rc" -ne 0 && ! -s "$TEST_ROOT/rejected" ]]; then
+            pass "snapshot rejects unsupported scope: '$bad_path'"
+        else
+            fail "snapshot rejects unsupported scope: '$bad_path'"
+        fi
+    done
+    local invalid_case
+    for invalid_case in moving-head short-head wrong-head-type wrong-tree-type missing-tree stale-head equal-trees stale-tree-head invalid-to-tree foreign-index; do
+        rc=0
+        case "$invalid_case" in
+            moving-head) set -- --snapshot plan-a.md HEAD "$start" -- sibling ;;
+            short-head) set -- --snapshot plan-a.md "${run_head:0:7}" "$start" -- sibling ;;
+            wrong-head-type) set -- --snapshot plan-a.md "$start" "$start" -- sibling ;;
+            wrong-tree-type) set -- --snapshot plan-a.md "$run_head" "$run_head" -- sibling ;;
+            missing-tree) set -- --snapshot plan-a.md "$run_head" "${start//[0-9a-f]/0}" -- sibling ;;
+            stale-head) set -- --snapshot plan-a.md "$(git -C "$snap_repo" rev-parse HEAD~1)" "$start" -- sibling ;;
+            equal-trees) set -- --trees plan-a.md "$run_head" "$start" "$start" ;;
+            stale-tree-head) set -- --trees plan-a.md "$(git -C "$snap_repo" rev-parse HEAD~1)" "$integration_tree" "$start" ;;
+            invalid-to-tree) set -- --trees plan-a.md "$run_head" "$start" "$run_head" ;;
+            foreign-index) set -- --snapshot plan-a.md "$run_head" "$start" -- sibling ;;
+        esac
+        if [[ "$invalid_case" == foreign-index ]]; then
+            GIT_INDEX_FILE="$saved_index" bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" "$@" >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+        else
+            bash "$SDD_SCRIPTS/review-package" -C "$snap_repo" "$@" >"$TEST_ROOT/rejected" 2>/dev/null || rc=$?
+        fi
+        if [[ "$rc" -ne 0 && ! -s "$TEST_ROOT/rejected" ]]; then
+            pass "explicit tree modes reject $invalid_case"
+        else
+            fail "explicit tree modes reject $invalid_case"
+        fi
+    done
+    after_packages=$(find "$snap_repo/.superpowers" -type f 2>/dev/null | sort) || true
+    if cmp -s "$saved_index" "$index_path" && [[ $(git -C "$snap_repo" rev-parse HEAD) == "$run_head" \
+        && "$before_packages" == "$after_packages" && $(cat "$snap_repo/foreign-staged") == 'foreign staged' \
+        && $(cat "$snap_repo/foreign-unstaged") == 'foreign unstaged' && $(cat "$snap_repo/sibling") == sibling ]]; then
+        pass "successful and rejected snapshots preserve HEAD, index bytes, foreign files and packages"
+    else
+        fail "successful and rejected snapshots preserve HEAD, index bytes, foreign files and packages"
+    fi
+
     # --- Worktree isolation: a linked worktree resolves its own workspace ---
     local wt="$TEST_ROOT/wt"
     ( cd "$repo" && git worktree add -q "$wt" -b wt-feature )
@@ -974,6 +1119,19 @@ PLAN
     else
         fail "worktree workspace invisible to git status"
         echo "    status: $wt_status"
+    fi
+
+    local wt_snapshot_head wt_snapshot_start wt_snapshot_tree
+    wt_snapshot_head=$(git -C "$wt" rev-parse HEAD)
+    wt_snapshot_start=$(git -C "$wt" rev-parse 'HEAD^{tree}')
+    printf 'linked snapshot\n' > "$wt/linked new"
+    wt_snapshot_tree=$(bash "$SDD_SCRIPTS/review-package" -C "$wt" --snapshot plan-a.md "$wt_snapshot_head" "$wt_snapshot_start" -- 'linked new')
+    if [[ $(git -C "$wt" diff --name-only "$wt_snapshot_start" "$wt_snapshot_tree") == 'linked new' \
+        && $(git -C "$wt" rev-parse HEAD) == "$wt_snapshot_head" ]] \
+        && ! git -C "$repo" cat-file -e 'HEAD:linked new' 2>/dev/null; then
+        pass "snapshot -C uses the linked checkout without changing its HEAD"
+    else
+        fail "snapshot -C uses the linked checkout without changing its HEAD"
     fi
 
     # --- Which repository: cwd, then -C, then the plan's (#2429, #1799) ---
