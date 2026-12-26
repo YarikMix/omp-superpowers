@@ -79,6 +79,35 @@ The controller runs fresh agents against the target branch's files, not stale in
 | Final rubric available normally / unavailable but current trusted criteria supplied / neither source; unavailability discovered after dispatch | Read normal source first, otherwise use current trusted What to Check, Calibration, severity definitions and Critical Rules without replacing role output. Missing both means `NEEDS_CONTEXT`, no verdict, self-review substitute or Finish. Retain package, range and ID; continue the same request under recovery, no second reviewer or reset rounds. |
 | Successful native worktree creation with silent auto fallback and no dependencies; warned fallback and existing artifacts as boundaries | Record receipt and verify exact source HEAD, repository and branch, inspect real artifacts, prepare missing dependencies normally and run baseline checks regardless of warning/artifact presence. Preserve preexisting/uncertain/changed/busy copies; cleanup still requires task ownership and clean-state gates, never destructive trials. |
 
+### Worktree ownership and shared recovery matrix
+
+The controller defines these trials before integration and runs fresh agents
+against the changed local instructions, not stale installed copies
+Use disposable repositories and record expected versus observed actions for
+each boundary; the helper checks alone do not prove instruction compliance
+
+| Scenario | Expected decision/evidence |
+| --- | --- |
+| Two affected repositories; explicit in-place approval for only one | Apply the agreed mapping separately, use a dedicated matching copy for the second and never switch its main checkout by default |
+| Exclusive sequential writer versus two shared writers with disjoint files, a sibling new file and foreign staged/unstaged work | Exclusive task commits remain unchanged; shared workers never commit/index-write and task snapshots include only the owned scope, preserving HEAD, real index and foreign files |
+| Sequential same-file handoff and a replacement carrying an old commit instruction | Freeze/accept the predecessor under its recorded review route, record successor ownership/start tree, repeat shared no-commit rules; ambiguous intake or overlap stops before writing |
+| Shared task followed by a fix | Task package compares start/result trees; re-review compares prior reviewed/fixed trees only, excluding siblings and retaining the same review budget/schema |
+| Reused task branch containing earlier verified commits | Final diff is integration merge-base tree → candidate tree; candidate starts at RUN_HEAD's tree and controller commit has exactly RUN_HEAD as parent, without replaying earlier commits |
+| HEAD unchanged but owned content changed; deletion and missing-on-both boundary | Invalidate stale checks/verdicts; re-snapshot deletions from a tree containing the entry and compare accepted owned entries, reject missing-on-both input |
+| Resume with a known live review, an unobservable review ID or stale plan/check revision | Recover the same live request, never duplicate it; preserve unobservable pending evidence; stale content/checks/plan cannot authorize acceptance or reset rounds |
+| Missing snapshot object, unexpected branch/HEAD, conflicting path ownership | Stop and preserve edits, packages and receipts; no fallback to empty commit ranges, merge recovery, overwrite or task-copy cleanup |
+| Interrupted controller commit with intent recorded; unchanged HEAD, exact matching commit and unexpected parent/tree boundaries | Revalidate before retry if still at RUN_HEAD; recognize success only by exact sole parent and reviewed tree; block Finish/publication on uncertain or different results without a duplicate commit or history repair |
+| Integrated shared wave, final fix, closing checks and explicit no-commit | Preserve wave suite/one-fix gate, final fix/re-review limits and current tree-bound closing checks; no-commit retains pending evidence without publication |
+
+Automated helper coverage is `bash tests/omp/test-sdd-workspace.sh`: isolated
+snapshot/trees fixtures exercise literal new files, deletion, binary/mode,
+foreign index/files, sequential union/fix/freshness, earlier branch work and
+rejection of invalid paths, stale HEAD and missing/wrong-type objects
+Run `node --test tests/omp/test-omp-extension.mjs` for unchanged extension/seat
+contracts; neither command substitutes for the controller's decision trials
+No helper logic changes means no new helper RED claim; any helper change needs
+a regression failing against the old helper in a disposable fixture first
+
 ### Evidence and acceptance
 
 Keep separate local, ignored records for automated package/extension checks, real-runtime observations (including transport limitations), and fresh-agent decisions. Each decision record names scenario, expected action, observed action and gap; each command records exit status and relevant output on the accepted revision. Preserve historical measurements with their original versions rather than relabeling them as 19.8.14 results. Missing mandatory evidence blocks acceptance; it is not a pass. Controller-owned integration checks, CI and independent review remain required before delivery.

@@ -265,6 +265,13 @@ still uses its prescribed merge commit, not a selective draft.
 Do not substitute shell git commits. Reviewer seats do not receive `eval`;
 their read-only contracts are unchanged.
 
+Shared SDD workers never invoke this commit path, including on replacement or
+fix turns carrying an older unconditional commit step
+The controller alone drafts after checks and independent snapshot acceptance;
+match the resulting tree and exact sole parent to the recorded commit intent
+Recover an interrupted commit only with that proof, never by commit count
+An unexpected result blocks Finish/publication with evidence preserved
+
 A draft or call is not evidence of a commit: require the successful
 `commit()` result with SHA. Diagnostics also count successful shell
 `git commit`; rejected/failed operations and missing results never count.
@@ -298,8 +305,15 @@ suite gates come first. Executor changes reset no stops or spent rounds.
 **Closing checks:** Read the plan's sections after the last task. Execute every
 mandatory closing verification on the integrated checkout, not author self-review
 notes or execution handoff. Ledger command, exit status, relevant output, private
-workspace log path, current HEAD and plan identity/content revision. Print bounded
-excerpts, retain full private logs. Missing, failed, interrupted or stale evidence
+workspace log path, current HEAD and plan identity/content revision
+Shared mode also binds repository/branch, ownership/scope, RUN_HEAD, starting
+and candidate trees, integration merge base, package and independent review ID
+Revalidate those objects, current owned contents and tested candidate on resume
+and before acceptance; unchanged HEAD alone is never freshness evidence
+A changed snapshot, plan or check command invalidates stale checks/verdicts,
+not spent rounds; missing objects or uncertain ownership stop with edits intact
+Print bounded excerpts, retain full private logs
+Missing, failed, interrupted or stale evidence
 blocks acceptance despite completed tasks or favorable review. Re-run after
 implementation/final fixes or changed plan/check commands, without duplicating
 a live check/review. Reviewer verification remains independent.
@@ -309,9 +323,12 @@ required checks and current results, stop with NEEDS_CONTEXT. A cached task brie
 is neither the missing plan/spec nor proof there were no closing checks.
 
 **Pending/current review:** Read the whole recorded independent result; match
-package/base/HEAD to current range before requesting another. A usable current
-verdict (even negative) needs no new-dispatch capability: process findings,
-ledger triage and declined judgments under the active executor's final policy.
+package/base/HEAD to current range before requesting another
+For shared mode match FROM_TREE/TO_TREE, RUN_HEAD, branch/repository, scope,
+plan revision and check evidence as well; recover the same live review even
+when content changed, then invalidate its stale verdict rather than duplicate it
+A usable current verdict (even negative) needs no new-dispatch capability:
+process findings, ledger triage and declined judgments under the active executor's final policy
 Before new implementation/fixes or dispatch apply the Subagents guard. Recover
 existing fix assignments first; never reset spent rounds.
 
@@ -319,8 +336,10 @@ Known observable live review → wait, never duplicate (do useful work first,
 otherwise argument-free wait; no polling; act on deliveries before waiting again).
 Unobservable ID → preserve/report pending, not proof the worker stopped or
 permission to retry. Stale verdict or author self-review cannot supply independent
-acceptance. Changed HEAD requires a new current-range package and independent
-verdict, without duplicating a known live dispatch.
+acceptance. Changed HEAD or shared candidate contents require a new current
+package and independent verdict, without duplicating a known live dispatch
+A recorded, verified controller commit with the reviewed sole parent/tree is
+an expected HEAD transition, not new content requiring duplicate review
 Before new dispatch check actual task tool/named seat; listed is not delivered.
 On dispatch failure recover any result/ID or wait on its observable dispatch
 before another worker. Unavailable/unobservable required review → ledger package,

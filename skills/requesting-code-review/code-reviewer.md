@@ -20,7 +20,25 @@ below stays the evaluation standard.
 
     [PLAN_OR_REQUIREMENTS]
 
-    ## Git Range to Review
+    ## Evidence to Review
+
+    **Kind:** [exclusive commits | shared trees]
+    **Ownership/scope and checkout:** [RECORDED_OWNERS_AND_PATHS]
+    **Package:** [PACKAGE_PATH]
+    **Shared identities:** [REPOSITORY_BRANCH_RUN_HEAD_FROM_TREE_TO_TREE_PLAN_REVISION]
+    **Checks:** [COMMAND_STATUS_OUTPUT_AND_TESTED_TREE]
+
+    Shared review reads the supplied tree package in full: RUN_HEAD, FROM_TREE,
+    TO_TREE, stat and diff, without fabricated commit history
+    Task uses starting → result tree; fix uses prior reviewed → fixed tree;
+    final uses integration merge-base → candidate tree, with actual history
+    separately available, including commits before the pinned RUN_HEAD
+    Match ownership, scope, plan and checks to those identities, not HEAD alone
+    Missing or contradictory evidence is a gap, not independent acceptance
+    A shared controller commit must retain RUN_HEAD as its exact sole parent
+    and the reviewed candidate as its resulting tree; no workers commit here
+
+    For exclusive commits retain this range:
 
     **Base:** [BASE_SHA]
     **Head:** [HEAD_SHA]
@@ -156,6 +174,8 @@ below stays the evaluation standard.
 - `[PLAN_OR_REQUIREMENTS]` — what it should do (plan file path, task text, or requirements)
 - `[BASE_SHA]` — starting commit
 - `[HEAD_SHA]` — ending commit
+- Shared: `[PACKAGE_PATH]`, recorded owners/exact scope/checkout, repository/
+  branch, full RUN_HEAD/FROM_TREE/TO_TREE IDs, plan revision and tree-bound checks
 
 **Reviewer returns:** Strengths, Issues (Critical / Important / Minor), Recommendations, Assessment
 

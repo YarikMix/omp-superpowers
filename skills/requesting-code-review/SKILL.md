@@ -13,7 +13,8 @@ In SDD or inline plan execution, the active controller owns review dispatch
 and recovery. Use its existing task/final review once; implementers report
 back without requesting a duplicate review. Before final review the
 controller supplies evidence for the plan's mandatory closing checks
-(command, exit status, relevant output, HEAD and plan revision), not just
+(command, exit status, relevant output, HEAD and plan revision; shared work also
+binds repository/branch, ownership/scope, RUN_HEAD and exact reviewed trees), not just
 completed tasks. The reviewer independently verifies the change; these
 checks do not replace its judgment. Preserve private logs locally and
 carry only sanitized genuinely deferred findings into a PR.
@@ -32,7 +33,27 @@ carry only sanitized genuinely deferred findings into a PR.
 
 ## How to Request
 
-**1. Get git SHAs:**
+**1. Select evidence from recorded ownership:**
+
+Exclusive work keeps the commit-range path below
+Shared SDD uses the controller's frozen tree package, not an empty BASE..HEAD:
+`bash <absolute review-package> --snapshot PLAN_FILE RUN_HEAD START_TREE -- PATH...`
+prints the full scoped result tree, then
+`bash <absolute review-package> --trees PLAN_FILE RUN_HEAD FROM_TREE TO_TREE`
+prints `wrote <unique package>: ...`
+Use full exact IDs and the approved exact file list, never the entire dirty tree
+Task review starts at its starting tree; fix review starts at the previously
+reviewed tree; final review starts at the verified integration merge-base tree
+Final candidate starts at RUN_HEAD's tree, retaining earlier branch commits in
+final review without replaying them in the controller's one new commit
+Carry owner/scope, repository/branch, RUN_HEAD, plan revision, checks and package/
+review identity; revalidate contents on resume and before accepting a verdict
+HEAD equality alone cannot validate changed uncommitted content
+Missing objects/ownership or unexpected changes stop with evidence preserved
+The controller retains the active executor's commit-intent and recovery gates;
+workers never commit shared edits, and no extra review is dispatched here
+
+**Exclusive git SHAs:**
 ```bash
 BASE_SHA=$(git rev-parse HEAD~1)  # or: git merge-base origin/main HEAD
 HEAD_SHA=$(git rev-parse HEAD)
@@ -53,6 +74,8 @@ verdicts under the executor's ledger/recovery rules before any new dispatch.
 - `{PLAN_OR_REQUIREMENTS}` - What it should do
 - `{BASE_SHA}` - Starting commit
 - `{HEAD_SHA}` - Ending commit
+- Shared templates instead carry evidence kind, RUN_HEAD, FROM_TREE/TO_TREE,
+  owner/exact scope, repository/branch, plan revision, current checks and package ID
 
 **3. Act on feedback:**
 - Fix Critical issues immediately

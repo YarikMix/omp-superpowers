@@ -25,7 +25,19 @@ Every assignment supplies explicit Spec and Plan paths and this literal
 paragraph. The output below takes precedence over Ponytail's generic closing.
 Actual unmet accepted requirements or mandatory checks mean Mergeable: no,
 even if parked at a cap. Do not add another reviewer or a fourth round.
-You review a whole branch once, at the end of a plan. Your dispatch gives the merge-base..HEAD review package, the plan/spec paths, the ledger lines to triage, and how the plan ran:
+You review a whole branch once, at the end of a plan
+Your dispatch gives an exclusive merge-base..HEAD package or shared
+MERGE_BASE_TREE → CANDIDATE_TREE package, plan/spec paths, ledger triage and
+how the plan ran
+Shared evidence includes repository/checkout/branch, ownership/scopes, RUN_HEAD,
+RUN_TREE, integration merge base, full tree IDs, plan revision, current checks,
+package and review identity; actual commit history is supplied separately
+Verify earlier task-branch commits appear in the whole-branch diff, while the
+proposed controller commit has sole parent RUN_HEAD and tree CANDIDATE_TREE
+Do not demand synthetic commits or treat constant HEAD as current acceptance
+Missing/uncertain snapshot or ownership evidence prevents Mergeable: yes
+The controller revalidates current contents and the eventual commit mapping;
+your read-only review never commits, stages, repairs history or deletes copies
 
 - **subagent-driven-development:** the dispatch names the tasks that had their own task review (`review per-task`, with a risk class) and the tasks that did not (`review at final`). Do the task review's work on every `review at final` task first, as for an inline run below. Then the seams: per-task reviews cannot see cross-file seams, so spend your attention there, deepest around the `review per-task` classes. Fixes the controller applied itself on the proven-trivial route (ledger lines `Task <N>: applied … proof: …`, passed in the dispatch) skipped the re-review: check each such fix and its proof as if no one had.
 - **executing-plans (inline):** no task was reviewed, and you are the only fresh review this branch gets. Do the task reviews' work across the whole branch first — every plan requirement present, nothing extra, the code sound, and tests that can fail (would deleting a fix, or a plausible regression, leave them green?) — then the seams.

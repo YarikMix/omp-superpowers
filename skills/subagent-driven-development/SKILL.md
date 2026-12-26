@@ -86,11 +86,11 @@ writes or dispatch; executor changes never authorize converting the mode
    requirements/checks, stop. Only explicit human reopening, ledgered first,
    permits resuming; executor switches add no rounds. Honor `merge stuck` and
    `Wave <K>: suite fail (after fix: ...)` stops before starting new work too.
-2. Find wave merges not yet ledgered: for every surviving task branch lacking a
+2. Exclusive only: find wave merges not yet ledgered: for every surviving task branch lacking a
    `merged` line, require BOTH `git rev-list --count <BASE>..<branch>` ≥1 and
    `git merge-base --is-ancestor <branch> HEAD` in the plan checkout. Then ledger
    `merged`. Zero commits past BASE is unstarted/lost, not a merged task.
-3. Recover each task from its last line:
+3. Exclusive only: recover each task from its last line:
 
    | Last state | Action |
    |---|---|
@@ -104,7 +104,7 @@ writes or dispatch; executor changes never authorize converting the mode
    An existing undispatched task copy must match path, repository and branch;
    preserve unknown/changed copies and branches, stop for an approved workspace.
    Verified reuse gets setup/checks again, never a creation receipt.
-4. In the plan checkout, `git rev-parse -q --verify MERGE_HEAD` printing a commit
+4. Exclusive only: in the plan checkout, `git rev-parse -q --verify MERGE_HEAD` printing a commit
    means interrupted merge: `git merge --abort`, then redo step 5's merge.
 5. For EVERY wave of two or more, step 5's suite gate precedes the next wave,
    new final review or recovered acceptance. Complete task lines do not prove
@@ -116,6 +116,61 @@ writes or dispatch; executor changes never authorize converting the mode
    verdict). Apply the shared new-work capability guard before implementation/dispatch.
    Before new work run the [thinking preflight](../using-superpowers/references/omp-tools.md#model-selection-on-omp);
    record the reported level on every delivery, including recovered results.
+
+### Shared snapshot record and recovery
+
+For shared mode use this route instead of exclusive commit-count, merge,
+rebase and task-copy cleanup steps below
+Keep the same task statuses, review routing, three-round budget, terminal stops,
+wave suite/one-fix gate, closing checks and independent final review
+Every replacement, context answer and task/wave/final fix inherits the recorded
+ownership fields, exact scope and pinned start state, never a stale commit step
+
+Before dispatch pin full `RUN_HEAD`, its `RUN_TREE`, verified integration
+`MERGE_BASE` and its tree, repository identity, canonical checkout and branch
+Earlier verified task-branch commits belong in final review, not in the new
+controller commit; unrelated/uncertain history is a workspace mismatch
+For every task/fix ledger owner and controller commit owner, allowed paths,
+clean/absent intake, `START_TREE`, accepted `TO_TREE`, checks (command, status,
+output/log and tested tree), plan identity/content revision, package path and
+independent review ID/verdict
+Use full exact object IDs, not branch names or abbreviations
+
+Freeze a stopped worker's result using only its approved exact file list:
+`bash <absolute scripts dir>/review-package --snapshot PLAN_FILE RUN_HEAD START_TREE -- PATH...`
+This prints the full resulting tree, preserving all other START_TREE entries
+Then `bash <absolute scripts dir>/review-package --trees PLAN_FILE RUN_HEAD START_TREE TO_TREE`
+prints `wrote <unique package>: ...` for the task diff, without invented commits
+Run from the recorded checkout, or use the helper's `-C <absolute checkout>`
+Include both rename paths, deletions, new files and mode changes explicitly
+The helper isolates the index, not authorship: reconcile scope with the brief,
+intake, handoff, worker report and selective draft; stop on ambiguous ownership
+A path absent both on disk and in START_TREE is invalid, not a deletion
+For freshness with deletions, re-snapshot from the recorded tree containing
+the deleted entry and compare the resulting owned entries to acceptance
+Never feed a missing-on-both path just to demand an identical whole tree
+
+Before same-file handoff freeze and accept the predecessor under its recorded
+review route, then record its accepted entries and the successor's start tree
+Only the last accepted owner of a path
+may supersede it, with explicit serialized handoff
+For a fix freeze the new result from the task's recorded START_TREE (or a
+verified recorded tree containing a deleted entry), not blindly from a prior
+result that already lacks it
+Compare only owned entries, retaining predecessor/sibling accepted entries when
+composing the fixed result, then use `--trees` from the previous reviewed TO_TREE
+to that fixed tree; keep the original task scope, never include siblings
+Ledger fix tree identities and review ID instead of commit ranges
+
+On resume first recover the recorded worker/check/review IDs, including live
+ones, without duplicate dispatch or resetting spent rounds
+Revalidate repository, branch, pinned HEAD, plan revision, object availability,
+path ownership and current owned entries, checks and package/review identity
+HEAD equality alone never proves acceptance: changed files invalidate prior
+checks/verdicts for that content, requiring current checks and review
+Missing objects, overlaps, unexpected writes/HEAD or unverifiable evidence mean
+stop and preserve edits, packages and receipts, not merge recovery or cleanup
+A complete shared task needs its accepted snapshot, not commits past BASE
 
 ### First-run workspace and preflight
 
@@ -287,7 +342,10 @@ For `review per-task`, create package then step 3. Answer worker questions fully
 
 ### 3. Review the task
 
-Use `bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path,
+Shared: freeze and package START_TREE → TO_TREE by the shared route above
+Supply ownership/scope, RUN_HEAD, both trees, plan revision, check evidence and
+package identity to the same task reviewer; a constant HEAD is not an empty task
+Exclusive: use `bash scripts/review-package PLAN_FILE BASE HEAD` by its absolute path,
 from plan working tree (task branch for HEAD), never HEAD~1: include all commits.
 Without bash, redirect commit log/stat/full `git diff -U10` range to one unique
 file. Never dispatch without a diff package. Template:
@@ -314,8 +372,12 @@ Minor findings → `Task <N>: minor (deferred): <one-liner>` for final triage, n
 fix rounds. Rule on plan-mandated/conflicting findings against the spec before
 acting; never dismiss because plan says so. Exact reviewer replacement with a
 property provable in ONE command may be applied by controller: run proof,
-commit, ledger `Task <N>: applied <finding> — proof: <command/result>` instead
-of re-review. All other fixes use workers, not controller edits.
+commit in exclusive mode, ledger `Task <N>: applied <finding> — proof: <command/result>`
+instead of re-review
+Shared mode freezes the amended owned result and records its tree/proof under
+that same narrowly eligible route, without an intermediate commit; revalidate
+checks and the accepted union before final review/controller commit
+All other fixes use workers, not controller edits
 
 Maximum THREE shared review/merge fix rounds/task. Rounds 1–2 message original
 implementer with verbatim open findings; round 3 fresh escalation gets brief,
@@ -328,7 +390,10 @@ Worker fixes, reruns amended-code
 tests, appends command/status/output and applicable RED/GREEN to SAME report,
 yields short status. Require this evidence before re-review.
 
-Freeze previous reviewed HEAD as full FIX_BASE SHA (never moving branch name).
+Shared: freeze previous reviewed TO_TREE as FIX_FROM_TREE, snapshot the fixed
+scope and package FIX_FROM_TREE → FIX_TO_TREE with `--trees`
+Carry the same ownership, RUN_HEAD, plan/check/package identities and review ID
+Exclusive: freeze previous reviewed HEAD as full FIX_BASE SHA (never moving branch name).
 `bash scripts/review-package PLAN_FILE FIX_BASE HEAD` by its absolute path,
 from plan working tree, yields scoped package. Dispatch `sdd-rereviewer` using
 [re-review-prompt.md](re-review-prompt.md), findings/brief/report/package/Checkout.
@@ -337,7 +402,8 @@ remain binding. New fix-diff Critical/Important → open list; out_of_scope →
 deferred minors, never expands loop. Validate result as step 3. Run any focused
 test its evidence says it would run before accepting all_addressed; failure
 reopens that finding in this round. Ledger `Task <N>: fix round <R>/3 (<X>
-addressed, <Y> open — <one-liners>; commits <a7>..<b7>)`.
+addressed, <Y> open — <one-liners>; commits <a7>..<b7>)` for exclusive work
+Shared records `trees <FIX_FROM_TREE>..<FIX_TO_TREE>` and package/review ID instead
 
 Only at cap adjudicate residuals: actual unmet accepted requirement OR mandatory
 check → `Task <N>: not accepted — <requirement/check and evidence>`, stop/preserve;
@@ -349,7 +415,17 @@ No downstream consumer is not grounds to waive accepted scope. No silent discard
 ### 5. Complete the task
 
 Require all accepted requirements/checks and clean review or eligible adjudication;
-review-at-final requires controller covering pass. Wave tasks merge first in plan
+review-at-final requires controller covering pass
+Shared: freeze every task scope, including review-at-final tasks after the
+controller covering pass; ledger accepted trees and last accepted path owners, then
+`complete (trees <START_TREE>..<TO_TREE>, <review/check evidence>)`
+Do not merge/rebase task branches, fabricate commits or delete task copies
+After every ≥2-task shared wave, compose and verify the accepted union below,
+run the integrated suite once and retain the existing one-fix wave gate
+The shared wave fixer inherits explicit ownership/scope/start tree and no-commit
+rules; recover its live ID/report before any new fix, then rerun the suite
+A suite failure after that one fix stops new waves, review and Finish
+Exclusive only: wave tasks merge first in plan
 checkout: `git merge --no-ff --no-commit "sdd/<plan>/task-<N>"`, run covering tests
 on merged tree into workspace log, then `git commit --no-edit` (merge commit).
 A refusal before merge starts costs no task round: preserve foreign files, move
@@ -394,6 +470,47 @@ checks satisfied | review at final — tests: command, pass>)`, mark todo comple
 with other bookkeeping. Next wave waits for all tasks complete/merged; no open
 Critical/Important except eligible parked-with-ruling findings at cap.
 
+### Compose and commit shared work
+
+Compose a candidate tree from RUN_TREE, not MERGE_BASE: in a disposable private
+index overlay only each path's last accepted blob/mode or deletion
+Before integrating, verify current approved entries still match their last
+accepted owner/result and no live writer owns those entries
+Verify every overlay against the accepted task/fix snapshot and serialized
+handoff; never snapshot the entire working tree or real index as the union
+Stop all writers before final verification and recheck every approved current
+entry against that candidate, retaining foreign staged/unstaged/untracked work
+If foreign content affects required checks, isolate the exact candidate for
+those checks rather than claiming a contaminated checkout proves acceptance
+Record the candidate tree, full history separately, and integrated checks
+A changed candidate invalidates its old checks/verdicts without adding rounds
+
+Final shared package: `bash <absolute scripts dir>/review-package --trees PLAN_FILE RUN_HEAD MERGE_BASE_TREE CANDIDATE_TREE`
+This reviews all branch work, including commits before RUN_HEAD, while the new
+commit contains only RUN_TREE → CANDIDATE_TREE
+Pass actual commit history separately; a tree package contains no commit list
+After independent final acceptance and closing checks, revalidate the exact
+candidate and current owned entries again, with writers still stopped
+Record commit intent BEFORE the operation: repo/branch, RUN_HEAD as sole parent,
+CANDIDATE_TREE, accepted scopes, checks, package/review IDs and plan revision
+Use `help://eval/commit` with a checkout-bound controller draft, selecting only
+accepted authored lines; inspect its full candidate against reviewed content
+Require the draft's entire resulting tree to equal CANDIDATE_TREE, not merely
+a matching path list; mismatches stop rather than silently dropping scope
+Commit once per affected repository, unless explicit no-commit instructions
+require retaining accepted pending evidence without Finish/publication
+Verify the result has exactly one parent RUN_HEAD and tree CANDIDATE_TREE,
+then ledger the resulting full commit ID and evidence mapping
+The expected proven HEAD transition does not require duplicate review
+
+After an interrupted commit, recover only a provable matching commit from the
+recorded intent: current branch/repo, exact sole parent and exact reviewed tree
+If HEAD is still RUN_HEAD, revalidate intent, current content and draft before
+retrying; never infer success or retry solely from an absent report
+Any other HEAD/tree/parent or uncertain result blocks Finish/publication;
+preserve work and evidence, with no automatic overwrite, reset or history repair
+Repositories have separate records/commits, not cross-repository atomicity
+
 ## Final Review
 
 Reapply Setup's terminal → task/interrupted-merge recovery → applicable wave
@@ -405,8 +522,11 @@ recover an existing fix before any new dispatch. Missing capability blocks new
 fixes/reviews, not passive verdict recovery. Preserve pending evidence, not Finish.
 
 When a new review is needed and available, refresh the thinking preflight
-and warn of an expected final downgrade without blocking review. Run
-`bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,
+and warn of an expected final downgrade without blocking review
+Shared: compose the candidate and use the MERGE_BASE_TREE → CANDIDATE_TREE
+package above, with RUN_HEAD, scope/ownership, checks, plan revision and actual
+history separately; preserve these identities in pending-review recovery
+Exclusive: run `bash scripts/review-package PLAN_FILE MERGE_BASE HEAD` by its absolute path,
 from plan checkout; MERGE_BASE is branch start (e.g. git merge-base main HEAD).
 Dispatch `sdd-final-reviewer`: subagent-driven run, package/spec/plan; every
 per-task-reviewed task/class (review seams), every review-at-final task (review
@@ -424,8 +544,10 @@ finding> — <cost if wrong>`; findings join complete list.
 
 Final findings → ONE omnibus `sdd-implementer` fix, implementer template,
 complete findings/dedicated report/shared assignment contract/covering commands.
-Then exactly ONE scoped re-review over frozen FIX_BASE..HEAD via same package
-helper and re-review template. Adjudicate residuals with breaker's scope rule:
+Then exactly ONE scoped re-review via the same package helper and template:
+exclusive frozen FIX_BASE..HEAD, shared previous candidate tree → fixed
+candidate tree, preserving ownership and accepted-union checks
+Adjudicate residuals with breaker's scope rule:
 actual unmet requirement/check → `Final: not accepted`, preserve/stop; only
 nonmandatory/contested points may be parked with evidence/rulings. No second
 fix wave, extra reviewer, or presenting non-acceptance as ready.
@@ -440,7 +562,10 @@ Carry deferred findings into PR as sanitized symptom/impact/deferral reason;
 review complete PR text for private names/IDs/paths/logs before showing or
 requesting separate publication approval, never paste raw private ledger.
 
-Clean independent final review and merged fixes →
+Shared: complete the verified controller commit mapping above before Finish
+Do not perform exclusive task-branch cleanup; plan-workspace cleanup still
+requires all finishing receipts and approval gates below
+Clean independent final review and integrated fixes →
 superpowers:finishing-a-development-branch WITH workspace/ledger still available.
 Before removing their checkout copy ledger/creation receipts to verified surviving
 checkout, verify readable/complete, record absolute path for ownership gates.
