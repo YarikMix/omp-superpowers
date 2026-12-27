@@ -17,8 +17,8 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ### Changed
 
-- Remove the bundled brainstorming server, launch scripts and server-only test package after standalone companion installation checks, retaining the MIT provenance and independent review ownership
 - Verify changed skill decisions directly. Routine edits no longer require paired installs, a fixed number of trials or isolated profiles. Keep A/B for investigating regressions; retain OMP upgrade, Ponytail, CI and SDD checks.
+- Remove the bundled brainstorming server, launch scripts and server-only test package after standalone companion installation checks, retaining the MIT provenance and independent review ownership
 - Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs and installing the chosen SHA followed by `/reload` in the current OMP 19.8.4 session (restart only as a fallback).
 
 - Load `extensions/superpowers.ts` and `skills/` through the native `omp` package manifest. The extension now uses the OMP type package and no longer needs Pi Agent compatibility.
