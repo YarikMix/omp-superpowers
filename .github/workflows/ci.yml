@@ -30,18 +30,12 @@ jobs:
           bash tests/omp/test-worktree-path-policy.sh
           bash tests/diagnosing-superpowers/test-skill-structure.sh
 
-      - name: Local visual companion
+      - name: Optional visual capabilities without plugin
         run: |
-          npm ci --prefix tests/brainstorm-server --ignore-scripts
-          node tests/brainstorm-server/helper.test.js
-          node tests/brainstorm-server/branding.test.js
-          bash tests/brainstorm-server/start-server.test.sh
-          bash tests/brainstorm-server/stop-server.test.sh
-          node tests/brainstorm-server/ws-protocol.test.js
-          node tests/brainstorm-server/auth.test.js
-          node tests/brainstorm-server/browser-launcher.test.js
-          node tests/brainstorm-server/server.test.js
-          node tests/brainstorm-server/lifecycle.test.js
+          node --test --test-name-pattern='capabilities: (?!ask,visual_show,visual_events,visual_close$)' tests/omp/test-visual-companion.mjs
+
+      - name: Optional visual capabilities with complete tools
+        run: node --test --test-name-pattern='capabilities.*ask,visual_show,visual_events,visual_close$' tests/omp/test-visual-companion.mjs
 
       - name: Shell and authoring helpers
         run: |

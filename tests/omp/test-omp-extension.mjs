@@ -15,6 +15,7 @@ async function loadExtension() {
   const extensionPath = resolve(repoRoot, pkg.omp.extensions[0]);
   const handlers = new Map();
   const omp = {
+    getActiveTools: () => [],
     on(event, handler) {
       if (!handlers.has(event)) handlers.set(event, []);
       handlers.get(event).push(handler);
@@ -68,7 +69,7 @@ test('controller reference reads report fresh parent thinking separately from th
   const { factory } = await loadExtension();
   const handlers = new Map();
   let level = 'medium';
-  factory({ on: (name, handler) => handlers.set(name, [handler]), getThinkingLevel: () => level });
+  factory({ on: (name, handler) => handlers.set(name, [handler]), getThinkingLevel: () => level, getActiveTools: () => [] });
   const result = firstHandler(handlers, 'tool_result');
   const path = 'skill://using-superpowers/references/omp-tools.md';
   const snapshot = suffix => result({ toolName: 'read', input: { path: path + suffix }, isError: false },
@@ -136,7 +137,7 @@ test('bootstrap stamp is stable until compaction and isolated per factory', asyn
 
     // Работник получает ту же фабрику модуля, но отдельное состояние.
     const workerHandlers = new Map();
-    factory({ on: (event, handler) => workerHandlers.set(event, [handler]) });
+    factory({ on: (event, handler) => workerHandlers.set(event, [handler]), getActiveTools: () => [] });
     await emit(workerHandlers, 'session_start', {});
     await emit(workerHandlers, 'session_compact', {});
     const workerContext = firstHandler(workerHandlers, 'context');

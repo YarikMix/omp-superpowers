@@ -11,3 +11,14 @@ The original MIT license and copyright notice remain in [LICENSE](LICENSE). Hist
 The personal package ships the repository layout directly: fourteen complete Superpowers skills, five SDD agents, the native OMP extension and plugin manifest. Source and package are OMP-only: other hosts' adapters, tool maps and installation guides are not retained. `@omp-utils/code-review` remains the sole receiving skill owner; this fork does not ship `skills/receiving-code-review/`. No externally owned skill or official vendor is modified by this source change.
 
 Install approved immutable commits from the personal GitHub repository. Release automation validates the package but does not publish to npm. Preserve this provenance, package identity and receiving exclusion when adopting upstream changes.
+
+## Optional visual companion
+
+The former MIT brainstorming server, helper, frame and launch scripts are no
+longer shipped here
+Their portable behavior now belongs to the independent
+[OMP Visual Companion](https://github.com/YarikMix/omp-visual-companion) project,
+whose provenance records this repository at
+`347d77b1554f145b2fe9ba769930807742bea368` and preserves the upstream MIT notice
+Superpowers consumes only the public tools available in the current OMP request
+It does not copy the companion runtime, import it or require its installation
