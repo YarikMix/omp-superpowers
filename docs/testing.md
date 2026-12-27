@@ -16,7 +16,7 @@ bash tests/omp/test-executing-plans-scripts.sh
 bash tests/systematic-debugging/test-find-polluter.sh
 bash tests/omp/test-worktree-path-policy.sh
 bash tests/diagnosing-superpowers/test-skill-structure.sh
-node tests/brainstorm-server/branding.test.js
+node --test tests/omp/test-visual-companion.mjs
 ```
 
 - The package check validates the personal identity, native manifest, receiving-skill exclusion, `<upstream version>-omp.<n>` format and pinned obra release in `SOURCE.md`. It compares the exact dry-run tarball with existing tracked runtime files, tolerating pending deletions, and rejects foreign-host distributions, tool maps and obsolete spec paths. Release validation runs the same check without publishing.
@@ -24,7 +24,7 @@ node tests/brainstorm-server/branding.test.js
 - Shell lint tests cover complete `--help`/`-h` output, extended headers and changed/extensionless script selection. Authoring-helper tests cover missing Graphviz, CRLF, failed normal/combined diagrams and mixed success/failure. They use isolated process fixtures without requiring a global Graphviz installation; when `dot` is on PATH the rendering cases use it. To check real rendering, add a local Graphviz binary to PATH before running the focused graph test.
 - `tests/systematic-debugging/test-find-polluter.sh` runs real npm against disposable local Bash tests, without dependency installation: nested and spaced filenames, zero matches, failed runner with/without a marker, missing package, and preexisting file, `.git` directory or dangling symlink. Status 0 requires completed passing tests without pollution; 1 identifies a creator even on test failure; 2 is inconclusive. Existing markers are preserved and stop execution. Execution-helper tests also copy both helper trees, strip executable bits and run both entry points through Bash.
 - `tests/diagnosing-superpowers/test-skill-structure.sh` checks the diagnostic skill's structure and privacy rules.
-- `tests/brainstorm-server/` contains visual companion tests. The standalone branding check uses plain Node and verifies real authenticated HTML, local branding across telemetry flags, and the missing-package version fallback without new dependencies. Run other focused server checks when changing the behavior they cover.
+- `tests/omp/test-visual-companion.mjs` checks the optional integration, not a bundled server. Without a companion checkout the SDK scenarios are skipped. To exercise them, point `VISUAL_COMPANION_DIR` at a trusted checkout of OMP Visual Companion with its pinned dependencies installed and run the same command with Bun on PATH. The SDK scenarios use disposable profiles and do not replace the skill behavior checks below
 
 To test package rejection, use a disposable isolated repository containing the current tracked, existing files. Run the package check once unchanged, then separately change the version to a malformed value or a different upstream base, restore it, and add a foreign adapter or tool map. Each negative case must exit nonzero for the intended reason. Never alter the shared checkout or force-stage ignored files for these checks.
 
