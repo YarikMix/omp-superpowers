@@ -1,8 +1,10 @@
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 
 const BOOTSTRAP_MARKER = "superpowers:using-superpowers bootstrap for omp";
+const VISUAL_TOOLS = ["ask", "visual_show", "visual_events", "visual_close"];
 
-const bootstrap = `<EXTREMELY_IMPORTANT>
+function buildBootstrap(visual: string): string {
+	return `<EXTREMELY_IMPORTANT>
 ${BOOTSTRAP_MARKER}
 You have superpowers. This is the loaded omp entry for using-superpowers; do not reload it.
 
@@ -10,12 +12,16 @@ Before any reply, question or tool call, read each requested or plausibly applic
 
 Speed never overrides approval. Even with a complete request, read skill://brainstorming before edits involving security, auth, concurrency, money or data migration, changing existing behavior, or adding a config file, stored format, interface other code builds on or dependency. Wait for the required approval.
 
-For new UI or open visual/UX choices, follow brainstorming's Visual Companion rule: offer once via \`ask\` before showing options; never launch without consent. Skip fixed designs.
+${visual}
 
 The sole receiving-code-review owner is \`@omp-utils/code-review\`; never fall back to upstream/vendor copies. Ponytail never overrides SDD requirements, approvals, checks or reviewer contracts.
 
 Only before an operation that needs it, consult the relevant section of skill://using-superpowers/references/omp-tools.md: Subagents for task dispatch/resume, Task lists for tracking. Before the first SDD assignment, read Personal SDD and native Ponytail (including model selection and checks); apply its contract to every brief, including follow-ups. Workers do not receive this bootstrap. No tool reference is needed for an ordinary question.
 </EXTREMELY_IMPORTANT>`;
+}
+
+const unavailableBootstrap = buildBootstrap("Visual previews unavailable: continue in chat without an offer; never install tools or start a fallback server");
+const availableBootstrap = buildBootstrap("Visual previews available: for new UI or open visual/UX choices, follow skill://brainstorming/visual-companion.md and offer once via `ask` before showing options; use its exact consent form; never show without consent or ask twice; after refusal, cancellation or failure continue in chat without another offer; skip fixed designs; chat overrides clicks, which never approve implementation");
 
 export default function superpowers(omp: ExtensionAPI) {
 	let bootstrapTimestamp: number | undefined;
@@ -40,8 +46,12 @@ export default function superpowers(omp: ExtensionAPI) {
 	// инструкции к каждому запросу провайдера.
 	omp.on("context", async (event, ctx) => {
 		if (ctx?.agent?.kind === "sub") return;
+		const tools = omp.getActiveTools();
+		const available = VISUAL_TOOLS.every(name => tools.includes(name));
+		const bootstrap = available ? availableBootstrap : unavailableBootstrap;
 		const insertAt = firstNonCompactionSummaryIndex(event.messages);
-		if (isBootstrapMessage(event.messages[insertAt])) return;
+		const previous = bootstrapText(event.messages[insertAt]);
+		if (previous === bootstrap) return;
 
 		const bootstrapMessage = {
 			role: "user" as const,
@@ -53,17 +63,17 @@ export default function superpowers(omp: ExtensionAPI) {
 			messages: [
 				...event.messages.slice(0, insertAt),
 				bootstrapMessage,
-				...event.messages.slice(insertAt),
+				...event.messages.slice(insertAt + (previous ? 1 : 0)),
 			],
 		};
 	});
 }
 
-function isBootstrapMessage(message: unknown): boolean {
-	if (!message || typeof message !== "object" || !("role" in message) || message.role !== "user") return false;
-	if (!("content" in message) || !Array.isArray(message.content) || message.content.length !== 1) return false;
+function bootstrapText(message: unknown): string | undefined {
+	if (!message || typeof message !== "object" || !("role" in message) || message.role !== "user") return;
+	if (!("content" in message) || !Array.isArray(message.content) || message.content.length !== 1) return;
 	const part = message.content[0];
-	return part?.type === "text" && part.text === bootstrap;
+	if (part?.type === "text" && (part.text === availableBootstrap || part.text === unavailableBootstrap)) return part.text;
 }
 
 function firstNonCompactionSummaryIndex(messages: unknown[]): number {

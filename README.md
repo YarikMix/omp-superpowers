@@ -38,14 +38,32 @@ Specs and plans use `docs/specs/` and `docs/plans/`; temporary briefs, reports a
 
 ### Visual Companion
 
-For a new UI feature or an open design choice, brainstorming offers interactive mockups through `ask` before showing alternatives. Choose chat to decline or accept a local preview. In Orca, mockups open to the right of the terminal by default without taking focus. Revisions appear in the same embedded tab. Click an option and reply in chat; that feedback does not authorize implementation. An approved Figma layout or a nonvisual fix needs no offer.
+Visual previews are optional and supplied by the separate
+[OMP Visual Companion](https://github.com/YarikMix/omp-visual-companion) plugin
+Superpowers has no dependency on it and does not install it or start a fallback server
+Without the complete current `ask`, `visual_show`, `visual_events` and
+`visual_close` tool set, brainstorming continues in chat without an offer
 
-Selections are reversible: click the selected option again to clear it.
-Standard option/card groups allow one or none; multiselect containers and
-ungrouped custom controls toggle independently without clearing other
-questions. The event log records the current `selectedChoices` snapshot,
-including an empty list, rather than treating the last click as agreement.
-Chat feedback takes precedence; a new screen starts fresh.
+For a new UI feature or open visual choice, brainstorming offers local previews
+once through `ask` before showing alternatives
+An explicit yes enables `visual_show` without a second confirmation question
+Refusal, cancellation or failure keeps the discussion in chat without another offer
+An approved fixed design or nonvisual fix needs no offer
+The plugin owns local placement and private links, not Superpowers
+
+`visual_show` returns the current screen ID, `visual_events` reads its selection
+snapshot, and `visual_close` ends brainstorming without clearing diagram history
+Selections are reversible, including an empty `selectedChoices` after clearing
+Chat overrides conflicting clicks; neither clicking nor preview consent approves implementation
+Custom JavaScript runs in an isolated VM with a narrow `ui` interface, not the
+browser DOM, network, filesystem or OMP tools
+See the [companion guide](skills/brainstorming/visual-companion.md) for forms and examples
+
+Maintainers can run the SDK consumer check against an approved local plugin checkout
+with `VISUAL_COMPANION_DIR` pointing to it and Bun available, then run
+`node --test tests/omp/test-omp-extension.mjs tests/omp/test-visual-companion.mjs`
+The check uses disposable OMP homes without provider credentials or a browser
+Ordinary CI covers absent and complete capability profiles without downloading a floating plugin revision
 
 ### The five seats
 

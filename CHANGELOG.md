@@ -8,7 +8,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ### Added
 
-- Brainstorming offers Visual Companion before UI and UX choices. With consent, Orca opens mockups in one embedded tab and reuses it for revisions.
+- Brainstorming uses optional Visual Companion tools for open visual choices, with one recognized consent form and chat-first fallback when tools are absent, declined or fail
 
 ### Fixed
 
@@ -17,6 +17,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ### Changed
 
+- Remove the bundled brainstorming server, launch scripts and server-only test package after standalone companion installation checks, retaining the MIT provenance and independent review ownership
 - Verify changed skill decisions directly. Routine edits no longer require paired installs, a fixed number of trials or isolated profiles. Keep A/B for investigating regressions; retain OMP upgrade, Ponytail, CI and SDD checks.
 - Shorten the README around OMP usage, safety, delivery and isolation; document model-free catalogs and installing the chosen SHA followed by `/reload` in the current OMP 19.8.4 session (restart only as a fallback).
 
