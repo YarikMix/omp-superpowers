@@ -10,7 +10,7 @@ Dispatch a code reviewer subagent to catch issues before they cascade. The revie
 **Core principle:** Review early, review often.
 
 In SDD or inline plan execution, the active controller owns review dispatch
-and recovery. Use its existing task/final review once; implementers report
+and recovery. Use its existing review once per required snapshot; implementers report
 back without requesting a duplicate review. Before final review the
 controller supplies evidence for the plan's mandatory closing checks
 (command, exit status, relevant output, HEAD and plan revision; shared work also
@@ -50,6 +50,10 @@ Carry owner/scope, repository/branch, RUN_HEAD, plan revision, checks and packag
 review identity; revalidate contents on resume and before accepting a verdict
 HEAD equality alone cannot validate changed uncommitted content
 Missing objects/ownership or unexpected changes stop with evidence preserved
+For a proven hook change to a shared controller commit, follow
+[SDD post-hook review](../subagent-driven-development/SKILL.md#post-hook-review):
+the controller automatically requests one verdict on the actual commit with
+both the branch package and the hook delta, not a repeat on the old candidate
 The controller retains the active executor's commit-intent and recovery gates;
 workers never commit shared edits, and no extra review is dispatched here
 

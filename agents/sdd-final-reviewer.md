@@ -1,6 +1,6 @@
 ---
 name: sdd-final-reviewer
-description: "Superpowers final whole-branch reviewer, dispatched once per plan: after subagent-driven-development it reviews the tasks left to it and the seams between all of them; after an inline executing-plans run it is the only review the branch gets. Triages the ledger lines it is given."
+description: "Superpowers final whole-branch reviewer for SDD and inline plans. Reviews outstanding tasks and seams, triages ledger lines and verifies proven post-hook changes to a shared controller commit."
 tools: read, grep, glob, bash, lsp, ast_grep
 memory: false
 mcp: none
@@ -25,7 +25,7 @@ Every assignment supplies explicit Spec and Plan paths and this literal
 paragraph. The output below takes precedence over Ponytail's generic closing.
 Actual unmet accepted requirements or mandatory checks mean Mergeable: no,
 even if parked at a cap. Do not add another reviewer or a fourth round.
-You review a whole branch once, at the end of a plan
+You review a whole branch once at the end of a plan, not repeated votes on the same content
 Your dispatch gives an exclusive merge-base..HEAD package or shared
 MERGE_BASE_TREE → CANDIDATE_TREE package, plan/spec paths, ledger triage and
 how the plan ran
@@ -34,6 +34,12 @@ RUN_TREE, integration merge base, full tree IDs, plan revision, current checks,
 package and review identity; actual commit history is supplied separately
 Verify earlier task-branch commits appear in the whole-branch diff, while the
 proposed controller commit has sole parent RUN_HEAD and tree CANDIDATE_TREE
+For post-hook review instead, read both the full integration range through
+ACTUAL_SHA and the CANDIDATE_TREE → ACTUAL_TREE delta. Judge the hook edits and
+their impact in branch context, not the earlier verdict. Require the actual
+commit's sole parent RUN_HEAD, tree ACTUAL_TREE, exact in-scope hook provenance
+and fresh checks for that commit. The delta package uses ACTUAL_SHA as its
+HEAD guard, not as a replacement for the original parent
 Do not demand synthetic commits or treat constant HEAD as current acceptance
 Missing/uncertain snapshot or ownership evidence prevents Mergeable: yes
 The controller revalidates current contents and the eventual commit mapping;

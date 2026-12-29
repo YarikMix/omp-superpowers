@@ -271,6 +271,9 @@ The controller alone drafts after checks and independent snapshot acceptance;
 match the resulting tree and exact sole parent to the recorded commit intent
 Recover an interrupted commit only with that proof, never by commit count
 An unexpected result blocks Finish/publication with evidence preserved
+For a successful shared controller commit with hook edits, follow SDD's
+[post-hook review](../../subagent-driven-development/SKILL.md#post-hook-review)
+without asking to reopen; uncertain results still stop
 
 A draft or call is not evidence of a commit: require the successful
 `commit()` result with SHA. Diagnostics also count successful shell
@@ -340,6 +343,9 @@ acceptance. Changed HEAD or shared candidate contents require a new current
 package and independent verdict, without duplicating a known live dispatch
 A recorded, verified controller commit with the reviewed sole parent/tree is
 an expected HEAD transition, not new content requiring duplicate review
+A proven in-scope hook delta instead requires automatic independent review
+of the actual commit under [SDD post-hook review](../../subagent-driven-development/SKILL.md#post-hook-review),
+not permission to review, an extra fix round or permission to publish
 Before new dispatch check actual task tool/named seat; listed is not delivered.
 On dispatch failure recover any result/ID or wait on its observable dispatch
 before another worker. Unavailable/unobservable required review → ledger package,
