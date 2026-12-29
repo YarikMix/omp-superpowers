@@ -27,7 +27,7 @@ English:
 Russian:
 
 ```html
-<form><p>Только локальный просмотр, без доступа к внешней сети. Выбор — обратная связь, а не разрешение на реализацию.</p><fieldset><legend>Показывать локальные визуальные варианты в этом обсуждении?</legend><label><input type="radio" name="visual_companion" value="yes" required>Да, показывать локально</label><label><input type="radio" name="visual_companion" value="no" required>Нет, продолжить в чате</label></fieldset></form>
+<form><p>В Orca макеты откроются в соседней панели, а в обычном терминале появится ссылка для браузера</p><p>Макеты работают без доступа к внешней сети</p><p>Выбор варианта не запускает реализацию</p><fieldset><legend>Показать макеты интерфейса через Visual Companion?</legend><label><input type="radio" name="visual_companion" value="yes" required>Да, открыть Visual Companion</label><label><input type="radio" name="visual_companion" value="no" required>Нет, обсудим текстом в чате</label></fieldset></form>
 ```
 
 On refusal, cancellation, timeout, missing consent or any tool error,
