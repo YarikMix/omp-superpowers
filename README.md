@@ -85,6 +85,14 @@ Reviewers are read-only by contract, not a sandbox. Task/scoped reviewers have n
 
 Inspect the active `task` schema: standard batch calls carry nonempty `context` and per-role tasks with `solutionSpace`. For a flat schema, send one call per role with the shared contract inside each assignment, without `context`, `tasks` or `wake`. If it uses `steps`, send one full assignment in that array instead of `task`, never both. Send independent flat calls in a wave together; if unsupported, stop the wave rather than changing settings or silently serializing. Record accepted IDs after a partial launch and recover only unsubmitted/failed work, never resend accepted assignments. In a supported batch use `wake: "all"` only for joint conclusions; use `each` for actionable results. Partial notices are not a completion barrier. With `task.pendingJobs: handoff`, accepted checks require the command, successful exit status and relevant output for the accepted revision, not a DONE label or transfer. See the [OMP reference](skills/using-superpowers/references/omp-tools.md).
 
+### When a commit hook changes reviewed files
+
+If a hook changes a shared SDD controller commit, publication stays blocked
+For verified hook edits within the agreed scope, the agent reruns checks and
+requests independent review of the actual commit without waiting for you,
+with or without a Goal. Unknown edits still stop the run. This grants no
+extra fix round or publication permission
+
 ### Ponytail and acceptance
 
 Native `@yarikmix/omp-ponytail` remains separate (5.4.0-omp.5, based on upstream Ponytail 5.4.0, not a fork SHA). Do not copy its rules or install a second Ponytail. New sessions and subagents start in Full regardless of the parent's mode; restoration uses the last valid mode entry in the selected session branch. Only explicit `/ponytail on` or `/ponytail off` changes that branch's mode; SDD never changes it. Off affects future prompts, not rules already seen, and explicit reports and mandatory reviews remain available.

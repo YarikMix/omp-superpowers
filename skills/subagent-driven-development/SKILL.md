@@ -168,6 +168,8 @@ Revalidate repository, branch, pinned HEAD, plan revision, object availability,
 path ownership and current owned entries, checks and package/review identity
 HEAD equality alone never proves acceptance: changed files invalidate prior
 checks/verdicts for that content, requiring current checks and review
+For a recorded controller commit, apply [commit recovery](#compose-and-commit-shared-work)
+before treating its HEAD transition or hook edits as unexpected
 Missing objects, overlaps, unexpected writes/HEAD or unverifiable evidence mean
 stop and preserve edits, packages and receipts, not merge recovery or cleanup
 A complete shared task needs its accepted snapshot, not commits past BASE
@@ -502,6 +504,8 @@ require retaining accepted pending evidence without Finish/publication
 Verify the result has exactly one parent RUN_HEAD and tree CANDIDATE_TREE,
 then ledger the resulting full commit ID and evidence mapping
 The expected proven HEAD transition does not require duplicate review
+If the successful controller commit changed the tree, block Finish/publication
+and apply [post-hook review](#post-hook-review) immediately or on resume
 
 After an interrupted commit, recover only a provable matching commit from the
 recorded intent: current branch/repo, exact sole parent and exact reviewed tree
@@ -510,6 +514,42 @@ retrying; never infer success or retry solely from an absent report
 Any other HEAD/tree/parent or uncertain result blocks Finish/publication;
 preserve work and evidence, with no automatic overwrite, reset or history repair
 Repositories have separate records/commits, not cross-repository atomicity
+
+### Post-hook review
+
+This checks new content, not a second opinion or another fix round
+Keep the original intent and all terminal, task and wave stops
+Require the controller's successful commit result `ACTUAL_SHA` at current HEAD,
+unchanged repository, branch, integration base and plan, sole parent `RUN_HEAD`,
+stopped writers and verified ownership of the entire `CANDIDATE_TREE` → `ACTUAL_TREE`
+delta, where `ACTUAL_TREE` is that commit's tree
+Compare the entire delta against recorded hook edits and approved task scope
+If the hook did not log edits, independently reproduce its known safe autofix
+on isolated reviewed inputs and compare the resulting tree, without asking
+first, modifying the checkout or rerunning hooks with external side effects
+Owned paths restored to base may reappear; a path match or installed hook alone
+is not proof. Any foreign or uncertain change, missing evidence or unexpected
+identity stops here with evidence intact, never automatic history repair
+
+Once proven, **do not ask for permission or reopen the plan**, with or without a Goal
+Ledger the commit, trees and provenance; apply [Final Review](#final-review)'s
+checks, pending recovery and dispatch rules to this commit instead of recomposing
+or committing the old candidate. Rerun mandatory checks on the exact committed
+content before dispatch. Supply `sdd-final-reviewer` both packages in one request:
+
+- `bash <absolute review-package> PLAN_FILE MERGE_BASE ACTUAL_SHA` for branch context
+- `bash <absolute review-package> --trees PLAN_FILE ACTUAL_SHA CANDIDATE_TREE ACTUAL_TREE`
+  for the hook delta; `ACTUAL_SHA` guards current HEAD only, never replace the
+  ledger's `RUN_HEAD` or original candidate
+
+Bind checks, packages, dispatch ID and verdict to that result; recover rather
+than repeat a live or completed review. A failed check or negative verdict
+blocks publication: preserve findings and spent rounds, apply terminal rules at
+cap, never seek another opinion, start a new fix cycle, amend or commit again
+Only after independent acceptance revalidate all identities and owned contents,
+record the verified commit mapping alongside the original intent and continue
+normal Finish under existing permissions, without another commit or approval
+for the review itself
 
 ## Final Review
 
@@ -551,6 +591,8 @@ Adjudicate residuals with breaker's scope rule:
 actual unmet requirement/check → `Final: not accepted`, preserve/stop; only
 nonmandatory/contested points may be parked with evidence/rulings. No second
 fix wave, extra reviewer, or presenting non-acceptance as ready.
+[Post-hook review](#post-hook-review) verifies a different committed tree only
+and cannot overturn a rejection of the reviewed candidate
 
 ## Finish
 
