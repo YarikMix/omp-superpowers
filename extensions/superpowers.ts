@@ -1,7 +1,7 @@
 import type { ExtensionAPI } from "@oh-my-pi/pi-coding-agent";
 
 const BOOTSTRAP_MARKER = "superpowers:using-superpowers bootstrap for omp";
-const VISUAL_TOOLS = ["ask", "visual_show", "visual_events", "visual_close"];
+const VISUAL_TOOLS = ["ask", "visual_show", "visual_compare", "visual_events", "visual_close"];
 
 function buildBootstrap(visual: string): string {
 	return `<EXTREMELY_IMPORTANT>
@@ -20,8 +20,8 @@ Only before an operation that needs it, consult the relevant section of skill://
 </EXTREMELY_IMPORTANT>`;
 }
 
-const unavailableBootstrap = buildBootstrap("Visual previews unavailable: continue in chat without an offer; never install tools or start a fallback server");
-const availableBootstrap = buildBootstrap("Visual previews available: for new UI or open visual/UX choices, follow skill://brainstorming/visual-companion.md and offer once via `ask` before showing options; use its exact consent form; never show without consent or ask twice; after refusal, cancellation or failure continue in chat without another offer; skip fixed designs; chat overrides clicks, which never approve implementation");
+const unavailableBootstrap = buildBootstrap("Visual previews unavailable: continue in chat without an offer or visual tool calls, even after earlier consent; never install tools or start a fallback server");
+const availableBootstrap = buildBootstrap("Visual previews available: for new UI or open visual/UX choices, follow skill://brainstorming/visual-companion.md and offer once via `ask` before options using its exact consent form; after consent use `visual_show` for one mockup, `visual_compare` for 2+ alternatives; never ask twice; on refusal, cancellation, missing consent, tool loss or error stay in chat without another offer or tool substitution; skip fixed designs; chat overrides clicks; neither consent nor selection approves implementation");
 
 export default function superpowers(omp: ExtensionAPI) {
 	let bootstrapTimestamp: number | undefined;
