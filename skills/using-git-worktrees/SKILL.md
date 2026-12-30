@@ -222,6 +222,19 @@ target. Do not infer setup state from `worktree add` output or exit 0: a quiet
 `auto` fallback may have copied none. Prepare missing dependencies using the
 project's documented setup, including when a warning was printed. Existing
 artifacts do not waive required setup validation or Step 3's baseline tests.
+
+**Check inherited import paths before setup or tests**
+On macOS and Windows, Bash preserves `PYTHONPATH`, `NODE_OPTIONS` and `BUN_OPTIONS`
+A new cwd does not rewrite paths in these variables, including Python search
+paths and Node/Bun preload or loader options
+If any points into the source checkout, check the relevant runtime's actual
+module resolution from the target and record whether it uses the target copy
+When it resolves to the source, correct only the affected path/option for that
+setup or test command, preserving unrelated valid options and the user's profile
+Do not globally unset these variables, assume inheritance is wrong, or claim
+isolation from `pwd` alone; unresolved source imports block that setup/check
+Record the resolution evidence with the setup/baseline record
+
 Auto-detect and run appropriate setup:
 
 ```bash
