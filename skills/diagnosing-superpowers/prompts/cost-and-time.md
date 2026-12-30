@@ -30,6 +30,14 @@ Account for where tokens and wall-clock went.
    Mark missing, ambiguous or conflicting evidence `unknown`. Neither today's
    configuration nor the parent's limit proves what ran. A settled result
    does not describe every turn or explain a downgrade by itself.
+   Separate initial dispatch predictions, user manual effort changes, automatic
+   or agent-initiated changes, revival and a return to `auto` in transcript order
+   A manual child override can exceed both the parent cap and `task.maxEffort`
+   and survive revival; automatic and agent-initiated changes remain capped
+   Do not infer a revived child's current level from its startup cap, or carry
+   an earlier manual override into `auto`; use fresh native evidence or `unknown`
+   A manual choice alone does not prove the effective level of later requests
+   Effort changes do not establish new tools, permissions or waived review gates
 6. Report the turns, subagents, tools, or repeats that dominate the
    totals, with numbers. Do not speculate about why a
    turn was expensive beyond what the transcript shows.

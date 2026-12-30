@@ -164,6 +164,20 @@ capabilities or minimum mean an `unknown` effective prediction, not forced
 and reported effective levels. Explicit user `^model:level` tags are exempt,
 not configured suffixes or `effort: "hi"`. OFF removes only the parent limit,
 not model support or other task limits.
+
+These are initial dispatch predictions, not permanent child limits
+Agent-initiated and automatic changes remain subject to the parent cap and
+`task.maxEffort`; a user's manual child effort override can exceed both and
+persist when that child is revived
+After manual correction or revival, read fresh native evidence for that child
+instead of deriving its current level from the original request or startup cap
+Track the manual choice separately from initial, predicted and reported levels
+If the user returns to `auto`, do not carry forward the earlier manual override:
+use fresh resolved evidence, or `unknown` if auto has not resolved
+Do not invent a level when evidence is missing or conflicting, and do not make
+a probe dispatch or change settings to resolve it
+Manual effort never adds tools, changes the seat or relaxes read-only and SDD gates
+
 - Warn the user briefly if **final review** is expected to run lower, or first
   proves lower on delivery. Do not repeat the same warning. Other differences
   stay private. This is advisory: continue all required checks and reviews.
