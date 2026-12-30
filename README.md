@@ -41,19 +41,29 @@ Specs and plans use `docs/specs/` and `docs/plans/`; temporary briefs, reports a
 Visual previews are optional and supplied by the separate
 [OMP Visual Companion](https://github.com/YarikMix/omp-visual-companion) plugin
 Superpowers has no dependency on it and does not install it or start a fallback server
-Without the complete current `ask`, `visual_show`, `visual_events` and
-`visual_close` tool set, brainstorming continues in chat without an offer
+Without all five current tools — `ask`, `visual_show`, `visual_compare`,
+`visual_events` and `visual_close` — brainstorming continues in chat without an
+offer or visual calls, even for a single mockup or after earlier consent
 
 For a new UI feature or open visual choice, brainstorming offers local previews
 once through `ask` before showing alternatives
-An explicit yes enables `visual_show` without a second confirmation question
-Refusal, cancellation or failure keeps the discussion in chat without another offer
+After an explicit yes, use `visual_show` for one mockup (even with several controls)
+or one `visual_compare` for two or more alternatives, without a second consent question
+Comparison variants have standalone HTML and unique, stable semantic IDs; the plugin
+owns comparison controls, while shared local assets belong in one top-level map
+Use the current tool schema's limits; discuss overflow rather than dropping alternatives
+Refusal, cancellation, timeout, missing consent, tool loss or any tool error keeps
+the discussion in chat without another offer, tool substitution or manual comparison
 An approved fixed design or nonvisual fix needs no offer
 The plugin owns local placement and private links, not Superpowers
 
-`visual_show` returns the current screen ID, `visual_events` reads its selection
-snapshot, and `visual_close` ends brainstorming without clearing diagram history
-Selections are reversible, including an empty `selectedChoices` after clearing
+Both show tools return the current screen ID and status; `pending` does not prove display
+Revisions recheck all five tools and choose by the current number of alternatives
+without another consent offer, preserving variant IDs but saving the returned screen ID
+`visual_events` reads only that screen's current snapshot; comparison selection is
+`[id]` or `[]` after clearing, and `{event:null}` is no interaction, not a preference
+Reject stale screen events and unknown IDs rather than restoring an old selection
+`visual_close` ends brainstorming and revokes consent without clearing diagram history
 Chat overrides conflicting clicks; neither clicking nor preview consent approves implementation
 Custom JavaScript runs in an isolated VM with a narrow `ui` interface, not the
 browser DOM, network, filesystem or OMP tools
@@ -63,7 +73,9 @@ Maintainers can run the SDK consumer check against an approved local plugin chec
 with `VISUAL_COMPANION_DIR` pointing to it and Bun available, then run
 `node --test tests/omp/test-omp-extension.mjs tests/omp/test-visual-companion.mjs`
 The check uses disposable OMP homes without provider credentials or a browser
-Ordinary CI covers absent and complete capability profiles without downloading a floating plugin revision
+Ordinary CI covers the full capability matrix, including each missing tool and
+availability changes, without downloading or loading a companion plugin
+Controller-owned fresh-agent trials check the decisions separately
 
 ### The five seats
 

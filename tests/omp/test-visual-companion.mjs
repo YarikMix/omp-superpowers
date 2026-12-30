@@ -9,10 +9,31 @@ import test from 'node:test';
 import superpowers from '../../extensions/superpowers.ts';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const complete = ['ask', 'visual_show', 'visual_events', 'visual_close'];
+const complete = ['ask', 'visual_show', 'visual_compare', 'visual_events', 'visual_close'];
+const capabilityCases = [
+  { tools: [], available: false },
+  { tools: ['ask'], available: false },
+  ...complete.map(missing => ({ tools: complete.filter(name => name !== missing), available: false })),
+  { tools: ['ask', 'visual_show', 'unrelated', 'visual_events', 'visual_close'], available: false },
+  { tools: complete, available: true },
+  { tools: [...complete, 'unrelated'], available: true },
+];
 
-// Изменение доступных инструментов должно менять реальный контекст следующего запроса
-for (const tools of [[], ['ask'], ...complete.map(missing => complete.filter(name => name !== missing)), complete]) {
+function assertCapabilities(text, available) {
+  if (available) {
+    assert.match(text, /Visual previews available/);
+    assert.match(text, /offer once via `ask`/);
+    assert.match(text, /visual_compare/);
+    assert.match(text, /visual_show/);
+    assert.ok(Buffer.byteLength(text) <= 3000);
+  } else {
+    assert.match(text, /Visual previews unavailable: continue in chat without an offer/);
+    assert.doesNotMatch(text, /offer once via `ask`|visual_compare/);
+  }
+}
+
+// Пропуск любого обязательного инструмента не должен разрешать предложение превью
+for (const { tools, available } of capabilityCases) {
   test(`bootstrap resolves current optional capabilities: ${tools.join(',') || 'absent'}`, async () => {
     const handlers = new Map();
     let active = tools;
@@ -20,17 +41,14 @@ for (const tools of [[], ['ask'], ...complete.map(missing => complete.filter(nam
     const context = handlers.get('context');
     const first = await context({ messages: [] }, { agent: { kind: 'main' } });
     const text = first.messages[0].content[0].text;
-    if (tools.length === 4) {
-      assert.match(text, /Visual previews available/);
-      assert.match(text, /offer once via `ask`/);
-    } else {
-      assert.match(text, /Visual previews unavailable: continue in chat without an offer/);
-      assert.doesNotMatch(text, /offer once via `ask`/);
-    }
-    active = tools.length === 4 ? [] : complete;
+    assert.equal(first.messages.length, 1);
+    assertCapabilities(text, available);
+    assert.equal(await context({ messages: first.messages }, { agent: { kind: 'main' } }), undefined);
+    active = available ? [] : complete;
     const next = await context({ messages: first.messages }, { agent: { kind: 'main' } });
     assert.ok(next, 'capability changes must replace stale bootstrap guidance');
     assert.equal(next.messages.length, 1, 'replacement must not stack contradictory bootstraps');
+    assertCapabilities(next.messages[0].content[0].text, !available);
     assert.equal(next.messages[0].timestamp, first.messages[0].timestamp);
     assert.equal(await context({ messages: next.messages }, { agent: { kind: 'main' } }), undefined);
   });

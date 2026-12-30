@@ -8,7 +8,7 @@ A version is `<upstream version>-omp.<n>`: the upstream release selectively adap
 
 ### Added
 
-- Brainstorming uses optional Visual Companion tools for open visual choices, with one recognized consent form and chat-first fallback when tools are absent, declined or fail
+- Brainstorming requires all five optional Visual Companion tools before offering previews, then uses `visual_show` for one mockup and `visual_compare` for two or more standalone alternatives with stable IDs and shared assets, preserving exact EN/RU consent forms, current-screen selection feedback and chat-only fallback on refusal, missing tools or errors
 
 ### Fixed
 

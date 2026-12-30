@@ -47,7 +47,7 @@ already decided.
 
 After checking the context and the tools available in this request, **offer
 interactive mockups once per discussion only when `ask`, `visual_show`,
-`visual_events` and `visual_close` are all available**, for a new UI
+`visual_compare`, `visual_events` and `visual_close` are all available**, for a new UI
 feature, a redesign with open choices, a comparison of UX alternatives, or a
 flow where different screens or states are still up for decision. Offer them
 before presenting options, even as a text sketch. If the request already
@@ -59,20 +59,30 @@ Skip the offer for exact implementation of an approved design (including
 Figma), or for requirements, backend work, refactors and fixes without a
 visual decision. Respect an explicit choice of format already made.
 
-If the complete tool set is missing, continue in chat without an offer,
-installation instructions or a fallback server
+If any of the five tools is missing in the current request, continue in chat
+without an offer or visual tool calls, even for one mockup or after earlier consent
+Do not provide installation instructions or start a fallback server
 Read `skill://brainstorming/visual-companion.md` before the offer and use
 its exact English or Russian consent form as the sole `html` argument to
 `ask`, with no preselected answer or extra question
 For other languages use the English form with a brief explanation in the
 user's language rather than changing the recognized consent form
 
-- Explicit consent permits `visual_show` for this discussion, not another
-  confirmation question or a direct server/browser launch
-  Use only the currently available tools; the plugin owns local placement
-- On refusal, cancellation, missing consent or tool failure, stay in chat
-  Don't ask again unless the user brings it up, and don't retry through
-  shell scripts or another browser
+- After explicit consent, use `visual_show` for one mockup, including a screen
+  with several controls, or one `visual_compare` for two or more alternatives
+  Each comparison variant is standalone HTML with a unique, stable semantic ID
+  The plugin owns comparison controls and local placement; do not build a manual
+  comparison, send a sequence of shows or substitute `visual_show` for comparison
+  Follow the guide for shared assets and the current tool schema's limits
+- Recheck all five tools before a show or revision, choose by the current number
+  of alternatives and keep the returned `screenId`; do not repeat the consent ask
+  Read only that screen's event snapshot, respecting cleared selection and chat
+  When the visual discussion is finished, use `visual_close` to revoke consent
+  without clearing diagram history
+- On refusal, cancellation, timeout, missing consent, tool loss or any tool error,
+  stay in chat without another offer unless the user brings it up
+  Do not switch tools, launch a server/browser or otherwise bypass the failure
+- Recognized consent needs no second ask; preserve native host confirmation when required
 - Keep scope, tradeoffs and other nonvisual questions in chat
   Chat overrides conflicting clicks, and neither accepting the companion
   nor clicking a mockup approves implementation

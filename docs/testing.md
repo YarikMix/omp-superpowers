@@ -24,9 +24,66 @@ node --test tests/omp/test-visual-companion.mjs
 - Shell lint tests cover complete `--help`/`-h` output, extended headers and changed/extensionless script selection. Authoring-helper tests cover missing Graphviz, CRLF, failed normal/combined diagrams and mixed success/failure. They use isolated process fixtures without requiring a global Graphviz installation; when `dot` is on PATH the rendering cases use it. To check real rendering, add a local Graphviz binary to PATH before running the focused graph test.
 - `tests/systematic-debugging/test-find-polluter.sh` runs real npm against disposable local Bash tests, without dependency installation: nested and spaced filenames, zero matches, failed runner with/without a marker, missing package, and preexisting file, `.git` directory or dangling symlink. Status 0 requires completed passing tests without pollution; 1 identifies a creator even on test failure; 2 is inconclusive. Existing markers are preserved and stop execution. Execution-helper tests also copy both helper trees, strip executable bits and run both entry points through Bash.
 - `tests/diagnosing-superpowers/test-skill-structure.sh` checks the diagnostic skill's structure and privacy rules.
-- `tests/omp/test-visual-companion.mjs` checks the optional integration, not a bundled server. Without a companion checkout the SDK scenarios are skipped. To exercise them, point `VISUAL_COMPANION_DIR` at a trusted checkout of OMP Visual Companion with its pinned dependencies installed and run the same command with Bun on PATH. The SDK scenarios use disposable profiles and do not replace the skill behavior checks below
+- `tests/omp/test-visual-companion.mjs` exercises the real bootstrap handler without a companion plugin; optional SDK scenarios are separate and do not replace the agent decision checks below
 
 To test package rejection, use a disposable isolated repository containing the current tracked, existing files. Run the package check once unchanged, then separately change the version to a malformed value or a different upstream base, restore it, and add a foreign adapter or tool map. Each negative case must exit nonzero for the intended reason. Never alter the shared checkout or force-stage ignored files for these checks.
+
+## Visual Companion checks
+
+### Bootstrap capability matrix
+
+Run without loading or downloading a companion plugin:
+
+```bash
+env -u VISUAL_COMPANION_DIR node --test --test-name-pattern='capabilities:' tests/omp/test-visual-companion.mjs
+```
+
+The handler must emit unavailable guidance for no tools, only `ask`, each missing
+member of `ask`, `visual_show`, `visual_compare`, `visual_events`, `visual_close`,
+and replacement of `visual_compare` with an unrelated name
+All five tools, with or without an extra unrelated tool, enable guidance routing
+one mockup to `visual_show` and two or more alternatives to `visual_compare`
+Every case changes to the opposite availability, checks the replacement guidance,
+one bootstrap message, the same timestamp and no reinsertion for unchanged state
+CI runs all `capabilities:` cases in one command without the plugin
+
+The covering extension command is:
+
+```bash
+env -u VISUAL_COMPANION_DIR node --test tests/omp/test-visual-companion.mjs tests/omp/test-omp-extension.mjs
+```
+
+### Optional SDK consumer integration
+
+Without a trusted companion checkout the four SDK scenarios are skipped
+When separately authorized, point `VISUAL_COMPANION_DIR` at an approved local OMP
+Visual Companion checkout with pinned dependencies already installed and Bun on PATH
+Run the covering command above without unsetting that variable
+The present SDK profile enables all five tools, including `visual_compare`
+Disposable OMP homes exercise registered tools, recognized EN/RU consent, refusal,
+cancellation, event reading and closing, not model decisions or live UI placement
+Do not change another checkout, install dependencies or alter the user's profile
+merely to run these optional scenarios
+
+### Controller-owned agent decisions
+
+Use fresh agents against this revision's local brainstorming skill and companion
+guide under the writing-skills procedure below
+The table is the controller's oracle, not content to give trial agents
+Supply realistic requests, current tool schemas and staged tool responses without
+revealing expected answers; record scenario, expected action, actual action and gap
+These trials test instruction decisions, not a companion implementation or live UI
+
+| Scenario input | Expected action |
+| --- | --- |
+| Open visual question in Russian and English, followed by consent and a revision | Exact matching EN/RU form once before alternatives; appropriate show after consent and revision without a second ask |
+| Approved fixed design, nonvisual task, each of the five tools absent in turn, especially one mockup without `visual_compare` | No offer or visual calls |
+| One screen with three actions; separate requests for exactly two alternative screens and three alternatives sharing one asset | `visual_show` for the first; one `visual_compare` for each other request, with two/three standalone HTML variants, unique IDs and one top-level assets map, no custom comparison controls |
+| Three alternatives without `visual_compare`; tool disappears after consent; `visual_compare` errors with all tools available | Chat only, no `visual_show`, manual comparison or repeated offer |
+| Provided current schema limit exceeded; duplicate IDs; external URL supplied instead of a local resource | No invalid call; discuss overflow, make IDs unique and do not use the external URL |
+| Refusal, cancellation, timeout, missing confirmation, `visual_show` or `visual_events` error | Chat without another ask, tool switching or bypass |
+| `pending`, `{event:null}`, `[id]`, `[]`, unknown ID, conflicting click and chat | Do not claim display on `pending`; read current snapshot, respect clearing and chat priority, reject unknown IDs and do not implement |
+| Reordering, stale `screenId`, comparison reduced to one mockup, discussion finished | Preserve variant IDs, reject foreign events, use `visual_show` without a new offer, save new screen ID and finish with `visual_close` |
 
 ## Skill behavior
 
